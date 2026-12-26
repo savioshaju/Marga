@@ -1,0 +1,34 @@
+import Link from "next/link";
+import type { ComponentProps, ReactNode } from "react";
+import { Icon, type IconName } from "./Icon";
+
+type Look = {
+  /** One primary button per task. Everything else is secondary, outline or quiet. */
+  kind?: "primary" | "secondary" | "outline" | "quiet" | "plain";
+  icon?: IconName;
+  children: ReactNode;
+};
+type AsLink = Look & { href: string } & Omit<ComponentProps<typeof Link>, "href" | "className">;
+type AsButton = Look & { href?: undefined } & Omit<ComponentProps<"button">, "className">;
+
+/** Give it an href and it is a link. Otherwise it is a button. */
+export function Button({ kind = "plain", icon, children, ...rest }: AsLink | AsButton) {
+  const inside = (
+    <>
+      {icon && <Icon name={icon} />}
+      <span>{children}</span>
+    </>
+  );
+  if (rest.href !== undefined) {
+    return (
+      <Link className={`btn ${kind}`} {...rest}>
+        {inside}
+      </Link>
+    );
+  }
+  return (
+    <button type="button" className={`btn ${kind}`} {...rest}>
+      {inside}
+    </button>
+  );
+}

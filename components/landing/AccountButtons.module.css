@@ -1,0 +1,14 @@
+/* Both buttons get the same width, so neither looks like the lesser choice because of a shorter word. */
+.pair > * {
+  flex: 0 1 auto;
+  min-width: 12.5rem;
+  min-height: 4.25rem;
+  font-size: 1.375rem;
+}
+.guest {
+  margin: 0.5rem 0 0 -1rem; /* its icon lines up with the buttons above */
+}
+.guest > * {
+  font-size: 1.125rem;
+  text-align: start;
+}

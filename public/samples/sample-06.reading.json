@@ -1,0 +1,72 @@
+{
+  "docType": "scholarship_notice",
+  "docLang": "hi",
+  "pages": 1,
+  "readable": true,
+  "readBy": "saved",
+  "noticeId": "sample-scholarship",
+  "details": [
+    {
+      "name": "title",
+      "value": "नमूना छात्रवृत्ति योजना 2027",
+      "original": "नमूना छात्रवृत्ति योजना 2027",
+      "lang": "hi",
+      "sure": "high",
+      "confirmed": true
+    },
+    {
+      "name": "college_date",
+      "value": "2027-02-15",
+      "original": "कॉलेज सत्यापन: 15/02/2027 तक",
+      "lang": "hi",
+      "sure": "high",
+      "confirmed": true
+    },
+    {
+      "name": "last_date",
+      "value": "2027-02-22",
+      "original": "अंतिम तिथि: 22/02/2027",
+      "lang": "hi",
+      "sure": "high",
+      "confirmed": true
+    },
+    {
+      "name": "certificate_from",
+      "value": null,
+      "original": null,
+      "lang": "hi",
+      "sure": "high",
+      "confirmed": true
+    },
+    {
+      "name": "fee_rupees",
+      "value": 0,
+      "original": "निःशुल्क",
+      "lang": "hi",
+      "sure": "high",
+      "confirmed": true
+    },
+    {
+      "name": "eligibility",
+      "value": [
+        "वार्षिक पारिवारिक आय 2,50,000 रुपये से कम"
+      ],
+      "original": "वार्षिक पारिवारिक आय 2,50,000 रुपये से कम",
+      "lang": "hi",
+      "sure": "high",
+      "confirmed": true
+    },
+    {
+      "name": "papers",
+      "value": [
+        "income_certificate"
+      ],
+      "original": "आय प्रमाण पत्र",
+      "lang": "hi",
+      "sure": "high",
+      "confirmed": true
+    }
+  ],
+  "text": "SAMPLE - नमूना छात्रवृत्ति योजना 2027. कॉलेज सत्यापन: 15/02/2027 तक. अंतिम तिथि: 22/02/2027. शुल्क: निःशुल्क. दस्तावेज़: आय प्रमाण पत्र.",
+  "isSample": true
+}

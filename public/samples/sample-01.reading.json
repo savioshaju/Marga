@@ -1,0 +1,44 @@
+{
+  "docType": "old_licence",
+  "docLang": "en",
+  "pages": 1,
+  "readable": true,
+  "readBy": "saved",
+  "noticeId": null,
+  "details": [
+    {
+      "name": "holder_name",
+      "value": "Rajan Menon",
+      "original": "Rajan Menon",
+      "lang": "en",
+      "sure": "high",
+      "confirmed": true
+    },
+    {
+      "name": "birth_date",
+      "value": "1983-05-14",
+      "original": "14 May 1983",
+      "lang": "en",
+      "sure": "high",
+      "confirmed": true
+    },
+    {
+      "name": "expiry_date",
+      "value": "2026-08-27",
+      "original": "27 August 2026",
+      "lang": "en",
+      "sure": "high",
+      "confirmed": true
+    },
+    {
+      "name": "vehicle_class",
+      "value": "LMV",
+      "original": "LMV",
+      "lang": "en",
+      "sure": "high",
+      "confirmed": true
+    }
+  ],
+  "text": "SAMPLE - DRIVING LICENCE. Name: Rajan Menon. DOB: 14 May 1983. Valid Till: 27 August 2026. Vehicle Class: LMV.",
+  "isSample": true
+}

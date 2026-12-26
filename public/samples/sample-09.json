@@ -1,0 +1,26 @@
+{
+  "id": "sample-09",
+  "title": "Form in Tamil",
+  "docType": "other_form",
+  "docLang": "ta",
+  "file": "sample-09.svg",
+  "readingFile": "sample-09.reading.json",
+  "rightAnswers": [
+    {
+      "name": "form_name",
+      "value": "வருமான சான்றிதழ் விண்ணப்பம்"
+    },
+    {
+      "name": "form_number",
+      "value": "EDIST-TN-101"
+    },
+    {
+      "name": "web_address",
+      "value": "https://tnedistrict.tn.gov.in"
+    },
+    {
+      "name": "fee_rupees",
+      "value": 60
+    }
+  ]
+}

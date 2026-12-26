@@ -1,0 +1,44 @@
+{
+  "docType": "old_licence",
+  "docLang": "en",
+  "pages": 1,
+  "readable": true,
+  "readBy": "saved",
+  "noticeId": null,
+  "details": [
+    {
+      "name": "holder_name",
+      "value": "Meera Nair",
+      "original": "Meera Nair",
+      "lang": "en",
+      "sure": "high",
+      "confirmed": true
+    },
+    {
+      "name": "birth_date",
+      "value": "1995-03-09",
+      "original": "9 March 1995",
+      "lang": "en",
+      "sure": "high",
+      "confirmed": true
+    },
+    {
+      "name": "expiry_date",
+      "value": "2025-10-27",
+      "original": "27 October 2025",
+      "lang": "en",
+      "sure": "high",
+      "confirmed": true
+    },
+    {
+      "name": "vehicle_class",
+      "value": "MCWG, LMV",
+      "original": "MCWG, LMV",
+      "lang": "en",
+      "sure": "high",
+      "confirmed": true
+    }
+  ],
+  "text": "SAMPLE - DRIVING LICENCE. Name: Meera Nair. DOB: 9 March 1995. Valid Till: 27 October 2025. Vehicle Class: MCWG, LMV.",
+  "isSample": true
+}

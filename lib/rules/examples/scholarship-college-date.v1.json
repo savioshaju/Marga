@@ -1,0 +1,23 @@
+{
+  "id": "scholarship-college-date",
+  "version": 1,
+  "service": "scholarship",
+  "place": "IN-KL",
+  "kind": "last_date",
+  "when": [],
+  "value": {
+    "notice": "sample-scholarship",
+    "what": "college_date",
+    "date": "2027-02-15"
+  },
+  "plainRule": "College verification closes on 15 February 2027.",
+  "officialLine": "SAMPLE LINE: College verification closes on 15 February 2027.",
+  "officialLang": "en",
+  "url": "/sample-authority",
+  "status": "in_force",
+  "startsOn": "2026-12-26",
+  "endsOn": null,
+  "lastChecked": "2026-12-26",
+  "office": null,
+  "isSample": true
+}

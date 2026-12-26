@@ -1,0 +1,19 @@
+{
+  "id": "licence-fee",
+  "version": 1,
+  "service": "licence_renewal",
+  "place": "IN",
+  "kind": "fee",
+  "when": [],
+  "value": { "rupees": 200 },
+  "plainRule": "The sample driving licence renewal fee is 200 rupees.",
+  "officialLine": "SAMPLE LINE: Fee for renewal of a driving licence is Rs. 200.",
+  "officialLang": "en",
+  "url": "/sample-authority",
+  "status": "in_force",
+  "startsOn": "2026-12-26",
+  "endsOn": null,
+  "lastChecked": "2026-12-26",
+  "office": null,
+  "isSample": true
+}

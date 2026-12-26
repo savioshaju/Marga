@@ -1,0 +1,14 @@
+{
+  "result": "warning",
+  "signs": [
+    {
+      "sign": "asks_secret",
+      "found": "Enter the OTP sent to your phone"
+    },
+    {
+      "sign": "personal_payment",
+      "found": "Pay to sample-helper@examplebank"
+    }
+  ],
+  "officialRule": "scholarship-last-date@1"
+}

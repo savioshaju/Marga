@@ -1,0 +1,19 @@
+{
+  "id": "income-upload-limit",
+  "version": 1,
+  "service": "income_certificate",
+  "place": "IN-KL",
+  "kind": "upload_limit",
+  "when": [],
+  "value": { "kbPerPage": 100, "pagesPerFile": 10 },
+  "plainRule": "Uploaded files must be at most 100 KB per page and 10 pages per file.",
+  "officialLine": "SAMPLE LINE: Maximum upload size is 100 KB per page and 10 pages per file.",
+  "officialLang": "en",
+  "url": "/sample-authority",
+  "status": "in_force",
+  "startsOn": "2026-12-26",
+  "endsOn": null,
+  "lastChecked": "2026-12-26",
+  "office": null,
+  "isSample": true
+}

@@ -1,0 +1,23 @@
+{
+  "id": "income-days",
+  "version": 1,
+  "service": "income_certificate",
+  "place": "IN-KL",
+  "kind": "working_days",
+  "when": [],
+  "value": { "paper": "income_certificate", "days": 6 },
+  "plainRule": "An income certificate takes 6 working days.",
+  "officialLine": "SAMPLE LINE: Income certificates are issued within 6 working days.",
+  "officialLang": "en",
+  "url": "/sample-authority",
+  "status": "in_force",
+  "startsOn": "2026-12-26",
+  "endsOn": null,
+  "lastChecked": "2026-12-26",
+  "office": {
+    "name": "Sample Village Office",
+    "days": ["mon", "tue", "wed", "thu", "fri", "sat"],
+    "closedDates": []
+  },
+  "isSample": true
+}

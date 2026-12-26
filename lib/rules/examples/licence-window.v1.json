@@ -1,0 +1,19 @@
+{
+  "id": "licence-window",
+  "version": 1,
+  "service": "licence_renewal",
+  "place": "IN",
+  "kind": "time_window",
+  "when": [],
+  "value": { "monthsBefore": 12, "monthsAfter": 12 },
+  "plainRule": "Apply from 12 months before expiry to 12 months after expiry.",
+  "officialLine": "SAMPLE LINE: A driving licence may be renewed from one year before to one year after its expiry.",
+  "officialLang": "en",
+  "url": "/sample-authority",
+  "status": "in_force",
+  "startsOn": "2026-12-26",
+  "endsOn": null,
+  "lastChecked": "2026-12-26",
+  "office": null,
+  "isSample": true
+}

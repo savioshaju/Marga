@@ -1,0 +1,19 @@
+{
+  "id": "scholarship-needs-income",
+  "version": 1,
+  "service": "scholarship",
+  "place": "IN-KL",
+  "kind": "paper_needed",
+  "when": [],
+  "value": { "paper": "income_certificate" },
+  "plainRule": "This sample scholarship requires an income certificate.",
+  "officialLine": "SAMPLE LINE: Applicants must submit a valid income certificate.",
+  "officialLang": "en",
+  "url": "/sample-authority",
+  "status": "in_force",
+  "startsOn": "2026-12-26",
+  "endsOn": null,
+  "lastChecked": "2026-12-26",
+  "office": null,
+  "isSample": true
+}

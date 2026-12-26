@@ -1,0 +1,19 @@
+{
+  "id": "licence-test-age",
+  "version": 1,
+  "service": "licence_renewal",
+  "place": "IN",
+  "kind": "test_needed",
+  "when": [{ "fact": "age", "is": "at_least", "value": 75 }],
+  "value": { "test": "driving_test" },
+  "plainRule": "Proposed: A driving test is needed at renewal from age 75.",
+  "officialLine": "SAMPLE LINE: Applicants aged 75 or above will need a driving test at renewal.",
+  "officialLang": "en",
+  "url": "/sample-authority",
+  "status": "proposed",
+  "startsOn": null,
+  "endsOn": null,
+  "lastChecked": "2026-12-26",
+  "office": null,
+  "isSample": true
+}

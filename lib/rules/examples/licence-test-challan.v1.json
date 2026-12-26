@@ -1,0 +1,19 @@
+{
+  "id": "licence-test-challan",
+  "version": 1,
+  "service": "licence_renewal",
+  "place": "IN",
+  "kind": "test_needed",
+  "when": [{ "fact": "challan_history", "is": "equal_to", "value": true }],
+  "value": { "test": "driving_test" },
+  "plainRule": "Proposed: Drivers with a challan history will need a driving test at renewal.",
+  "officialLine": "SAMPLE LINE: Drivers with a challan history will need to retake the driving test at renewal.",
+  "officialLang": "en",
+  "url": "/sample-authority",
+  "status": "proposed",
+  "startsOn": null,
+  "endsOn": null,
+  "lastChecked": "2026-12-26",
+  "office": null,
+  "isSample": true
+}

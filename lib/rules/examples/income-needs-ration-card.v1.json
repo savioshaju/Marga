@@ -1,0 +1,19 @@
+{
+  "id": "income-needs-ration-card",
+  "version": 1,
+  "service": "income_certificate",
+  "place": "IN-KL",
+  "kind": "paper_needed",
+  "when": [],
+  "value": { "paper": "ration_card" },
+  "plainRule": "A ration card is needed to apply for an income certificate.",
+  "officialLine": "SAMPLE LINE: Applicants must provide a copy of their ration card.",
+  "officialLang": "en",
+  "url": "/sample-authority",
+  "status": "in_force",
+  "startsOn": "2026-12-26",
+  "endsOn": null,
+  "lastChecked": "2026-12-26",
+  "office": null,
+  "isSample": true
+}

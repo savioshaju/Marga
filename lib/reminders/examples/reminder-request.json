@@ -1,0 +1,13 @@
+{
+  "lang": "hi",
+  "email": "anil@example.com",
+  "phone": null,
+  "phoneBy": null,
+  "agreed": true,
+  "items": [
+    {
+      "paper": "income_certificate",
+      "lastSafeDay": "2027-02-06"
+    }
+  ]
+}

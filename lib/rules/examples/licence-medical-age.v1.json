@@ -1,0 +1,19 @@
+{
+  "id": "licence-medical-age",
+  "version": 1,
+  "service": "licence_renewal",
+  "place": "IN",
+  "kind": "paper_needed",
+  "when": [{ "fact": "age", "is": "over", "value": 40 }],
+  "value": { "paper": "form_1a" },
+  "plainRule": "Form 1A (medical certificate) is needed above age 40.",
+  "officialLine": "SAMPLE LINE: A medical certificate in Form 1A is needed from applicants above 40 years of age.",
+  "officialLang": "en",
+  "url": "/sample-authority",
+  "status": "in_force",
+  "startsOn": "2026-12-26",
+  "endsOn": null,
+  "lastChecked": "2026-12-26",
+  "office": null,
+  "isSample": true
+}

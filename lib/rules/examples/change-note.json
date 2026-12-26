@@ -1,0 +1,8 @@
+{
+  "effect": "day_moved",
+  "paper": "income_certificate",
+  "oldRule": "scholarship-college-date@1",
+  "newRule": "scholarship-college-date@2",
+  "before": "2027-02-06",
+  "after": "2027-02-03"
+}

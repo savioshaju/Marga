@@ -1,0 +1,23 @@
+{
+  "id": "scholarship-last-date",
+  "version": 1,
+  "service": "scholarship",
+  "place": "IN-KL",
+  "kind": "last_date",
+  "when": [],
+  "value": {
+    "notice": "sample-scholarship",
+    "what": "last_date",
+    "date": "2027-02-22"
+  },
+  "plainRule": "The last date to apply for the sample scholarship is 22 February 2027.",
+  "officialLine": "SAMPLE LINE: The last date to submit the scholarship application is 22 February 2027.",
+  "officialLang": "en",
+  "url": "/sample-authority",
+  "status": "in_force",
+  "startsOn": "2026-12-26",
+  "endsOn": null,
+  "lastChecked": "2026-12-26",
+  "office": null,
+  "isSample": true
+}

@@ -1,0 +1,23 @@
+{
+  "id": "licence-where-form-1a",
+  "version": 1,
+  "service": "licence_renewal",
+  "place": "IN",
+  "kind": "where_to_get",
+  "when": [],
+  "value": {
+    "paper": "form_1a",
+    "from": "Sample clinic",
+    "link": "/sample-authority"
+  },
+  "plainRule": "Get Form 1A signed at a Sample clinic.",
+  "officialLine": "SAMPLE LINE: Form 1A must be signed by a registered medical practitioner.",
+  "officialLang": "en",
+  "url": "/sample-authority",
+  "status": "in_force",
+  "startsOn": "2026-12-26",
+  "endsOn": null,
+  "lastChecked": "2026-12-26",
+  "office": null,
+  "isSample": true
+}

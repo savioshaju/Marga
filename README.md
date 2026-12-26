@@ -1,0 +1,86 @@
+# Marga — Multilingual Public-Service Navigation Agent
+
+- **Problem ID:** `HLT-AG-27`
+- **Problem Title:** Multilingual public-service navigation agent
+- **Team:** Signal Forge (`HLT-W26-BTRAU`)
+- **Team Members:** Kishan Jayaprakash, Pranav Suresh, Savio Shaju, Vishakh M V
+- **Live Link:** _TBD (Stage 1 — published by Savio on Vercel, Mumbai region)_
+
+## Problem & Solution
+
+Citizens in India often receive government notices or forms in a language they do not read, with rules and deadlines split across separate pages. Translation alone explains words, not what to prepare first or whether a rule is still in force.
+
+**Marga** ("path" in many Indian languages) is a multilingual paperwork planner. A citizen can ask by voice or text, or upload a notice/form in an Indian language, and get a step-by-step application plan in their own language with an official source line behind every step.
+
+- **Core principle:** AI only reads and explains. Plain code decides, counts dates, cites official lines, and refuses unsafe requests.
+- **Two journeys:**
+  1. Driving licence renewal (national rules)
+  2. Scholarship notice requiring an income certificate (starting with Kerala e-District rules)
+
+## Stage Status
+
+| Stage | Scope | Status |
+|---|---|---|
+| 1. Set up | PPT, empty Next.js app + live link, shared UI parts, landing page, shared examples, DB schema, starter README | In progress |
+| 2. Licence in English | Core planner, licence rules, automatic tests, AI order, privacy shield, English UI, refusals, optional Google login/sign-up | Pending |
+| 3. Second journey | Hindi, voice, OCR/notice reading, document checks, income certificate, email reminders, homepage | Pending |
+| 4. Everything else | More languages, rule watcher, rule-change page, message check, spam-form warning, SMS/WhatsApp reminders, what-if switch, printed slip, form help, proof page | Pending |
+| 5. Fix and test | Full tests, accessibility, no-AI mode verification, backup video, watcher set to `report_only` | Pending |
+| 6. Write-up | Final README and slides | Pending |
+| 7. Submit | Text fixes and final submission | Pending |
+
+## Features (Planned)
+
+- Voice and text input in supported Indian languages with live language switching (any language in, any language out)
+- Notice/form upload (PDF, scan, photo) with client-side OCR first and confirmation before using extracted details
+- "Do you have it?" document checklist and verification (type, cross-script name matching, readability, expiry)
+- Ordered plan by **last safe day** (deadline minus official working days minus 2 spare days)
+- Official source line, last-checked date, and rule status (`in_force`, `proposed`, `sources_differ`) on every step
+- Daily rule watcher with human approval and "What changed for you" diff
+- Strict refusals (OTPs, passwords, portal submission, altering dates, approval guarantees, unsupported services, hidden instructions)
+- Message/forward checker, spam-form warning, optional email/SMS/WhatsApp reminders, printed slip, form help, file shrinker, what-if switch, proof page
+
+## Privacy & Safety
+
+- **No OTP or password requests:** Marga never asks for an OTP, password, PIN, or card number.
+- **Optional login only:** Every feature works without an account. Optional sign-in uses Firebase Authentication with Google sign-in only (`signInWithPopup`).
+- **On-device storage:** Uploaded papers, notices, birth dates, and each user's `Journey` and `Plan` stay in the browser on the user's device.
+- **Minimal server database (Neon Postgres):** Only four tables exist — `saved_answers`, `daily_counts`, `reminders`, and `rule_checks`. No documents, names, Aadhaar numbers, or user accounts are stored in Postgres. Reminder contacts are deleted after the last reminder.
+- **Privacy shield:** OTPs and Aadhaar numbers are masked before any text is sent to an AI API.
+- **Firebase:** When a user chooses to log in with Google, Firebase stores only what Google provides (name, email, profile picture, and user ID). Nothing about papers, notices, or plans goes to Firebase.
+
+## Environment Variables (Names Only)
+
+Never commit values or secrets to the repository. Configure these in Vercel settings:
+
+- `GEMINI_API_KEY`, `GROQ_API_KEY`, `SARVAM_API_KEY`
+- `DATABASE_URL`
+- `CRON_SECRET`
+- `SENDGRID_API_KEY`, `SENDGRID_FROM`
+- `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`
+- `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID`, `NEXT_PUBLIC_FIREBASE_APP_ID`
+- `WATCHER_MODE` (`mark`, then `report_only` from Stage 5)
+
+## Set-up
+
+_To be completed once the Next.js + TypeScript app is initialized on `main`._
+
+1. Apply [`lib/db/schema.sql`](lib/db/schema.sql) to your Neon Postgres database.
+2. Add the environment variable names above to `.env.local` (never commit `.env.local`).
+3. Run the app and tests (commands to be added in Stage 1/2).
+
+## Test Results
+
+_TBD — updated as team tests (`test_1`–`test_5`, refusals, rule change, reminder, spam form, AI off, landing page, login) complete._
+
+## Known Limits
+
+- _TBD — document Twilio trial limits, free-tier AI daily caps, beta languages, and out-of-scope items (no live portal submission, no stored documents, no approval prediction, no open web scheme search, no handwritten documents)._
+
+## Official Sources
+
+- _TBD — populated from `rules/` and Kishan's verified official source list._
+
+## AI Use Disclosure
+
+AI tools were used during planning and implementation support, including drafting the shared schema (`Resources/HLT-AG-27_schema.md`) and initial starter type/example files. All code, rules, and official citations are reviewed and verified by the team before submission.

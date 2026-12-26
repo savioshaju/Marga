@@ -1,0 +1,100 @@
+:root {
+  --paper: #FFF9EF;
+  --ink: #101321;
+  --teal: #00584F;
+  --sun: #F58B00;
+  --edge: #76746E;
+  --error: #99291F;
+  --mint: #E7F6EC;
+  --sand: #FFF1CF;
+  --sky: #DCEFF9;
+  --white: #FFFFFF;
+  --line: #C9C4B9;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 1.25rem;
+  line-height: 1.55;
+}
+
+.shell {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 1.5rem clamp(16px, 3vw, 48px);
+}
+
+.task {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.row.actions {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  padding: 0.75rem 1.25rem;
+  border-radius: 16px;
+  font-size: 1.125rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  border: 2px solid var(--edge);
+  background: var(--white);
+  color: var(--ink);
+}
+
+.row.actions .btn {
+  min-height: 64px;
+}
+
+.btn.primary {
+  background: var(--teal);
+  color: var(--white);
+  border-color: var(--teal);
+}
+
+.btn.primary:hover:not(:disabled) {
+  filter: brightness(0.9);
+}
+
+.btn:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.field input,
+.field select,
+.field textarea {
+  font-size: 1.25rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 12px;
+  border: 2px solid var(--edge);
+  background: var(--white);
+  color: var(--ink);
+}

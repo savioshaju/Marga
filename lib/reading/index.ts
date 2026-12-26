@@ -2,6 +2,7 @@ import { PDFDocument } from "pdf-lib";
 import { askAi } from "@/lib/ai";
 import { AiError } from "@/lib/ai/types";
 import { parseReadingFromText } from "./parser";
+import { renderPdfPagesToImages } from "./pdf-browser";
 import type { Reading } from "./types";
 
 export * from "./types";
@@ -81,14 +82,20 @@ export async function readDocument(
       pages = 1;
     }
 
-    if (options.pdfPageRenderer) {
-      const renderedPages = await options.pdfPageRenderer(file);
+    const pageRenderer =
+      options.pdfPageRenderer ??
+      (typeof document !== "undefined"
+        ? (f: File) => renderPdfPagesToImages(f, 3)
+        : undefined);
+
+    if (pageRenderer) {
+      const renderedPages = await pageRenderer(file);
       if (renderedPages.length > 0) {
         const firstReading = await readDocument(renderedPages[0], {
           ...options,
           pdfPageRenderer: undefined,
         });
-        return { ...firstReading, pages: renderedPages.length };
+        return { ...firstReading, pages };
       }
     }
 

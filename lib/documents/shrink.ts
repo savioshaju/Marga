@@ -1,4 +1,5 @@
 import { PDFDocument } from "pdf-lib";
+import { renderPdfPagesToImages } from "@/lib/reading/pdf-browser";
 import type { ShrunkFile } from "./types";
 
 export interface ShrinkRule {
@@ -45,12 +46,18 @@ export async function shrinkFile(
       Math.ceil(kbTotal / Math.max(1, keptPages))
     );
 
-    // If any page still exceeds maxKbPerPage and a page rasterizer is supplied, rebuild from compressed JPEGs
+    // If any page still exceeds maxKbPerPage, rasterize & rebuild from compressed JPEGs
+    const pageImagesFn =
+      options.pdfPageImages ??
+      (typeof document !== "undefined"
+        ? (f: File, maxP: number) => renderPdfPagesToImages(f, maxP)
+        : undefined);
+
     if (
       kbPerPage.some((kb) => kb > rule.maxKbPerPage) &&
-      options.pdfPageImages
+      pageImagesFn
     ) {
-      const pageBlobs = await options.pdfPageImages(file, keptPages);
+      const pageBlobs = await pageImagesFn(file, keptPages);
       if (pageBlobs.length > 0) {
         const rebuilt = await PDFDocument.create();
         const rebuiltKbs: number[] = [];

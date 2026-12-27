@@ -153,6 +153,20 @@ export function Ask() {
       >
         {!isStart && (
           <div className={s.top}>
+            <Button
+              kind="quiet"
+              icon="back"
+              disabled={busy}
+              onClick={() => {
+                setWaiting(null);
+                setUpload(null);
+                setSampleError(null);
+                setLeaving(false);
+                void startNew();
+              }}
+            >
+              {t("button.back")}
+            </Button>
             <div className={s.topActions}>
               {hasPlanPanel && !planOpen && (
                 <Button kind="quiet" icon="sidebar" aria-expanded={planOpen} onClick={() => setPlanOpen(true)}>

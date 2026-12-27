@@ -1,17 +1,18 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/Button";
-import { hasPage } from "@/components/hasPage";
 import { Icon, type IconName } from "@/components/Icon";
 import { OfficialPage } from "@/components/plan/OfficialPage";
 import { SourceCards } from "@/lib/rag/Links";
 import { readNow } from "@/components/ReadAloud";
 import type { TextKey } from "@/components/words/files";
+import { useDay } from "@/components/words/useDay";
 import { useWords } from "@/components/words/WordsProvider";
 import type { Line, TurnResult } from "@/lib/agent";
 import { HowDecided } from "./HowDecided";
 import { Mark } from "./Mark";
+import { RemindMeCard } from "./RemindMeCard";
 import s from "./Ask.module.css";
 
 type SaysProps = {
@@ -112,6 +113,8 @@ type AnswerProps = {
 /** One answer: what Marga says, the ways to answer, and the official lines and steps behind it. */
 export function Answer({ now, children }: AnswerProps) {
   const { t } = useWords();
+  const formatDay = useDay();
+  const [showReminder, setShowReminder] = useState(false);
   const { reply, journey, need, lines } = now;
   const headline = headlineOf(lines);
 
@@ -123,10 +126,59 @@ export function Answer({ now, children }: AnswerProps) {
   const isSummary = /^reply\.(apply_by|too_late|all_ready|have_all)$/.test(lines.at(-1)?.key ?? "");
   const done = need.kind === "done" && journey.plan !== null && headline === lines.at(-1) && isSummary;
   const official = journey.plan?.items.find((item) => item.state !== "ready" && item.link)?.link ?? null;
+  const hasUploadedContext = Boolean(
+    journey.facts.licenceExpiry ||
+      journey.facts.birthDate ||
+      journey.facts.lastDate ||
+      journey.facts.collegeDate ||
+      journey.papers.some((p) => p.check !== null)
+  );
+  const askingSubmitDate =
+    need.kind === "detail" && need.ask === "submit_on" && hasUploadedContext;
+
+  const docSummaryParts: string[] = [];
+  if (journey.facts.licenceExpiry) {
+    docSummaryParts.push(`Licence valid till ${formatDay(journey.facts.licenceExpiry)}`);
+  }
+  if (journey.facts.birthDate) {
+    docSummaryParts.push(`Born ${formatDay(journey.facts.birthDate)}`);
+  }
+  for (const p of journey.papers) {
+    if (p.check?.result === "fix" && p.check.expiresOn) {
+      docSummaryParts.push(`${t(`paper.${p.paper}`)} ended on ${formatDay(p.check.expiresOn)} (needs renewal)`);
+    } else if (p.check?.result === "ready") {
+      docSummaryParts.push(`${t(`paper.${p.paper}`)} is ready`);
+    }
+  }
+  if (journey.facts.collegeDate) {
+    docSummaryParts.push(`College date: ${formatDay(journey.facts.collegeDate)}`);
+  }
+  if (journey.facts.lastDate) {
+    docSummaryParts.push(`Last date: ${formatDay(journey.facts.lastDate)}`);
+  }
 
   return (
     <>
       <div role="status">
+        {askingSubmitDate && (
+          <p
+            style={{
+              marginBottom: "0.75rem",
+              padding: "0.7rem 0.9rem",
+              borderRadius: "0.85rem",
+              background: "var(--mint)",
+              border: "1.5px solid color-mix(in srgb, var(--teal) 35%, transparent)",
+              fontSize: "0.94rem",
+              lineHeight: 1.48,
+            }}
+            data-read
+          >
+            <b>Got it — I checked your document!</b>{" "}
+            {docSummaryParts.length > 0 ? `${docSummaryParts.join(" · ")}. ` : ""}
+            To prepare your personal schedule, tap a quick option below (like{" "}
+            <b>In 1 week</b>) or pick any open day on the calendar.
+          </p>
+        )}
         {lines.map((line, i) => {
           const { tone, icon } = lookOf(line.key);
           const words = (
@@ -165,13 +217,32 @@ export function Answer({ now, children }: AnswerProps) {
       {done && (
         <div className="row actions">
           <OfficialPage link={official} kind="primary" />
-          {hasPage("/reminders") && (
-            <Button kind="secondary" icon="bell" href="/reminders" data-read>
-              {t("button.remind_me")}
-            </Button>
-          )}
+          <Button
+            kind="secondary"
+            icon="bell"
+            aria-expanded={showReminder}
+            onClick={() => setShowReminder((prev) => !prev)}
+            data-read
+          >
+            {t("button.remind_me")}
+          </Button>
           <Button kind="secondary" icon="print" href="/slip" data-read>
             {t("button.print_slip")}
+          </Button>
+        </div>
+      )}
+      {journey.plan !== null && !inDistress && (done || showReminder) && (
+        <RemindMeCard journey={{ ...journey, plan: journey.plan }} />
+      )}
+      {journey.plan !== null && !done && !inDistress && !showReminder && (
+        <div className="row actions" style={{ marginTop: "0.4rem" }}>
+          <Button
+            kind="quiet"
+            icon="bell"
+            onClick={() => setShowReminder(true)}
+            data-read
+          >
+            Should I remind you about these dates?
           </Button>
         </div>
       )}

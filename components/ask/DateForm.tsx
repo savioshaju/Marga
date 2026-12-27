@@ -3,10 +3,11 @@
 import { useId, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
+import { AddToCalendar } from "@/components/plan/AddToCalendar";
 import { useDay } from "@/components/words/useDay";
 import { useWords } from "@/components/words/WordsProvider";
 import { toDate } from "@/lib/agent/parts";
-import { todayInIndia, weekdayOf } from "@/lib/planner/dates";
+import { addDays, todayInIndia, weekdayOf } from "@/lib/planner/dates";
 import s from "./Ask.module.css";
 
 /** Fixed Indian national holidays (MM-DD) when government offices are closed. */
@@ -19,6 +20,14 @@ function pad2(n: number): string {
 function isHolidayOrClosed(day: string): boolean {
   if (weekdayOf(day) === "sun") return true;
   return FIXED_HOLIDAYS.has(day.slice(5));
+}
+
+function nextOpenDay(day: string): string {
+  let cursor = day;
+  while (isHolidayOrClosed(cursor)) {
+    cursor = addDays(cursor, 1);
+  }
+  return cursor;
 }
 
 type Props = {
@@ -82,8 +91,52 @@ export function DateForm({ suggest = false, onDay }: Props) {
       ...Array.from({ length: daysInMonth }, (_, idx) => `${year}-${pad2(month)}-${pad2(idx + 1)}`),
     ];
 
+    const quickChoices = suggest
+      ? [
+          { label: "In 1 week", date: nextOpenDay(addDays(today, 7)) },
+          { label: "In 2 weeks", date: nextOpenDay(addDays(today, 14)) },
+          { label: "In 1 month", date: nextOpenDay(addDays(today, 30)) },
+        ]
+      : [];
+
     return (
       <div className={s.calendar} role="group" aria-label={`${months[month - 1] ?? ""} ${year}`}>
+        {quickChoices.length > 0 && (
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: "0.45rem",
+              marginBottom: "0.75rem",
+              paddingBottom: "0.65rem",
+              borderBottom: "1px solid var(--line)",
+            }}
+            role="group"
+            aria-label="Quick date options"
+          >
+            {quickChoices.map((choice) => (
+              <button
+                key={choice.label}
+                type="button"
+                className="btn outline"
+                aria-pressed={picked === choice.date}
+                style={{
+                  minHeight: "2.45rem",
+                  padding: "0.3rem 0.75rem",
+                  fontSize: "0.86rem",
+                  background: picked === choice.date ? "var(--mint)" : undefined,
+                }}
+                onClick={() => {
+                  const [cy, cm] = choice.date.split("-").map(Number);
+                  setCursor({ year: cy, month: cm });
+                  setPicked(choice.date);
+                }}
+              >
+                {choice.label}
+              </button>
+            ))}
+          </div>
+        )}
         <div className={s.calHead}>
           <button
             type="button"
@@ -163,9 +216,24 @@ export function DateForm({ suggest = false, onDay }: Props) {
         {picked && (
           <div className={s.calConfirm} role="status" aria-live="polite">
             <span data-read>{inWords(picked)}</span>
-            <Button kind="primary" icon="check" onClick={() => onDay(picked)}>
-              {t("button.send_date")}
-            </Button>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem", alignItems: "center" }}>
+              {suggest && picked >= today && (
+                <AddToCalendar
+                  event={{
+                    uid: `chosen-submit-${picked}`,
+                    title: "Submit papers (Marga plan)",
+                    date: picked,
+                    description: `Planned submission date chosen in Marga. ${t("page.safety")}`,
+                    alarmDaysBefore: 2,
+                  }}
+                  label="Calendar"
+                  filename={`marga-submit-${picked}.ics`}
+                />
+              )}
+              <Button kind="primary" icon="check" onClick={() => onDay(picked)}>
+                {t("button.send_date")}
+              </Button>
+            </div>
           </div>
         )}
 

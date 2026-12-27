@@ -37,7 +37,9 @@ export async function answerQuestion(input:RagInput,signal=AbortSignal.timeout(1
     }
   };
   const answer=await localAnswer(input,search);
-  const local={...answer,retrieval:retrieval as "local"|"hybrid"|"degraded"};
+  const mode=retrieval as "local"|"hybrid"|"degraded";
+  const local={...answer,retrieval:mode,
+    ...(mode==="hybrid"?{vectorBackend:process.env.QDRANT_URL?"qdrant":"memory"}:{})};
   if(answer.cards.some(c=>c.source.startsWith("national-"))) return local;
   if(answer.answeredBy==="directory" || ("refusal" in answer && answer.refusal) || signal.aborted) return local;
   if(answer.status==="unavailable" && question.length<=512 && (!input.place || /\b(?:itr[ -]?1|income tax return)\b/i.test(question))) {

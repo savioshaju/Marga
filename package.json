@@ -4,7 +4,7 @@
   "private": true,
   "description": "Marga, a multilingual public-service navigation agent (HLT-AG-27)",
   "scripts": {
-    "dev": "next dev",
+    "dev": "node language-demo/scripts/dev.mjs",
     "build": "next build",
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",

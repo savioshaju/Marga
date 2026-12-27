@@ -10,9 +10,13 @@
 
 From a fresh clone with Node 22 or later and npm, run `npm run dev` in the repository root. Open [Ask](http://localhost:3000/ask) or [Sources](http://localhost:3000/test/sources). Try “How long does an income certificate take?” and answer the state question.
 
-The first run installs locked dependencies if Next is missing and downloads E5 and speech assets. Internet access is required for setup. Subsequent starts reuse the files. No API key or Docker is required. BM25 runs alongside local E5 vector search. If E5 cannot load, the app still uses keyword retrieval and reports degraded retrieval on affected searches.
+The first start installs missing dependencies, downloads the E5 model and speech assets, and verifies a pinned Qdrant release before extracting it with system `tar`. It needs internet access. Windows x64, macOS x64/arm64 and Linux x64/arm64 have release entries. No Docker or API keys are needed.
 
-For an existing indexed Qdrant collection, put `QDRANT_URL` and a read-only `QDRANT_API_KEY` in the **root** `.env.local` and restart. Keep write credentials out of the app. Startup never provisions or modifies Qdrant. See [RAG setup](language-demo/KISHAN.md) for indexing and tests.
+Development starts a private loopback Qdrant instance on a free port and indexes the current government rules. The app uses a temporary read-only key and combines vector matches with BM25. The database is disposable. A configured `QDRANT_URL` takes precedence and is never indexed at startup. When automatic setup fails, check the startup warning. E5 can run in memory, or BM25 can run alone if E5 is unavailable. Set `RAG_LOCAL_DB=required` to fail startup instead, or `RAG_LOCAL_DB=off` to skip the automatic database.
+
+Use `npm run test:rag -- --qdrant` from a second terminal to require actual Qdrant responses. For supported hybrid answers, `vectorBackend` is `qdrant` or `memory`. Directory, template and live web answers can use other paths.
+
+Production uses the root `.env.local` or host secrets. For hosted Qdrant, set `QDRANT_URL` and a read-only `QDRANT_API_KEY` for an indexed collection. The default encoder is multilingual E5. Gemini requires `RAG_EMBEDDINGS=gemini`, `GEMINI_API_KEY` and a separate index built with the same model. Only the provisioning operator needs `QDRANT_WRITE_KEY`. Never share the entire environment file. Without a URL, production uses in-memory E5 and BM25. Production does not launch a database.
 
 ### Host and verify
 

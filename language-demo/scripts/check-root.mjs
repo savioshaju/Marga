@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 
-const base=new URL(process.argv[2] || "http://localhost:3000");
+const base=new URL(process.argv.slice(2).find(arg=>!arg.startsWith("--")) || "http://localhost:3000");
 const suggestions=JSON.parse(await readFile(new URL("../app/test/sources/suggestions.json",import.meta.url),"utf8"));
 async function ask(question,lang="en") {
   const response=await fetch(new URL("/api/rag",base),{
@@ -22,6 +22,7 @@ for(const [lang,{questions}] of Object.entries(suggestions)) {
   for(const question of questions) {
     const answer=await ask(question,lang);
     assert.equal(answer.retrieval,"hybrid",lang+" "+question+" returned "+answer.retrieval);
+    if(process.argv.includes("--qdrant")) assert.equal(answer.vectorBackend,"qdrant");
     assert.ok(answer.claims.length && answer.claims.every(claim=>claim.sources.length &&
       claim.sources.every(id=>answer.cards.some(c=>c.source===id && c.url?.startsWith("https://")))));
     count++;

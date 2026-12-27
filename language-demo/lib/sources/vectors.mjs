@@ -15,8 +15,9 @@ function passageVector(text) {
   return passages.get(text);
 }
 
-export function vectorStore(records,write=false) {
-  const url=process.env.QDRANT_URL ? new URL(process.env.QDRANT_URL) : null;
+export function vectorStore(records,write=false,managed=null) {
+  const endpointUrl=managed?.url ?? process.env.QDRANT_URL;
+  const url=endpointUrl ? new URL(endpointUrl) : null;
   if(!url && (write || process.env.RAG_EMBEDDINGS==="gemini")) throw Error("Configure QDRANT_URL");
   if(url && (url.username || url.password || url.search || url.hash ||
       (url.protocol!=="https:" && !(url.protocol==="http:" && ["localhost","127.0.0.1","[::1]"].includes(url.hostname)))))
@@ -26,7 +27,7 @@ export function vectorStore(records,write=false) {
   if(gemini && !apiKey) throw Error("Missing GEMINI_API_KEY");
   const model=gemini?"gemini-embedding-001":"multilingual-e5-small-"+revision;
   const dimensions=gemini?768:384;
-  const key=(write && process.env.QDRANT_WRITE_KEY) || process.env.QDRANT_API_KEY;
+  const key=managed?.writeKey || (write && process.env.QDRANT_WRITE_KEY) || process.env.QDRANT_API_KEY;
   const documents=records.filter(r=>!r.isSample && ["in_force","sources_differ"].includes(r.status))
     .map(r=>({
       ref:r.id+"@"+r.version,service:r.service,place:r.place,

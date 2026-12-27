@@ -55,7 +55,7 @@ export async function runTurn(...args:Parameters<typeof plan>):Promise<TurnResul
   const text=result.text;
   const lang=isLang(result.lang)?result.lang:before.lang;
   const move=result.status==="clarify"?"ask":sources.length?"plan":"refuse";
-  return {journey:{...before,lang},need:{kind:"done"},canAsk:[],lines:[{key:null,text,sources}],
+  return {journey:{...before,lang},need:{kind:"done"},lines:[{key:null,text,sources}],
     reply:{text,textKey:null,lang,move,refusal:sources.length?null:refusal??null,buttons:[],sources,movesUsed:1,
       steps:[{step:"mask",result:"none",by:"code"},{step:"language",result:result.lang,by:"code"},
         {step:"service",result:result.service??"none",by:"code"},

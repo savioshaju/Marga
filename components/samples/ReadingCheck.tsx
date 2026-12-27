@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Icon } from "@/components/Icon";
+import { useId, useState } from "react";
+import { Icon, type IconName } from "@/components/Icon";
 import type { TextKey } from "@/components/words/files";
 import { useDay } from "@/components/words/useDay";
 import { useWords } from "@/components/words/WordsProvider";
@@ -10,10 +10,23 @@ import { isDay } from "@/lib/planner/dates";
 import { SampleDocument } from "./SampleDocument";
 import s from "./Samples.module.css";
 
+const detailIcons: Partial<Record<Detail["name"], IconName>> = {
+  holder_name: "person",
+  birth_date: "calendar",
+  issue_date: "calendar",
+  expiry_date: "clock",
+  college_date: "calendar",
+  last_date: "clock",
+  vehicle_class: "wheel",
+  fee_rupees: "rupee",
+  web_address: "globe",
+};
+
 /** What Marga read, beside the document itself, so a person can see any mistake before it counts. */
 export function ReadingCheck({ reading }: { reading: Reading }) {
   const { t, lang } = useWords();
   const day = useDay();
+  const reviewId = useId();
   const [open, setOpen] = useState<Detail | null>(null);
   const [preview, setPreview] = useState<Detail | null>(null);
 
@@ -30,7 +43,7 @@ export function ReadingCheck({ reading }: { reading: Reading }) {
 
   return (
     <div className={s.check}>
-      <div className={s.page}>
+      <div className={s.page} data-comparing={!!(preview ?? open)?.original}>
         <SampleDocument reading={reading} marked active={(preview ?? open)?.original} />
       </div>
       <ul className={s.details}>
@@ -40,6 +53,7 @@ export function ReadingCheck({ reading }: { reading: Reading }) {
             const expanded = open === detail;
             const value = (
               <span className={s.value} data-read>
+                <Icon className={s.detailIcon} name={detailIcons[detail.name] ?? "file"} />
                 <span>{t(`detail.${detail.name}`)}</span>
                 {detail.value === null ||
                 (Array.isArray(detail.value) && detail.value.length === 0) ? (
@@ -56,6 +70,7 @@ export function ReadingCheck({ reading }: { reading: Reading }) {
                     <button
                       type="button"
                       aria-expanded={expanded}
+                      aria-controls={`${reviewId}-${detail.name}`}
                       onPointerEnter={(event) => event.pointerType === "mouse" && setPreview(detail)}
                       onPointerLeave={() => setPreview(null)}
                       onFocus={() => setPreview(detail)}
@@ -66,9 +81,13 @@ export function ReadingCheck({ reading }: { reading: Reading }) {
                       }}
                     >
                       {value}
-                      <Icon name="down" />
+                      <Icon className={s.chevron} name="down" />
                     </button>
-                    {expanded && <blockquote lang={detail.lang}>{detail.original}</blockquote>}
+                    <div className={s.original} id={`${reviewId}-${detail.name}`} aria-hidden={!expanded}>
+                      <div>
+                        <blockquote lang={detail.lang}>{detail.original}</blockquote>
+                      </div>
+                    </div>
                   </>
                 ) : value}
               </li>

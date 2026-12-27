@@ -2,7 +2,6 @@
 
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Button } from "@/components/Button";
-import { hasPage } from "@/components/hasPage";
 import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { Milestone, Road } from "@/components/path/Path";
@@ -15,6 +14,7 @@ import { countBack } from "@/lib/planner/lastSafeDay";
 import { refOf } from "@/lib/planner/makePlan";
 import type { Plan, PlanItem } from "@/lib/planner/types";
 import { DayStrip } from "./DayStrip";
+import { OfficialPage } from "./OfficialPage";
 import { SourceCards } from "./SourceCards";
 import { StateMark } from "./StateMark";
 import { useRules } from "./useRules";
@@ -198,11 +198,7 @@ function Step({ item, isFirst, journey, rules, onHave, onChange }: StepProps) {
       )}
       <div className={s.actions}>
         <SourceCards sources={item.sources} journey={journey} />
-        {!isReady && item.link && (!item.link.startsWith("/") || hasPage(item.link)) && (
-          <Button kind="quiet" icon="open" href={item.link}>
-            {t("button.open_official_page")}
-          </Button>
-        )}
+        {!isReady && <OfficialPage link={item.link} kind="quiet" />}
         {(state === "missing" || state === "fix") && (
           <Button icon="check" onClick={() => onHave(paper)}>
             {t("button.have_it_now")}

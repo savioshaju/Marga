@@ -13,7 +13,13 @@ export function NotReady({ children }: { children?: ReactNode }) {
       {children}
       <p data-read>{t("page.missing_text")}</p>
       <div className="row actions" style={{ marginTop: "2rem" }}>
-        <Button kind="primary" href="/">
+        <Button kind="primary" icon="mic" href="/ask">
+          {t("page.ask_title")}
+        </Button>
+        <Button kind="secondary" href="/proof">
+          {t("button.try_sample")}
+        </Button>
+        <Button kind="quiet" icon="home" href="/">
           {t("button.back_home")}
         </Button>
       </div>

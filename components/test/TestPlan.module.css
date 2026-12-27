@@ -46,7 +46,15 @@
   padding: 0.5rem 0.75rem 0.5rem 0;
   border-bottom: 1.5px solid var(--line);
   text-align: start;
-  overflow-wrap: anywhere;
+}
+.part td {
+  white-space: nowrap;
+}
+.part th small {
+  display: block;
+  color: var(--soft);
+  font-size: 1rem;
+  font-weight: 500;
 }
 .part summary {
   width: fit-content;
@@ -76,4 +84,11 @@
   margin-top: 3rem;
   color: var(--error);
   font-weight: 800;
+}
+
+@container page (max-width: 18.9rem) {
+  .part table {
+    display: block;
+    overflow-x: auto;
+  }
 }

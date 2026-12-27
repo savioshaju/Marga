@@ -91,7 +91,6 @@ function Calculator() {
         <thead>
           <tr>
             <th scope="col">Office</th>
-            <th scope="col">Needed by</th>
             <th scope="col">Right answer</th>
             <th scope="col">Our answer</th>
           </tr>
@@ -99,8 +98,10 @@ function Calculator() {
         <tbody>
           {counts.map((one) => (
             <tr key={one.office}>
-              <th scope="row">{one.office}</th>
-              <td>{one.neededBy}</td>
+              <th scope="row">
+                {one.office}
+                <small>Needed by {one.neededBy}</small>
+              </th>
               <td>{one.answer}</td>
               <td>{lastSafeDay(one.neededBy, 6, { ...office, closedDates: one.closed })}</td>
             </tr>
@@ -137,7 +138,7 @@ function Tests({ title, load }: { title: string; load: () => Check[] | Promise<C
                 <Icon name={passed ? "check" : "cross"} />
                 <span>
                   {name}
-                  <small>{wanted.length > 60 ? `${wanted.slice(0, 60)}…` : wanted}</small>
+                  {wanted.length < 40 && <small>{wanted}</small>}
                 </span>
               </li>
             ))}

@@ -1,19 +1,23 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
 import { hasPage } from "@/components/hasPage";
 import { useWords } from "@/components/words/WordsProvider";
 import { loadJourney, newJourney, runTurn, saveJourney, type Journey, type TurnResult, type UserMessage } from "@/lib/agent";
 import { tap } from "@/lib/agent/messages";
+import { hidePrivate } from "@/lib/agent/parts";
 import { clearStart, readStart } from "@/lib/agent/start";
+import type { SaidLast } from "./Said";
+import { show } from "./show";
 
 /** One message and the journey as it was before. Running it again gives the same answer, in any language. */
-type Step = { message: UserMessage; before: Journey };
+type Step = { message: UserMessage; before: Journey; said: SaidLast | null };
 
 export type Marga = {
   /** The newest answer, or null for a moment while the page opens. */
   now: TurnResult | null;
+  /** What it answers. Null when nobody has said anything yet. */
+  said: SaidLast | null;
   /** True while an answer is on its way. */
   busy: boolean;
   failed: boolean;
@@ -25,20 +29,13 @@ export type Marga = {
 };
 
 const goOn = tap("button.go_on");
-
-/** Lets papers glide to their new place in the plan. Without that, the new answer simply appears. */
-function show(change: () => void): void {
-  if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    document.startViewTransition(() => flushSync(change));
-  } else {
-    change();
-  }
-}
+const opening = (before: Journey): Step => ({ message: goOn, before, said: null });
 
 /** Runs the agent for the ask page. It keeps the journey on this device and every step of this visit in memory. */
 export function useMarga(): Marga {
   const { lang, setLang } = useWords();
   const [now, setNow] = useState<TurnResult | null>(null);
+  const [said, setSaid] = useState<SaidLast | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const steps = useRef<Step[]>([]);
@@ -47,11 +44,17 @@ export function useMarga(): Marga {
 
   const answer = useCallback(
     async (step: Step, firstWords = false) => {
-      const result = await runTurn(step.message, { ...step.before, lang }, { firstWords, canUpload: hasPage("/upload") });
+      // A slow answer first shows what the person said, so they know that it has arrived.
+      const early = setTimeout(() => show(() => setSaid(step.said)), 200);
+      const options = { firstWords, canUpload: hasPage("/upload") };
+      const result = await runTurn(step.message, { ...step.before, lang }, options).finally(() => clearTimeout(early));
       // The opening question does not count until the person has said something.
       const journey = result.journey.service || step.message !== goOn ? result.journey : step.before;
       if (journey !== step.before) saveJourney(journey);
-      show(() => setNow({ ...result, journey }));
+      show(() => {
+        setSaid(step.said);
+        setNow({ ...result, journey });
+      });
       if (result.reply.lang !== lang) await setLang(result.reply.lang).catch(() => {});
     },
     [lang, setLang],
@@ -77,7 +80,9 @@ export function useMarga(): Marga {
       once(async () => {
         const before = journey ?? now?.journey ?? loadJourney() ?? newJourney(lang);
         const firstWords = !choseLanguage.current && message.text !== null && message.from !== "button";
-        const step = { message, before };
+        const words = message.text !== null && message.from !== "button" ? hidePrivate(message.text).text : null;
+        const isAnswer = !["button.go_on", "button.keep_old"].includes(message.button ?? "");
+        const step: Step = { message, before, said: isAnswer ? { message, words, need: now?.need ?? null } : null };
         await answer(step, firstWords);
         choseLanguage.current = choseLanguage.current || firstWords;
         steps.current.push(step);
@@ -91,7 +96,7 @@ export function useMarga(): Marga {
         const undone = steps.current.pop();
         const last = steps.current.at(-1);
         if (last) await answer(last);
-        else if (undone) await answer({ message: goOn, before: undone.before });
+        else if (undone) await answer(opening(undone.before));
       }),
     [answer, once],
   );
@@ -119,7 +124,7 @@ export function useMarga(): Marga {
       clearStart();
       void say(message);
     } else {
-      void once(() => answer({ message: goOn, before: saved ?? newJourney(lang) }));
+      void once(() => answer(opening(saved ?? newJourney(lang))));
     }
   }, [answer, lang, once, say]);
 
@@ -127,9 +132,9 @@ export function useMarga(): Marga {
   useEffect(() => {
     if (!now || now.reply.lang === lang || running.current) return;
     choseLanguage.current = true;
-    const last = steps.current.at(-1) ?? { message: goOn, before: now.journey };
+    const last = steps.current.at(-1) ?? opening(now.journey);
     void once(() => answer(last));
   }, [answer, lang, now, once]);
 
-  return { now, busy, failed, canUndo: steps.current.length > 0, say, undo, startNew };
+  return { now, said, busy, failed, canUndo: steps.current.length > 0, say, undo, startNew };
 }

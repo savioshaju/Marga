@@ -16,10 +16,10 @@ export function SampleTile({ id, onOpen, children }: { id: string; onOpen: () =>
       <span className={s.picture} aria-hidden="true">
         {reading && <SampleDocument reading={reading} />}
       </span>
-      <span className={s.name} data-read>
-        {t(`sample.${id.slice(-2)}` as TextKey)}
+      <span className={s.name}>
+        <span data-read>{t(`sample.${id.slice(-2)}` as TextKey)}</span>
+        {children}
       </span>
-      {children}
     </button>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { Icon } from "@/components/Icon";
 import type { TextKey } from "@/components/words/files";
 import { languages } from "@/components/words/languages";
@@ -39,8 +40,8 @@ export function HowDecided({ steps }: { steps: Reply["steps"] }) {
         <Icon name="down" />
       </summary>
       <ol>
-        {steps.map((one) => (
-          <li key={one.step}>
+        {steps.map((one, i) => (
+          <li key={one.step} style={{ "--at": i } as CSSProperties}>
             <Icon name="check" />
             <span>
               {t(`step.${one.step}`)}: <b>{inWords(one)}</b>

@@ -171,10 +171,10 @@ function Paper({ plan, office, lines, lang, t }: Ready & { lang: string; t: (key
                     </q>
                   )}
                 </th>
-                <td>
+                <td data-label={t("label.state")}>
                   <Both say={(words) => words(`state.${item.state}`)} />
                 </td>
-                <td>
+                <td data-label={t("label.last_safe_day")}>
                   <Where item={item} />
                 </td>
               </tr>

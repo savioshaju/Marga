@@ -1,5 +1,9 @@
+/* The ask page opens with one box and nothing else. After that it shows one answer at a time, beside the plan. */
+
 .page {
-  padding-block: 1.5rem 4rem;
+  position: relative;
+  z-index: 0;
+  padding-block: 1rem 3rem;
 }
 .page[data-plan="false"] {
   max-width: 47.5rem;
@@ -7,104 +11,207 @@
 }
 
 .top {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
   justify-content: space-between;
   gap: 0 1rem;
   margin-inline: -1rem;
 }
 .title {
   display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 1rem;
-  margin-top: 0.75rem;
+  gap: 0.25rem 1rem;
+  padding: 0.5rem 1rem 0;
 }
 .title h1 {
-  overflow-wrap: anywhere;
+  flex: 1;
+  min-width: min-content; /* a long word moves under the picture before it is cut */
+  font-size: calc(var(--heading, 1) * clamp(2rem, 1.6rem + 1.2cqi, 2.375rem));
+}
+.title svg {
+  width: 4.25rem;
 }
 
 .columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 3rem;
-  margin-top: 3.5rem; /* room for the sun above the card */
+  margin-top: 1.5rem;
 }
 
-/* ---------- What Marga says ---------- */
+/* ---------- The start: a sunrise, one question and one box ---------- */
 
-.bubble {
-  container: talk / inline-size;
+.page[data-state="start"] {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: calc(100dvh - 17rem);
+}
+.page[data-state="start"] .columns {
+  align-content: center;
+  margin-top: 0;
+}
+.hello {
   position: relative;
-  border: 1.5px solid var(--line);
-  border-radius: 1.5rem;
-  background: var(--field);
-  box-shadow: 0 0.75rem 2rem rgb(16 19 33 / 0.07);
+  display: grid;
+  justify-items: center;
+  text-align: center;
 }
-.inside {
-  padding: clamp(1.25rem, 6cqi, 2rem);
-  border-radius: inherit;
+.hello::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  bottom: 45%;
+  width: min(44rem, 130%);
+  aspect-ratio: 2;
+  background: radial-gradient(50% 100% at 50% 100%, color-mix(in srgb, var(--sun) 22%, transparent), transparent);
+  mask: linear-gradient(#000 80%, transparent);
+  animation: dawn 1.4s ease-out backwards;
+}
+@keyframes dawn {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+    transform-origin: 50% 100%;
+  }
+}
+.hello .mark {
+  width: clamp(7rem, 26cqi, 10.5rem);
+}
+.hello h1 {
+  margin-top: 1rem;
   outline: 0;
   box-shadow: none;
 }
-.inside h2 {
-  outline: 0;
-  box-shadow: none;
+.hello p {
+  margin-top: 0.75rem;
+  color: var(--soft);
+  text-wrap: balance;
 }
 
-/* The card is the horizon. The sun comes up behind it with every answer. */
-.sunrise {
-  position: absolute;
-  bottom: 100%;
-  inset-inline-start: 1.75rem;
-  overflow: hidden;
-  width: 5.75rem;
+/* Our sun comes up behind its hills. While Marga works, the rays take turns. */
+.mark {
+  display: block;
+  width: 3.75rem;
   height: auto;
+  view-transition-name: marga-mark;
 }
-.sunrise > * {
-  animation: rise 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards;
+.sun {
+  animation: rise 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards;
 }
 @keyframes rise {
   from {
-    transform: translateY(40px);
+    transform: translateY(46px);
   }
 }
-.sunrise[data-busy="true"] g path {
-  animation: glow 1s infinite alternate;
+.mark[data-busy="true"] .sun g path {
+  animation: glow 0.8s 0.25s infinite alternate;
 }
-.sunrise g path:nth-child(2) {
-  animation-delay: 0.12s;
+.sun g path:nth-child(2) {
+  animation-delay: 0.37s;
 }
-.sunrise g path:nth-child(3) {
-  animation-delay: 0.24s;
+.sun g path:nth-child(3) {
+  animation-delay: 0.49s;
 }
-.sunrise g path:nth-child(4) {
-  animation-delay: 0.36s;
+.sun g path:nth-child(4) {
+  animation-delay: 0.61s;
 }
-.sunrise g path:nth-child(5) {
-  animation-delay: 0.48s;
+.sun g path:nth-child(5) {
+  animation-delay: 0.73s;
 }
 @keyframes glow {
   to {
-    opacity: 0.25;
+    opacity: 0.2;
   }
 }
 
-.words {
+/* ---------- The conversation ---------- */
+
+.left {
+  min-width: 0;
+}
+.thread {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem;
-  animation: arrive 0.35s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.said {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 0.25rem;
+  scroll-margin-top: 1rem;
+}
+.mine {
+  min-width: 0;
+  max-width: 34rem;
+  padding: 0.75rem 1.25rem;
+  border-radius: 1.5rem 1.5rem 0.375rem;
+  background: var(--mint);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  view-transition-name: marga-said;
+}
+.mine > p:last-child {
+  display: flex;
+  gap: 0.5rem;
+}
+.asked {
+  color: var(--soft);
+  font-size: 1rem;
+}
+.said > :global(.btn) {
+  flex: none;
+  color: var(--soft);
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.says {
+  display: grid;
+  grid-template: "mark" auto "words" auto / minmax(0, 1fr);
+  gap: 0.75rem 1.25rem;
+  scroll-margin-block: 1rem 10rem;
+}
+.words,
+.thinking {
+  grid-area: words;
+}
+.words {
+  container: talk / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  align-content: start;
+}
+.words h2 {
+  outline: 0;
+  box-shadow: none;
+}
+.says[data-busy="true"] .words {
+  visibility: hidden;
+  transition: visibility 0s 0.25s;
+}
+.thinking {
+  color: var(--soft);
+  animation: arrive 0.3s 0.25s backwards;
 }
 @keyframes arrive {
   from {
     opacity: 0;
-    transform: translateY(0.75rem);
+    transform: translateY(0.5rem);
   }
 }
+
 .line {
   display: flex;
   gap: 0.625rem;
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.625rem;
+}
+.line:last-child {
+  margin-bottom: 0;
 }
 .line > :global(.icon) {
   margin-top: 0.2rem;
@@ -125,44 +232,39 @@
   color: var(--error);
 }
 .hint {
-  margin-top: 0.5rem;
+  margin-top: 0.375rem;
   color: var(--soft);
 }
 .picture {
   display: grid;
   justify-items: center;
-  padding: 1.5rem 1rem;
+  padding: min(5cqi, 1.5rem) min(3cqi, 1rem);
   border-radius: var(--corner);
   background: var(--sand);
-  font-size: clamp(0.8rem, 3.8cqi, 1rem);
+  font-size: min(1rem, 3.5cqi); /* the whole paper fits, on any phone and with the largest text */
 }
 
-/* ---------- Answers ---------- */
-
-.choices {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
-  gap: 1rem;
+/* The official lines and the steps behind an answer. Always there, never in the way. */
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 1.5rem;
+  margin-top: -0.5rem;
 }
-.topics {
-  display: grid;
-  gap: 1rem;
+.more > details {
+  min-width: 0;
   margin: 0;
-  padding: 0;
-  list-style: none;
 }
-.topics button {
-  width: 100%;
-  border: 0;
-  font-family: inherit;
-  text-align: start;
-  cursor: pointer;
+.more > details[open] {
+  flex-basis: 100%;
 }
-.or {
-  font-weight: 700;
-}
+
+/* ---------- A date ---------- */
+
 .days {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.75rem;
 }
 .date {
@@ -199,34 +301,24 @@
   margin-top: 1.25rem;
 }
 
-/* ---------- Under the answer ---------- */
+/* ---------- How Marga decided ---------- */
 
-.foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0 1rem;
-  padding: 0.5rem clamp(1.25rem, 6cqi, 2rem);
-  border-top: 1.5px solid var(--line);
-  font-size: 1.0625rem;
-}
-.foot > :global(.btn) {
-  margin-inline: -1rem;
-  font-size: 1.0625rem;
-}
-.how {
-  flex: 1 1 14rem;
-}
 .how summary {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
   min-height: 3.5rem;
-  border-radius: 0.5rem;
-  font-weight: 700;
+  padding-inline: 0.75rem 0.5rem;
+  margin-inline-start: -0.75rem;
+  border-radius: var(--corner);
+  color: var(--soft);
+  font-weight: 600;
+  line-height: 1.3;
   list-style: none;
   cursor: pointer;
+}
+.how summary:hover {
+  background: var(--mint);
 }
 .how summary::-webkit-details-marker {
   display: none;
@@ -236,24 +328,23 @@
   height: 1.25rem;
   transition: transform 0.2s;
 }
-.how[open] {
-  flex-basis: 100%;
-}
 .how[open] summary :global(.icon) {
   transform: rotate(180deg);
 }
 .how ol {
   display: grid;
   gap: 0.625rem;
-  margin: 0.25rem 0 1rem;
+  margin: 0.25rem 0 0;
   padding: 0;
   list-style: none;
+  font-size: 1.0625rem;
 }
 .how li {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 0.625rem;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 0.625rem;
   line-height: 1.4;
+  animation: arrive 0.3s calc(var(--at) * 0.05s) backwards;
 }
 .how li :global(.icon) {
   width: 1.25rem;
@@ -262,77 +353,151 @@
   color: var(--teal);
 }
 .how small {
+  grid-column: 2;
   color: var(--soft);
   font-size: 1rem;
 }
-.how li {
-  animation: arrive 0.3s backwards;
-}
-.how li:nth-child(2) {
-  animation-delay: 0.05s;
-}
-.how li:nth-child(3) {
-  animation-delay: 0.1s;
-}
-.how li:nth-child(4) {
-  animation-delay: 0.15s;
-}
-.how li:nth-child(5) {
-  animation-delay: 0.2s;
-}
-.how li:nth-child(6) {
-  animation-delay: 0.25s;
-}
-.how li:nth-child(7) {
-  animation-delay: 0.3s;
-}
 
-/* ---------- Ask by voice or in writing ---------- */
+/* ---------- One box for typing, speaking and showing ---------- */
 
 .talk {
   container: talk / inline-size;
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
+  margin-top: 1rem;
+  padding-block: 1rem;
+}
+.page[data-state="start"] .talk {
   margin-top: 1.25rem;
 }
-.talk form {
+/* What scrolls behind the box fades out. */
+.page[data-state="talk"] .talk::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 -1rem;
+  background: linear-gradient(transparent, var(--paper) 1.25rem);
+}
+.bar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.75rem;
-}
-.talk [hidden] {
-  display: none;
-}
-.talk form > :global(.btn) {
-  min-height: 4.25rem;
-  color: var(--teal);
-}
-.quietSend {
-  border-color: transparent;
-  background: transparent;
-  color: var(--teal);
-}
-.listening {
-  display: grid;
-  justify-items: center;
-  gap: 1rem;
-  padding: 1.5rem;
-  border: 2.5px solid var(--teal);
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.25rem;
+  padding: 0.5rem;
+  border: 1.5px solid var(--edge);
   border-radius: 1.5rem;
   background: var(--field);
-  text-align: center;
+  box-shadow: 0 1rem 2.5rem rgb(16 19 33 / 0.1);
+  view-transition-name: marga-box;
+  transition: border-color 0.2s;
+}
+.bar[hidden] {
+  display: none;
+}
+.bar:has(textarea:focus) {
+  border-color: var(--teal);
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
+}
+.bar[data-wrong="true"] {
+  border: 2px solid var(--error);
+}
+.write {
+  display: grid;
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.write textarea {
+  grid-area: 1 / 1;
+  field-sizing: content; /* the box grows with the words */
+  width: 100%;
+  min-height: 4rem;
+  max-height: 11rem;
+  padding: 1.625rem 0.75rem 0.5rem;
+  resize: none;
+  border: 0;
+  border-radius: var(--corner);
+  outline: 0;
+  box-shadow: none;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.4;
+}
+/* The label sits in the empty box, then moves up and stays readable while someone types. */
+.write label {
+  grid-area: 1 / 1;
+  align-self: center;
+  padding-inline: 0.75rem;
+  color: var(--soft);
+  line-height: 1.3;
+  pointer-events: none;
+}
+.write textarea:focus + label,
+.write textarea:not(:placeholder-shown) + label {
+  align-self: start;
+  overflow: hidden;
+  margin-top: 0.25rem;
+  font-size: 1rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.bar > :global(.btn.quiet) {
+  min-width: 0;
+  padding-inline: 0.875rem;
+  gap: 0.5rem;
+  color: var(--teal);
+}
+.bar > :global(.btn.quiet):hover {
+  border-color: transparent;
+  background: var(--mint);
+}
+.bar > .go {
+  grid-column: -2;
+  width: 3.5rem;
+  height: 3.5rem;
+  min-height: 0;
+  padding: 0;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+/* Nothing to send yet, so the button waits quietly. */
+.bar:has(textarea:placeholder-shown) > .go:not(:hover) {
+  border-color: transparent;
+  background: var(--mint);
+  color: var(--teal);
+}
+
+.listening {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  border: 2.5px solid var(--teal);
 }
 .listening p {
-  font-size: 1.375rem;
+  grid-column: 2 / -1;
+  padding: 0.75rem;
   font-weight: 700;
   overflow-wrap: anywhere;
+}
+.listening > :global(.btn.primary) {
+  grid-column: -2;
+  min-height: 3.5rem;
+}
+.listening > :global(.btn.quiet) {
+  grid-column: 1 / 3;
+  justify-self: start;
 }
 .waves {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
-  height: 2.5rem;
+  gap: 0.25rem;
+  height: 2rem;
+  padding-inline-start: 0.75rem;
 }
 .waves i {
-  width: 0.5rem;
+  width: 0.375rem;
   height: 100%;
   border-radius: 1rem;
   background: var(--teal);
@@ -352,12 +517,107 @@
   }
 }
 
-@container talk (min-width: 30rem) {
-  .topics:has(li:nth-child(2)) :global(.topic) {
-    font-size: 1.375rem;
+/* ---------- Upload ---------- */
+
+.sheet {
+  width: min(46rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
+  animation: up 0.35s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+@keyframes up {
+  from {
+    opacity: 0;
+    transform: translateY(2rem);
   }
-  .talk form {
-    grid-template-columns: minmax(0, 1fr) auto;
+}
+.sheetInside {
+  container: sheet / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  padding: 1.25rem 1.5rem 1.75rem;
+}
+.sheet header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.sheet header > button {
+  flex: none;
+  width: 3.5rem;
+  margin-inline-end: -0.75rem;
+  padding: 0;
+}
+.sheet h3 {
+  font-size: 1.25rem;
+}
+.sheet ul {
+  margin-top: 0;
+}
+/* On a phone it comes up from the bottom, within reach of a thumb. */
+@media (max-width: 40rem) {
+  .sheet {
+    width: 100%;
+    max-width: none;
+    max-height: 88dvh;
+    margin: auto 0 0;
+    border-radius: 1.5rem 1.5rem 0 0;
+  }
+}
+
+/* ---------- Screen sizes ---------- */
+
+@container talk (min-width: 40rem) {
+  .bar {
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+  }
+  .write {
+    grid-column: auto;
+  }
+  .listening {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+  }
+  .listening p,
+  .listening > :global(.btn) {
+    grid-column: auto;
+  }
+}
+@container talk (max-width: 29.99rem) {
+  .days {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container talk (max-width: 23rem) {
+  .bar > :global(.btn.quiet) {
+    gap: 0.375rem;
+    padding-inline: 0.5rem;
+    font-size: 1.0625rem;
+  }
+}
+@container talk (max-width: 19.5rem) {
+  .bar > :global(.btn.quiet) {
+    flex-direction: column;
+    gap: 0;
+    font-size: 1rem;
+  }
+}
+
+@container page (min-width: 40rem) {
+  .top {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .title {
+    grid-column: auto;
+    padding: 0;
+  }
+  .says {
+    grid-template: "mark words" auto / 3.75rem minmax(0, 1fr);
+  }
+  .says .mark {
+    margin-top: -0.375rem;
   }
 }
 
@@ -365,11 +625,27 @@
 @container page (min-width: 64rem) {
   .page[data-plan="true"] .columns {
     grid-template-columns: minmax(0, 6fr) minmax(0, 7fr);
-    gap: 3.5rem;
+    gap: 4rem;
   }
   .page[data-plan="true"] .left {
     position: sticky;
-    top: 4.5rem;
+    top: 1.5rem;
     align-self: start;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 12rem);
+  }
+  .page[data-plan="true"] .thread {
+    overflow-y: auto;
+    padding-bottom: 1rem;
+  }
+  .page[data-plan="true"] .talk {
+    margin-top: 0;
+  }
+}
+
+@media (forced-colors: active) {
+  .mine {
+    border: 1.5px solid;
   }
 }

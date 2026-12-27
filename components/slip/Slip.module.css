@@ -92,6 +92,33 @@
     width: 48%;
   }
 }
+/* On a small phone each paper is a short list instead of a row. The printed page always has the table. */
+@container page (max-width: 24rem) {
+  .paper {
+    padding: 1.5em 1.25em;
+  }
+}
+@container page (max-width: 21rem) {
+  .paper :is(table, tbody, tr, th, td) {
+    display: block;
+  }
+  .paper thead {
+    display: none;
+  }
+  .paper tr {
+    padding-block: 0.75em;
+    border-bottom: 1px solid #c9c4b9;
+  }
+  .paper tbody :is(th, td) {
+    padding: 0.125em 0;
+    border: 0;
+  }
+  .paper td::before {
+    content: attr(data-label) ": ";
+    color: #4a4b55;
+    font-size: 0.9em;
+  }
+}
 .small {
   display: block;
   margin-top: 0.25em;

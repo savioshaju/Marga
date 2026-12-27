@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/Button";
+import { hasPage } from "@/components/hasPage";
 import { useLoggedIn } from "@/components/useLoggedIn";
 import { useWords } from "@/components/words/WordsProvider";
 import s from "./AccountButtons.module.css";
@@ -36,7 +37,7 @@ export function AccountButtons({ guest = false }: Props) {
       </div>
       {guest && (
         <div className={s.guest}>
-          <Button kind="quiet" icon="home" href="/home" data-read>
+          <Button kind="quiet" icon="home" href={hasPage("/home") ? "/home" : "/ask"} data-read>
             {t("button.without_account")}
           </Button>
         </div>

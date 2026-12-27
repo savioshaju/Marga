@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
+import { hasPage } from "./hasPage";
 import { Icon, type IconName } from "./Icon";
 
 type Look = {
@@ -20,8 +21,10 @@ export function Button({ kind = "plain", icon, children, ...rest }: AsLink | AsB
     </>
   );
   if (rest.href !== undefined) {
+    // A page that is not built yet cannot be loaded ahead.
+    const isMissing = rest.href.startsWith("/") && !hasPage(rest.href);
     return (
-      <Link className={`btn ${kind}`} {...rest}>
+      <Link className={`btn ${kind}`} {...rest} prefetch={isMissing ? false : rest.prefetch}>
         {inside}
       </Link>
     );

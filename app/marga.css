@@ -270,6 +270,7 @@ a {
 .btn.quiet {
   border-color: transparent;
   background: transparent;
+  text-align: start;
 }
 .btn.quiet:hover {
   border-color: var(--edge);
@@ -436,6 +437,16 @@ button[data-reading],
     font-size: 1.125rem;
   }
 }
+/* The smallest phones, and any phone with large text: long words need the whole width. */
+@container page (max-width: 21rem) {
+  h1 {
+    font-size: calc(var(--heading, 1) * min(2rem, 10cqi));
+  }
+  .btn.primary:not(.send),
+  .btn.secondary {
+    padding-inline: 0.75rem;
+  }
+}
 /* A phone with large text: the name of a topic gets its own line. */
 @container page (max-width: 19.9rem) {
   .topic {
@@ -447,10 +458,12 @@ button[data-reading],
     flex-basis: 100%;
   }
 }
-@container page (max-width: 17rem) {
-  .btn.primary:not(.send),
-  .btn.secondary {
-    padding-inline: 0.75rem;
+@container page (max-width: 18.9rem) {
+  main {
+    font-size: 1.125rem;
+  }
+  main .btn {
+    font-size: 1.0625rem;
   }
   .field label {
     font-size: 1rem;

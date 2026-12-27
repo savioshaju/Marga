@@ -111,7 +111,7 @@
   stroke-linejoin: round;
 }
 
-@container page (max-width: 22rem) {
+@container page (max-width: 23.5rem) {
   .path {
     --rail: 3rem;
     --stone: 2.5rem;
@@ -121,7 +121,7 @@
   }
 }
 /* A phone with the largest text: the milestones stand above the words, and the road steps aside. */
-@container page (max-width: 17rem) {
+@container page (max-width: 18.9rem) {
   .stop {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;

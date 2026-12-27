@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import type { TextKey } from "@/components/words/files";
@@ -11,13 +11,13 @@ import { clearStart, readStart } from "@/lib/agent/start";
 import type { UserMessage } from "@/lib/agent/types";
 import s from "./Ask.module.css";
 
-type Props = { busy: boolean; onSay: (message: UserMessage) => void };
+type Props = { busy: boolean; onSay: (message: UserMessage) => void; onUpload: () => void };
 
-/** Say it or type it. Spoken words land in the field first, so they can be corrected before they are sent. */
-export function TalkBox({ busy, onSay }: Props) {
+/** One box for everything: type it, say it or show a paper. Spoken words land in it first, so they can be corrected. */
+export function TalkBox({ busy, onSay, onUpload }: Props) {
   const { t, lang } = useWords();
   const id = useId();
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
   const ear = useRef<ReturnType<typeof listen> | null>(null);
   const wasSpoken = useRef(false);
   const [heard, setHeard] = useState<string | null>(null); // null while the microphone is off
@@ -78,33 +78,50 @@ export function TalkBox({ busy, onSay }: Props) {
     setProblem(null);
   }
 
+  /** Enter sends. While a keyboard is still building an Indian letter, Enter belongs to the keyboard. */
+  function onKeyDown(event: KeyboardEvent) {
+    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+    event.preventDefault();
+    send();
+  }
+
   const listening = heard !== null;
   return (
     <div className={s.talk}>
-      <div className={s.listening} hidden={!listening}>
-        <span className={s.waves} aria-hidden="true">
-          <i />
-          <i />
-          <i />
-          <i />
-          <i />
-        </span>
-        <p role="status">{listening && (heard || t("label.listening"))}</p>
-        <div className="row actions">
+      {listening && (
+        <div className={`${s.bar} ${s.listening}`}>
+          <span className={s.waves} aria-hidden="true">
+            <i />
+            <i />
+            <i />
+            <i />
+            <i />
+          </span>
+          <p role="status">{heard || t("label.listening")}</p>
+          <Button kind="quiet" onClick={cancel}>
+            {t("button.cancel")}
+          </Button>
           <Button kind="primary" icon="stop" onClick={() => ear.current?.stop()}>
             {t("button.stop")}
           </Button>
-          <Button kind="secondary" onClick={cancel}>
-            {t("button.cancel")}
-          </Button>
         </div>
-      </div>
-      <form action={send} noValidate hidden={listening}>
-        <div className={`field ${problem ? "wrong" : ""}`} data-read={t("label.type_question")}>
-          <input
+      )}
+      {/* The field has no name on purpose: a browser can then never put the question into the address. */}
+      <form
+        className={s.bar}
+        data-wrong={problem === "error.empty_question"}
+        hidden={listening}
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          send();
+        }}
+      >
+        <div className={s.write} data-read={t("label.type_question")}>
+          <textarea
             ref={input}
             id={id}
-            type="text"
+            rows={1}
             placeholder=" "
             maxLength={500}
             autoComplete="off"
@@ -112,15 +129,19 @@ export function TalkBox({ busy, onSay }: Props) {
             aria-invalid={problem === "error.empty_question"}
             aria-describedby={problem ? `${id}-error` : undefined}
             onInput={() => setProblem(null)}
+            onKeyDown={onKeyDown}
           />
           <label htmlFor={id}>{t("label.type_question")}</label>
-          <button type="submit" className={`btn send ${s.quietSend}`} aria-label={t("button.send_question")}>
-            <Icon name="send" />
-          </button>
         </div>
-        <Button icon="mic" onClick={start} data-read>
+        <Button kind="quiet" icon="upload" onClick={onUpload} data-read>
+          {t("button.upload")}
+        </Button>
+        <Button kind="quiet" icon="mic" onClick={start} data-read>
           {t("button.speak")}
         </Button>
+        <button type="submit" className={`btn primary ${s.go}`} aria-label={t("button.send_question")}>
+          <Icon name="send" />
+        </button>
       </form>
       {problem && (
         <p id={`${id}-error`} className="field-error" role="alert">

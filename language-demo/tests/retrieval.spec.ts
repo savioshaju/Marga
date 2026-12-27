@@ -32,7 +32,7 @@ const roman=[
 test("first government reference by question language",async()=>{
   let hits=0,total=0,automatic=0,answered=0;
   async function score(q:string,expected:string,lang:string) {
-    const r=await retrieveQuestion(q);
+    const r=await retrieveQuestion(q,{place:"IN-KL"});
     const answer=generateAnswer(r,r.lang??"en");
     if(answer.claims[0]?.sources.includes("gov-"+expected+"@1")) answered++;
     if(answer.lang===lang) automatic++;
@@ -54,18 +54,18 @@ test("every catalogue reference and verification flags",async()=>{
     ["Download Form 1-A","licence-where-form-1a"],["Who can sign form 1a?","licence-form-1a-examiner"],
     ["My licence expired 2 years ago. Retest?","licence-test-late"],["Where to apply for income certificate?","income-where"],
     ["Income certificate ration card upload cheyyano?","income-ration-upload"]]){
-    expect((await retrieveQuestion(q)).cards[0]?.source,q).toBe("gov-"+expected+"@1");
+    expect((await retrieveQuestion(q,{place:"IN-KL"})).cards[0]?.source,q).toBe("gov-"+expected+"@1");
   }
   const r=await retrieveQuestion("At age 40 do I need Form 1A?");
   expect(r.status).toBe("confirm");
   expect(r.cards.map(c=>c.source)).toEqual(["gov-licence-medical-age@1","gov-licence-medical-portal@1"]);
   expect(r.cards.every(c=>!c.summary && c.confirmWithOffice)).toBe(true);
-  expect((await retrieveQuestion("licence fees")).status).toBe("confirm");
+  expect((await retrieveQuestion("licence fees",{place:"IN-KL"})).status).toBe("confirm");
 });
 test("follow-up, missing evidence and jurisdiction",async()=>{
-  expect((await retrieveQuestion("validity?",{service:"income_certificate"})).cards[0]?.source).toBe("gov-income-validity@1");
+  expect((await retrieveQuestion("validity?",{service:"income_certificate",place:"IN-KL"})).cards[0]?.source).toBe("gov-income-validity@1");
   for (const q of ["","fees?","passport renewal fee","income certificate fee","medical certificate","income tax documents","licence renewal in Bihar","form 12","weather today","income certificate and licence fee","OTP 985645","what is my licence status?"]) {
-    expect((await retrieveQuestion(q)).cards,q).toHaveLength(0);
+    expect((await retrieveQuestion(q,{place:"IN-KL"})).cards,q).toHaveLength(0);
   }
   expect((await retrieveQuestion("income certificate documents",{place:"IN"})).cards).toHaveLength(0);
 });

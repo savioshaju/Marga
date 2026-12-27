@@ -1,4 +1,5 @@
 import type {Lang} from "../language";
+import {nationalText} from "./national";
 import {getText} from "../language";
 import type {GroundedAnswer} from "./answer";
 import {generateAnswer} from "./answer";
@@ -57,7 +58,7 @@ export function localize(result:Retrieval,lang:Lang):GroundedAnswer {
   if(result.refusal) return {...empty,text:(result.refusal==="not_covered"?unknown[lang]:getText(`refusal.${result.refusal}`,lang))
     +" "+getText(`instead.${result.refusal}`,lang)};
   if(result.status==="unavailable") return empty;
-  if(result.status==="clarify") return {...empty,status:"clarify",text:clarify[lang]};
+  if(result.status==="clarify") return {...empty,status:"clarify",text:result.service?getText("question.which_state",lang):clarify[lang]};
   if(result.service) {
     const answer=generateAnswer(result,lang);
     return answer.claims.length ? answer : empty;
@@ -67,7 +68,7 @@ export function localize(result:Retrieval,lang:Lang):GroundedAnswer {
   const row=records.find(r=>"directory-"+r.id+"@1"===card.source);
   let text:string|undefined;
   if(row && card.url===row.url && card.officialLine===row.evidence) text=listingText(row,lang);
-  else text=districtAnswer(card.source,card.officialLine,lang);
+  else text=nationalText(card,lang)??districtAnswer(card.source,card.officialLine,lang);
   if(!text) return empty;
   return {status:"found",lang,text,claims:[{text,sources:[card.source]}]};
 }

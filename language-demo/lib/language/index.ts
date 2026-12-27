@@ -1,3 +1,4 @@
+import fixed from "../voice/fixed.json";
 import en from "../../languages/en.json";
 import ml from "../../languages/ml.json";
 import hi from "../../languages/hi.json";
@@ -25,7 +26,8 @@ import guWords from "./supplement/gu.json";
 import paWords from "./supplement/pa.json";
 import orWords from "./supplement/or.json";
 function complete(data:typeof en,words:typeof enWords) {
-  return {...data,texts:{...words,...data.texts},audio:{"label.sample":data.lang+"-charvi.wav",
+  const saved=Object.fromEntries(Object.keys(fixed[data.lang as keyof typeof fixed]).map(k=>[k,data.lang+"-"+k+".wav"]));
+  return {...data,texts:{...words,...data.texts},audio:{...saved,"label.sample":data.lang+"-charvi.wav",
     "question.is_this_right":"confirm-"+data.lang+".wav",...data.audio}};
 }
 export const languages = {

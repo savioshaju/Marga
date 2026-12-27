@@ -48,6 +48,11 @@ export function normalizePlaces(question:string) {
 export function mentionedPlaces(question:string) {
   return new Set(normalizePlaces(question).match(placePattern)??[]);
 }
+export function stateReply(text:string) {
+  const place=normalizePlaces(text).replace(/[.?!।]+$/,"").trim();
+  const names=[...mentionedPlaces(place)];
+  return names.length===1 && (names[0]===place || /^(?:in |i live in |i am in |i am from |from )[^?]+$/.test(place) && place.endsWith(names[0]))?names[0]:null;
+}
 export function outsideKerala(question:string) {
   const q=normalizePlaces(question);
   if([...mentionedPlaces(q)].some(place=>place!=="kerala" && place!=="ernakulam")) return true;

@@ -36,7 +36,7 @@ const queries = [
 test("localized answer and evidence on additional paraphrases",async()=>{
   let lang=0,source=0,both=0;
   for(const [expected,id,q] of queries) {
-    const r=await retrieveQuestion(q);
+    const r=await retrieveQuestion(q,{place:"IN-KL"});
     const a=generateAnswer(r,r.lang??"en");
     const right=a.claims[0]?.sources.includes("gov-"+id+"@1");
     lang+=Number(a.lang===expected);

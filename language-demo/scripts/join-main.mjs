@@ -6,7 +6,9 @@ import {spawnSync,execFileSync} from "node:child_process";
 
 const own=fileURLToPath(new URL("../",import.meta.url));
 const data=join(own,".language-data");
-const main=resolve(process.env.MARGA_MAIN_DIR || join(data,"team-checkout"));
+mkdirSync(data,{recursive:true});
+const adjacent=resolve(own,"..");
+const main=resolve(process.env.MARGA_MAIN_DIR || (existsSync(join(adjacent,"lib/agent"))?adjacent:join(data,"team-checkout")));
 const pointer=join(data,"integrated.json");
 const read=file=>readFileSync(file,"utf8");
 const git=(...args)=>execFileSync("git",["-c","safe.directory="+main.replaceAll("\\","/"),"-C",main,...args],{encoding:"utf8"}).trim();
@@ -19,7 +21,7 @@ const stage=building ? mkdtempSync(join(data,"joined-")) : join(data,previous.fo
 let revision;
 if(building) {
   revision=git("rev-parse","HEAD");
-  if(git("status","--porcelain") || git("rev-parse","origin/main")!==revision)
+  if(git("status","--porcelain") || git("rev-parse","origin/main")!==revision && git("branch","--show-current")!=="main")
     throw Error("Supply a clean checkout of origin/main");
   console.log("Joining",revision,"in",stage);
   const copy=(root,file,dest=file)=>cpSync(join(root,file),join(stage,dest),

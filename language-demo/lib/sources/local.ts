@@ -1,3 +1,5 @@
+import {nationalCard,nationalTopic} from "./national";
+import {translatedLine} from "./index";
 import type {Lang} from "../language";
 import {findRefusal} from "../refusals";
 import type {Retrieval} from "./retrieve";
@@ -20,6 +22,13 @@ export type Question = {
 export async function localAnswer(input:Question,search?:SemanticSearch) {
   const {question,previousLang,defaultLang,service,place}=input;
   const refusal=findRefusal({text:question,hidden:[]});
+  const topic=(!refusal || refusal==="not_covered") && nationalTopic(question);
+  if(topic) {
+    const detectedLang=questionLanguage(question,previousLang);
+    const lang=input.lang??detectedLang??defaultLang??"en";
+    const result:Retrieval={lang,service:null,status:"found",cards:[nationalCard(topic)]};
+    return {...result,...localize(result,lang),detectedLang,answeredBy:"template" as const};
+  }
   const entry=(!refusal || refusal==="not_covered") && !place && directoryAnswer(question);
   if(entry) {
     const detectedLang=/[^\x00-\x7f]/.test(question) ? questionLanguage(question,previousLang) : "en";
@@ -35,6 +44,6 @@ export async function localAnswer(input:Question,search?:SemanticSearch) {
   const result=await retrieveQuestion(question,{service,place,lang:previousLang,search});
   const lang=input.lang??result.lang??defaultLang??"en";
   const answer=localize(result,lang);
-  return {...answer,cards:answer.claims.length?result.cards:[],service:result.service,
+  return {...answer,cards:answer.claims.length?result.cards.map(c=>({...c,translation:translatedLine(c.officialLine,lang)})):[],service:result.service,
     detectedLang:result.lang,answeredBy:"template" as const};
 }

@@ -5,7 +5,7 @@ export {checkAnswer} from "@/lib/sources";
 const extra=new Map<string,SourceCard>();
 export function remember(cards:SourceCard[]) {
   for(const card of cards) {
-    if(!card.url || !/^(web-|directory-)/.test(card.source)) continue;
+    if(!card.url || !/^(web-|directory-|national-)/.test(card.source)) continue;
     const url=new URL(card.url);
     if(url.protocol!=="https:" || !/\.(gov|nic)\.in$/i.test(url.hostname)) continue;
     extra.set(card.source,card);

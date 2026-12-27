@@ -13,6 +13,9 @@ const report=[];
 try {
   const page=await browser.newPage({viewport:{width:1500,height:450}});
   await page.goto((process.env.KISHAN_URL??"http://127.0.0.1:3210")+"/test/language");
+  const digitsWorker=await createWorker("eng",1,{cachePath:cache,langPath:"https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int"});
+  try {
+  await digitsWorker.setParameters({tessedit_pageseg_mode:PSM.SINGLE_LINE,tessedit_char_whitelist:"0123456789/"});
   const titles=JSON.parse(await readFile("lib/sources/phrases.json","utf8"))["income certificate"];
   for(const [lang,model] of Object.entries(models)){
     const title=titles[lang]??"Income certificate";
@@ -25,7 +28,10 @@ try {
         paper.style.cssText="position:fixed;z-index:9999;inset:0 auto auto 0;padding:32px;font-size:48px;line-height:1.9;white-space:nowrap;background:white;color:black";
         document.body.appendChild(paper);
       }
-      paper.textContent=text;
+      const [heading,date]=[text.slice(0,-10),text.slice(-10)];
+      const digits=document.createElement("span");
+      digits.textContent=date;
+      paper.replaceChildren(heading,digits);
       paper.getBoundingClientRect();
       await document.fonts.ready;
     },expected);
@@ -36,8 +42,13 @@ try {
       const {data}=await worker.recognize(image);
       const actual=data.text.trim();
       const row={lang,expected,actual,title:clean(actual).includes(clean(title)),date:actual.replaceAll(" ","").includes("15/02/2027")};
-      report.push(row); console.log(row);
+      const crop=await page.locator("#ocr-test span").screenshot();
+      const retry=(await digitsWorker.recognize(crop)).data.text.trim();
+      // Disagreement requires human confirmation even if the second pass matches.
+      const review=!row.date || !row.title || retry!==expected.slice(-10);
+      report.push({...row,retry,review}); console.log(lang,row.title,row.date,retry,review?"REVIEW":"OK");
     } finally {await worker.terminate()}
   }
   await writeFile(resolve(cache,"results.json"),JSON.stringify(report,null,2));
+  } finally {await digitsWorker.terminate()}
 } finally {await browser.close()}

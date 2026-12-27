@@ -1,5 +1,5 @@
 import {correctTerms,rankRules,type SemanticSearch} from "./hybrid";
-import {outsideKerala} from "./places";
+import {outsideKerala,mentionedPlaces} from "./places";
 import {resolveLanguage} from "../language/detect";
 import type {Lang} from "../language";
 import {governmentSources} from "./government";
@@ -96,7 +96,7 @@ export async function retrieveQuestion(question:string, context:Context={}):Prom
   if (/\bhow much|kitna paisa|कितना पैसा|എത്ര രൂപ/.test(text) && !t.has("days")) t.add("fee");
   if (/\b(?:prior to|ahead of|in advance|before)\b/.test(text)) t.add("early");
   const result:Retrieval={lang,service:null,status:"unavailable",cards:[]};
-  if (!raw || question.trim().length>512 || /\b(?:birth certificate|death certificate|caste certificate|library|insurance|passport|pan card|visa|scholarship|otp|password|aadhaar|driving school|tax return|income tax|vehicle registration|learner|learners|duplicate|international|status|refund)\b/.test(text)) return result;
+  if (!raw || question.trim().length>512 || /\b(?:itr[ -]?1|tax|birth certificate|death certificate|caste certificate|library|insurance|passport|pan card|visa|scholarship|otp|password|aadhaar|driving school|tax return|income tax|vehicle registration|learner|learners|duplicate|international|status|refund)\b/.test(text)) return result;
   if (outsideKerala(text) || /\b(?:eligib\w*|salary|limit|threshold|appeal|reject\w*|replac\w*|correction|change|lost|penalt\w*|fine|discount|waiver|urgent|tatkal|expedit\w*|track\w*|address|contact|phone|helpline|hours|appointment|slot|password|tatkaal|weather|forecast|recipe|cricket|school|college|movie|train|flight|bank|loan|job|pension|property|marriage|trade|business|gun|arms|food|shop|tax|gst|visa|new licen[cs]e|first licen[cs]e|apply for (?:a )?(?:driving )?licen[cs]e|how much income|how much money can i earn)\b/.test(text) ||
       /पात्रता|सीमा|स्थिति|पासपोर्ट|आयकर|आय कर|जुर्माना|അർഹത|യോഗ്യത|പാസ്പോർട്ട്|സ്ഥിതി|பாஸ்போர்ட்|தகுதி|అర్హత|పాస్‌పోర్ట్|ಅರ್ಹತೆ|যোগ্যতা|પાત્રતા|ਯੋਗਤਾ|ଯୋଗ୍ୟତା/.test(text)) return result;
   const form = t.has("form") || /\bform\s*\d/.test(text);
@@ -113,7 +113,11 @@ export async function retrieveQuestion(question:string, context:Context={}):Prom
     return result;
   }
   result.service=service;
-  const place=context.place??"IN-KL";
+  const locations=mentionedPlaces(raw);
+  const local=locations.has("kerala") || locations.has("ernakulam");
+  const needsState=income || t.has("fee") || ((id==="1a" || t.has("medical")) && !t.has("age") && !/\b(?:need|required|mandatory|\d{2})\b/.test(text));
+  if(!context.place && !local && needsState) return {...result,status:"clarify"};
+  const place=context.place??(local?"IN-KL":"IN");
   const api=governmentSources(service,place);
   if(!api.records.length) return result;
   if (service==="income_certificate" && (t.has("fee") || t.has("medical") || t.has("renewal") || form ||
@@ -153,7 +157,7 @@ export async function retrieveQuestion(question:string, context:Context={}):Prom
       !t.has("fee") && !t.has("medical") && !t.has("validity") && !t.has("days")) select();
   if (!ids.size) {
     if (/^(?:(?:kerala|driving|my|a|the|in|renewal|renew|of)\s+)*(?:income certificate|licen[cs]e|dl)(?:\s+(?:renewal|in kerala))?[?.!\s]*$/.test(text))
-      result.status="clarify";
+      return {...result,service:null,status:"clarify"};
     return result;
   }
   const prefix=service==="income_certificate"?"gov-income-":"gov-licence-";

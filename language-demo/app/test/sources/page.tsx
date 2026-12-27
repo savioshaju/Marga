@@ -6,6 +6,8 @@ import {Wordmark} from "../../../components/Artwork";
 import {useLanguage} from "../../../components/LanguageProvider";
 import {languages,type Lang} from "../../../lib/language";
 import {localize,topicName} from "../../../lib/sources/localize";
+import {stateReply,mentionedPlaces} from "../../../lib/sources/places";
+import {translatedLine} from "../../../lib/sources";
 import {localAnswer} from "../../../lib/sources/local";
 import {findRefusal} from "../../../lib/refusals";
 import {useReader} from "../../../lib/voice/useReader";
@@ -17,7 +19,7 @@ import suggestions from "./suggestions.json";
 import styles from "./sources.module.css";
 
 const labels = {
-  en:["Find government sources","Ask about licence renewal or income certificates. Include your state.","Search","Specify the service and what you need to know.","I don’t know. I couldn’t find a verified source for this question.","Confirm with the office before relying on these details.","New question"],
+  en:["Find government sources","Ask about licences, passports, tax, Aadhaar, PAN, scholarships or income certificates. Include your state for local rules.","Search","Specify the service and what you need to know.","I don’t know. I couldn’t find a verified source for this question.","Confirm with the office before relying on these details.","New question"],
   ml:["സർക്കാർ സ്രോതസ്സുകൾ","കേരളത്തിലെ ലൈസൻസ് പുതുക്കൽ അല്ലെങ്കിൽ വരുമാന സർട്ടിഫിക്കറ്റ് സംബന്ധിച്ച് ചോദിക്കൂ","തിരയുക","സേവനവും ചോദ്യവും വ്യക്തമാക്കുക.","യോജിച്ച രേഖ ലഭ്യമല്ല.","ഈ വിവരങ്ങൾ ഓഫീസിൽ സ്ഥിരീകരിക്കുക.","പുതിയ ചോദ്യം"],
   hi:["सरकारी स्रोत खोजें","केरल में लाइसेंस नवीनीकरण या आय प्रमाण पत्र के बारे में पूछें","खोजें","सेवा और अपना सवाल स्पष्ट करें।","कोई स्रोत नहीं मिला।","कार्यालय से पुष्टि करें।","नया सवाल"],
   ta:["அரசு ஆதாரங்கள்","கேரள உரிமம் புதுப்பித்தல் அல்லது வருமானச் சான்றிதழ் பற்றிக் கேளுங்கள்","தேடு","சேவையையும் கேள்வியையும் தெளிவுபடுத்தவும்.","ஆதாரம் கிடைக்கவில்லை.","அலுவலகத்தில் உறுதிப்படுத்தவும்.","புதிய கேள்வி"],
@@ -57,6 +59,8 @@ export default function Sources() {
   const spoken=reply?.text??"";
   const say=(key:Parameters<typeof t>[0])=>languages[output].texts[key];
   const version=useRef(0);
+  const pending=useRef<string|null>(null);
+  const [kerala,setKerala]=useState(false);
   const active=useRef<AbortController|null>(null);
   const [title,hint,search,,,warn,reset]=labels[lang];
   function edit(value:string) {
@@ -69,12 +73,15 @@ export default function Sources() {
     setBusy(false);
   }
   async function ask(q:string,browse=false) {
+    const state=stateReply(q);
+    if(state && pending.current) q=pending.current+" "+state;
+    pending.current=null;
     edit(q);
     const id=version.current;
     setBusy(true);
     const controller=new AbortController();
     active.current=controller;
-    const query={question:q,service,previousLang:previous,defaultLang:lang,
+    const query={question:q,service,place:kerala && !mentionedPlaces(q).size ? "IN-KL" as const : undefined,previousLang:previous,defaultLang:lang,
       lang:override==="auto"?(browse?lang:undefined):override};
     let result:Result;
     try {
@@ -96,6 +103,8 @@ export default function Sources() {
     if(id!==version.current) return;
     setBusy(false);
     setAnswer(browse?{...result,detectedLang:lang}:result);
+    if(result.status==="clarify" && result.service && !/[@:]|\p{Nd}{4}/u.test(q)) pending.current=q;
+    setKerala(!!result.cards.length && !!result.service && (mentionedPlaces(q).has("kerala") || !!query.place));
     if(result.cards.length && result.service) {
       setService(result.service);
       setPrevious(result.detectedLang??previous);
@@ -116,7 +125,7 @@ export default function Sources() {
         <label htmlFor="question">{hint}</label>
         <textarea id="question" rows={2} value={input} maxLength={512} onChange={e=>edit(e.target.value)}/>
         <div className="row"><button disabled={busy || !input.trim()} className="primary">{search}</button>
-          <button type="button" className="reset" onClick={()=>{edit("");setService(undefined);setPrevious(undefined);setOverride("auto")}}>{reset}</button>
+          <button type="button" className="reset" onClick={()=>{pending.current=null;setKerala(false);edit("");setService(undefined);setPrevious(undefined);setOverride("auto")}}>{reset}</button>
         </div>
       </form>
       {!answer && !input && <div className={styles.examples} lang={lang}>
@@ -137,7 +146,7 @@ export default function Sources() {
           </button>)}
         </div>
       </details>
-      {service && <small lang="en">Kerala · {service==="income_certificate"?"Income certificate":"Driving licence renewal"}</small>}
+      {service && <small lang="en">{kerala?"Kerala · ":""}{service==="income_certificate"?"Income certificate":"Driving licence renewal"}</small>}
 
       <section aria-live="polite">
         {busy && <p role="status">Checking sources…</p>}
@@ -173,6 +182,7 @@ export default function Sources() {
         {!!reply?.claims.length && answer?.cards.map((card,i)=><article id={card.source} key={card.source} data-source={card.source} lang="en">
           <small>[{i+1}] {card.section} {card.status && " · "+languages[output].texts[`rule_status.${card.status}`]}</small>
           <blockquote lang={card.officialLang}>{card.officialLine}</blockquote>
+          {output!=="en" && translatedLine(card.officialLine,output) && <p lang={output}>{translatedLine(card.officialLine,output)?.text}</p>}
           {portal && <a href={portal} target="_blank" rel="noreferrer">Open listed portal ↗</a>}
           {card.notes && <p>{card.notes}</p>}
           <footer><a href={card.url!} target="_blank" rel="noreferrer">{new URL(card.url!).hostname} ↗</a> · Checked {card.lastChecked}</footer>

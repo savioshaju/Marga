@@ -12,7 +12,7 @@ test("source labels, repeat queries and coverage limits",async({page})=>{
     console.log(question,result.answeredBy,await label.innerText());
     return label;
   };
-  for(const q of ["income certificate validity","income certificate validity"]){
+  for(const q of ["Kerala income certificate validity","Kerala income certificate validity"]){
     await expect(await ask(q)).toHaveText(/Gemini|Cache|Fallback/);
     await expect(page.locator("article")).toHaveCount(1);
   }

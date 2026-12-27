@@ -1,3 +1,4 @@
+import {createHash} from "node:crypto";
 import {mkdir,writeFile} from "node:fs/promises";
 import {join} from "node:path";
 import approved from "./approved-web.json";
@@ -14,11 +15,12 @@ export function reviewed(id:string,url:string):Evidence|undefined {
 // Only fixed, public fields from the extractor. A web request can never write to
 // the trusted catalogue. Read-only deployments can still serve live results.
 export async function queueReview(row:Evidence) {
-  if(!/^(Hyderabad|Ahmedabad)-(apply|time|fee)$/.test(row.id)) return;
+  if(!/^(?:(Hyderabad|Ahmedabad)-(apply|time|fee)|ITR-attachments)$/.test(row.id)) return;
   const dir=join(process.cwd(),".language-data","review");
   try {
     await mkdir(dir,{recursive:true});
-    await writeFile(join(dir,row.id+".json"),JSON.stringify(row,null,2)+"\n",{flag:"wx"});
+    const hash=createHash("sha256").update(JSON.stringify([row.url,row.line,row.text])).digest("hex").slice(0,16);
+    await writeFile(join(dir,row.id+"-"+hash+".json"),JSON.stringify(row,null,2)+"\n",{flag:"wx"});
   } catch (error) {
     if((error as NodeJS.ErrnoException).code!=="EEXIST") console.warn("Government source review queue unavailable");
   }

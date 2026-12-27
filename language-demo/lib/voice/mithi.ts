@@ -1,6 +1,7 @@
 import type { Lang } from "../language";
 import samples from "./samples.json";
 import questions from "./questions.json";
+import fixed from "./fixed.json";
 
 export type Playback = "idle" | "starting" | "playing" | "paused" | "failed";
 export function mithiVoices(lang: Lang) {
@@ -71,6 +72,7 @@ export function createMithiReader(report: (state: Playback) => void) {
   function speak(text: string, voice: MithiVoice, rate: number) {
     stop();
     const id = sequence;
+    const savedKey = Object.entries(fixed[voice.lang]).find(([,line])=>line===text)?.[0];
     const fail = () => { if (sequence === id) stop("failed"); };
     const watchdog = () => {
       clearTimeout(timer);
@@ -148,9 +150,9 @@ export function createMithiReader(report: (state: Playback) => void) {
         clearTimeout(timer);
         previous.parts.forEach(schedule);
       } else if (rate === 1 && (text === samples[voice.lang] ||
-          (voice.speaker === "charvi" && text === questions[voice.lang]))) {
+          (voice.speaker === "charvi" && (!!savedKey || text === questions[voice.lang])))) {
         const controller = pendingClip = new AbortController();
-        const clip = text === questions[voice.lang] ? `confirm-${voice.lang}` : `${voice.lang}-${voice.speaker}`;
+        const clip = savedKey ? voice.lang+"-"+savedKey : text === questions[voice.lang] ? `confirm-${voice.lang}` : `${voice.lang}-${voice.speaker}`;
         fetch(`/audio/${clip}.wav`, {signal:controller.signal})
           .then(async response => {
             if (!response.ok) throw Error("Sample unavailable");

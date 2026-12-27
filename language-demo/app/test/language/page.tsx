@@ -128,6 +128,7 @@ export default function LanguagePage() {
       {listening && <p role="status">{t("label.listening")}</p>}
       {micError && <p role="alert">{micError}</p>}
       <div className="row">
+        <button type="button" className="reset" onClick={()=>{edit(t("question.which_state"));setOverride(lang)}}>{t("question.which_state")}</button>
         <label htmlFor="passage">{t("label.text")}</label>
         <button className="reset" onClick={() => edit(null)}>
           <Icon name="reset"/>{t("button.reset")}

@@ -79,7 +79,7 @@ test("unknowns and other jurisdictions cannot borrow Kerala evidence",async()=>{
     "income certificate processing in Zanzibar","income certificate documents in Gujarat and Kerala",
     "दिल्ली में आय प्रमाण पत्र कितने दिन में मिलेगा?", "மகாராஷ்டிராவில் வருமானச் சான்றிதழ் எத்தனை நாளில் கிடைக்கும்?",
     "income certificate eligibility criteria","what time does my bank open","passport renewal fee",
-    "What is the penalty for late licence renewal?", "How much is a trade licence?", "income tax documents",
+    "What is the penalty for late licence renewal?", "How much is a trade licence?", "income tax penalty",
     "How much does a fishing permit renewal cost?", "renewal fee for gym membership", "income certificate time in Pune"]){
     const answer=await localAnswer({question:q,lang:"en"});
     expect(answer,q).toMatchObject({status:"unavailable",cards:[],claims:[]});
@@ -88,9 +88,9 @@ test("unknowns and other jurisdictions cannot borrow Kerala evidence",async()=>{
   const medical=await ask("Does someone who turns 40 need Form 1A to renew their licence?");
   expect(medical.status).toBe("confirm");
   expect(medical.cards).toHaveLength(2);
-  expect((await ask("income certifcate procesing time and validity")).cards.map(c=>c.source))
+  expect((await ask("Kerala income certifcate procesing time and validity")).cards.map(c=>c.source))
     .toEqual(["gov-income-validity@1","gov-income-days@1"]);
-  expect((await ask("How long can I use my income certificate?")).cards[0].source).toBe("gov-income-validity@1");
+  expect((await ask("How long can I use my income certificate in Kerala?")).cards[0].source).toBe("gov-income-validity@1");
   expect((await retrieveQuestion("licence fee",{place:"IN"})).cards).toHaveLength(0);
 });
 
@@ -108,7 +108,7 @@ test("Gemini + Qdrant routing uses filters, masks identifiers and validates refe
       {score:0.94,payload:{ref:"gov-income-validity@1",place:"IN-KL",service:"income_certificate",text:"invented"}},
     ]}});
   };
-  const result=await ask("income certificate validity for 37 months?");
+  const result=await ask("Kerala income certificate validity for 37 months?");
   expect(result.retrieval).toBe("hybrid");
   expect(result.cards[0].source).toBe("gov-income-validity@1");
   expect(result.text).not.toContain("invented");
@@ -116,12 +116,12 @@ test("Gemini + Qdrant routing uses filters, masks identifiers and validates refe
   expect(calls[0].body.taskType).toBe("RETRIEVAL_QUERY");
   expect(JSON.stringify(calls[0])).not.toContain("37");
   expect(calls[1].body.filter.must).toEqual([{key:"service",match:{value:"income_certificate"}},{key:"place",match:{any:["IN","IN-KL"]}}]);
-  await ask("income certificate validity for 1234 5678 9123");
-  await ask("income certificate validity for person@example.org");
+  await ask("Kerala income certificate validity for 1234 5678 9123");
+  await ask("Kerala income certificate validity for person@example.org");
   await ask("unrelated text");
   expect(calls).toHaveLength(2);
   globalThis.fetch=async()=>{throw Error("offline")};
-  expect(await ask("income certificate validity")).toMatchObject({retrieval:"degraded",status:"found"});
+  expect(await ask("Kerala income certificate validity")).toMatchObject({retrieval:"degraded",status:"found"});
 });
 
 test("reject oversized, chunked and malformed requests",async()=>{
@@ -145,5 +145,5 @@ test("real isolated loopback Qdrant indexes and filters fixture embeddings",asyn
   const scores=await store.search("licence","licence_renewal","IN",AbortSignal.timeout(3000));
   expect(scores.size).toBeGreaterThan(0);
   for(const id of scores.keys()) expect(records.find(r=>r.id===id)).toMatchObject({place:"IN",service:"licence_renewal"});
-  expect(await ask("income certificate validity")).toMatchObject({status:"found",retrieval:"hybrid"});
+  expect(await ask("Kerala income certificate validity")).toMatchObject({status:"found",retrieval:"hybrid"});
 });

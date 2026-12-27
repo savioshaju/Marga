@@ -1,5 +1,6 @@
 import type { Lang,Translation } from "../language";
 import {numbersKept} from "../language/normalize";
+import quotes from "./quotes.json";
 import records from "./government.json";
 import samples from "./examples/planner.json";
 import licence from "../form-help/form_2.json";
@@ -38,6 +39,13 @@ function numbers(text: string) {
     return digit;
   });
   return JSON.stringify(ascii.match(/[+-]?\p{Nd}+(?:[.,:/-]\p{Nd}+)*%?/gu) ?? []);
+}
+
+export function translatedLine(original:string,lang:Lang):Translation|null {
+  if(lang==="en") return null;
+  const text=quotes.find(q=>q.original===original)?.texts[lang];
+  if(!text || !numbersKept(original,text)) return null;
+  return {original,from:"en",to:lang,text,numbersKept:true,review:"beta"};
 }
 
 // Construct once per turn from the planner's applicable rules (service, place,
@@ -82,7 +90,7 @@ export function createSources(
     const card = resolve(source,journey);
     if (card && card.officialLang!==lang) {
       const valid = translations.filter(t=>t.to===lang && matches(t,card));
-      card.translation = valid.find(t=>t.review==="checked") ?? valid[0] ?? null;
+      card.translation = valid.find(t=>t.review==="checked") ?? valid[0] ?? (card.officialLang==="en" ? translatedLine(card.officialLine,lang) : null);
     }
     return card;
   }
@@ -119,7 +127,7 @@ const fields:Rule[]=[licence,tamil].flatMap(form=>form.fields.flatMap((field,i)=
   const line=isSample?printed[i]:field.label;
   return [{id:field.source.split("@")[0],version:1,officialLine:line,plainRule:line,
     officialLang:form.formLang,isSample,status:"in_force" as const,lastChecked:"2026-12-27",
-    url:isSample?"/form-help?sample=09":"https://mparivahan.parivahan.gov.in/docs/Form-2.pdf#page="+(i<4?2:3)}];
+    url:isSample?"/form-help?sample=09":"https://mparivahan.parivahan.gov.in/docs/Form-2.pdf#page="+("page" in field?field.page:3)}];
 }));
 const all=[...records,...samples,...fields].map(r=>{
   if(r.status!=="in_force" && r.status!=="proposed" && r.status!=="sources_differ") throw Error("Bad source status");

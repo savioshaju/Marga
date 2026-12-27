@@ -15,7 +15,7 @@ test("score paraphrases without supplying language or service",async()=>{
   let correct=0,empty=0,total=0,language=0,grounded=0;
   const order=["en","ml","hi","ta","te","kn","bn","mr","gu","pa","or","ml","hi"];
   for(const [key,lines] of Object.entries(prompts))for(const [i,line] of lines.entries()){
-    const result=await retrieveQuestion(line);
+    const result=await retrieveQuestion(line,{place:"IN-KL"});
     const expected=order[i];
     const answer=generateAnswer(result,result.lang??"en");
     if(answer.lang===expected) language++;

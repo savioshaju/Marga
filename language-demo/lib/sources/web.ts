@@ -1,3 +1,4 @@
+import {nationalCard} from "./national";
 import {queueReview,reviewed} from "./review";
 import {canonicalQuery} from "./directory";
 import {mentionedPlaces} from "./places";
@@ -25,6 +26,20 @@ async function read(url:string, signal:AbortSignal) {
 }
 
 export async function searchGovernment(question:string,parent?:AbortSignal) {
+  if(/\b(?:itr[ -]?1|income tax return)\b/i.test(question) && /\b(?:attach|upload|enclose|attachments?)\b/i.test(question) && !/\b(?:gst|itr[ -]?[2-9]|refund|fee|rate|deadline)\b/i.test(question)) {
+    const card=nationalCard("tax");
+    try {
+      const signal=AbortSignal.any([parent??new AbortController().signal,AbortSignal.timeout(6500)]);
+      const plain=(await read(card.url!,signal)).replace(/<[^>]*>/g," ").replace(/&nbsp;|\s+/g," ").replace(/\s+/g," ");
+      const line="ITR forms are annexure-less forms";
+      if(!plain.includes(line) || !plain.includes(card.officialLine)) return;
+      const checked=new Date().toISOString();
+      await queueReview({id:"ITR-attachments",url:card.url!,line,text:card.officialLine,checked});
+      const source="web-ITR-attachments";
+      const text="Keep supporting documents for your records. Do not attach them to ITR-1.";
+      return {text,claims:[{text,sources:[source]}],cards:[{...card,source,lastChecked:checked.slice(0,10),officialLine:line+" … "+card.officialLine}],status:"found" as const,service:null,lang:"en" as const,detectedLang:"en" as const,answeredBy:"government" as const};
+    } catch { return; }
+  }
   const q=canonicalQuery(question);
   const locations=mentionedPlaces(q);
   if(!locations.size || [...locations].some(l=>!["telangana","hyderabad","gujarat","ahmedabad"].includes(l))) return;

@@ -22,7 +22,7 @@ test("only verified localized claims reach Savio", async () => {
     const text = JSON.parse(body).rules.map((r:string) => JSON.parse(r).text).join(" ");
     return Response.json({answeredBy:"flash_lite", text});
   };
-  const data = await (await ask("income certificate time","ml")).json();
+  const data = await (await ask("Kerala income certificate time","ml")).json();
   expect(data.answeredBy).toBe("flash_lite");
   expect(data.text).toMatch(/[\u0d00-\u0d7f]/);
   expect(data.claims[0].sources).toContain(data.cards[0].source);
@@ -34,7 +34,7 @@ test("invalid and uncertain requests never call AI", async () => {
   let calls = 0;
   globalThis.fetch = async () => { calls++; throw Error(); };
   expect((await ask("question","constructor")).status).toBe(400);
-  expect((await (await ask("license renewal fee")).json()).status).toBe("confirm");
+  expect((await (await ask("Kerala license renewal fee")).json()).status).toBe("confirm");
   expect((await (await ask("weather")).json()).answeredBy).toBe("template");
   expect(calls).toBe(0);
 });
@@ -45,7 +45,7 @@ test("reject altered cached facts, throttling and network failures", async () =>
       if (!response) throw Error("offline");
       return response;
     };
-    const data = await (await ask("income certificate time")).json();
+    const data = await (await ask("Kerala income certificate time")).json();
     expect(data.answeredBy).toBe("template");
     expect(data.text).toContain("6 working days");
   }

@@ -38,8 +38,9 @@ export async function answerQuestion(input:RagInput,signal=AbortSignal.timeout(1
   };
   const answer=await localAnswer(input,search);
   const local={...answer,retrieval:retrieval as "local"|"hybrid"|"degraded"};
+  if(answer.cards.some(c=>c.source.startsWith("national-"))) return local;
   if(answer.answeredBy==="directory" || ("refusal" in answer && answer.refusal) || signal.aborted) return local;
-  if(answer.status==="unavailable" && question.length<=512 && !input.place) {
+  if(answer.status==="unavailable" && question.length<=512 && (!input.place || /\b(?:itr[ -]?1|income tax return)\b/i.test(question))) {
     const web=await searchGovernment(question,signal);
     if(!web) return local;
     const localized=localize(web,answer.lang);

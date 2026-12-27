@@ -35,7 +35,7 @@ export function toDate(text:string) {
 }
 
 function lockedValues(text:string) {
-  let line=plainDigits(text).toLowerCase();
+  let line=plainDigits(text).toLowerCase().replace(/[–—]/g,"-");
   for(const m of [...line.matchAll(datePattern)]) line=line.replace(m[0],iso(m)??m[0]);
   line=line.replace(/(?:forms?|फॉर्म|फार्म|प्रपत्र|ഫോം|ഫോറം|படிவம்|ఫారం|ಫಾರಂ|ನಮೂನೆ|ফর্ম|ફોર્મ|ਫਾਰਮ|ଫର୍ମ)\s*[-:]?\s*(\d+)(?:\s*-?\s*(a|ए|എ|ஏ|ఏ|ಎ|এ|એ|ਏ|ଏ)(?![\p{L}\p{M}]))?/gu,
     (_,n,a)=>" form"+n+(a?"a":"")+" ");

@@ -20,8 +20,11 @@ try {
   await page.waitForLoadState("networkidle");
   let requests=0;
   page.on("request",r=>{if(r.url()===baseURL+"/api/rag") requests++});
+  await ask("How long does an income certificate take?");
+  await page.getByText("Which state do you live in?",{exact:true}).first().waitFor({timeout:6000});
+  assert.equal(requests,0);
   const reply=page.waitForResponse(r=>r.url()===baseURL+"/api/rag",{timeout:16000});
-  await ask(suggestions.en.questions[0]);
+  await ask("Kerala");
   const answer=await (await reply).json();
   console.log("Ask",answer.retrieval,answer.status,answer.cards.map(c=>c.source));
   assert.equal(answer.retrieval,"hybrid");
@@ -74,6 +77,11 @@ try {
     console.log(lang,"hybrid answers, unknown and audio passed");
   }
   console.log(total,"hybrid responses checked");
+  for(const [question,ref] of [["What documents do I need for a fresh passport?","national-passport@1"],["Income tax documents","national-tax@1"],["PAN card documents","national-pan@1"],["Aadhaar documents","national-aadhaar@1"],["Scholarship documents","national-scholarship@1"],["New driving licence documents","national-licence@1"],["Do I need to attach documents to ITR-1?","web-ITR-attachments"]]) {
+    const data=await (await page.request.post("/api/rag",{data:{question,visitorId:"joined-national",lang:"en"}})).json();
+    console.log(question,data.status,data.answeredBy,data.cards[0]?.source);
+    assert.equal(data.cards[0]?.source,ref);
+  }
 } catch(error) {
   console.error(errors,(await page.locator("body").innerText()).slice(-700));
   throw error;

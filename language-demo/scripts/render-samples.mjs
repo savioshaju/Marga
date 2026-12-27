@@ -4,7 +4,8 @@ import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 
 // Optional language argument refreshes only that language's two clips.
 const questions = process.argv.includes("--questions");
-const target = questions ? undefined : process.argv[2];
+const fixed = process.argv.includes("--fixed");
+const target = questions || fixed ? undefined : process.argv[2];
 const browser = await chromium.launch({channel:"chrome"});
 try {
   const page = await browser.newPage();
@@ -41,17 +42,22 @@ try {
   for (const name of await readdir("languages")) {
     if (!name.endsWith(".json") || (target && name !== target + ".json")) continue;
     const {lang,texts} = JSON.parse(await readFile("languages/"+name, "utf8"));
-    const text = questions
+    const words=JSON.parse(await readFile("lib/language/supplement/"+name,"utf8"));
+    const prompts=Object.entries(words).filter(([k,t])=>k.startsWith("question.") && !t.includes("{") && k!=="question.is_this_right");
+    for(const [key,value] of Object.entries(words)) if(key.startsWith("paper.")) prompts.push(["question.have_"+key,words["question.have_paper"].replace("{paper}",value)]);
+    if(fixed) manifest[lang]={};
+    for(const [key,prompt] of fixed?prompts:[["",""]]) {
+    const text = fixed ? prompt : questions
       ? JSON.parse(await readFile("lib/language/supplement/"+name,"utf8"))["question.is_this_right"]
       : texts["label.sample"];
-    manifest[lang] = text;
-    for (const voice of questions ? ["charvi"] : ["charvi","satvik"]) {
+    if(fixed) manifest[lang][key]=text; else manifest[lang] = text;
+    for (const voice of questions || fixed ? ["charvi"] : ["charvi","satvik"]) {
       const {data,stats} = await page.evaluate(cmd => window.request(cmd),
         {type:"synth", text, lang, voice, opts:{speed:1}});
       const pcm = Buffer.from(data,"base64");
       const floats = new Float32Array(pcm.buffer, pcm.byteOffset, pcm.length / 4);
       const rms = Math.sqrt(floats.reduce((s,n)=>s+n*n,0) / floats.length);
-      if (!(rms > 0.001 && stats.audio > (questions ? 0.4 : 2))) throw Error("Invalid audio " + lang);
+      if (!(rms > 0.001 && stats.audio > (questions || fixed ? 0.4 : 2))) throw Error("Invalid audio " + lang);
       // Keep the exact float samples from the model. No resampling or lossy encoding.
       const header = Buffer.alloc(44);
       header.write("RIFF"); header.writeUInt32LE(36+pcm.length,4); header.write("WAVEfmt ",8);
@@ -59,10 +65,11 @@ try {
       header.writeUInt32LE(24000,24); header.writeUInt32LE(96000,28);
       header.writeUInt16LE(4,32); header.writeUInt16LE(32,34);
       header.write("data",36); header.writeUInt32LE(pcm.length,40);
-      const file = questions ? "confirm-"+lang : lang+"-"+voice;
+      const file = fixed ? lang+"-"+key : questions ? "confirm-"+lang : lang+"-"+voice;
       await writeFile("public/audio/"+file+".wav",Buffer.concat([header,pcm]));
       console.log(lang,voice,stats.audio,"seconds, first chunk in",stats.first.toFixed(2));
     }
   }
-  await writeFile(questions ? "lib/voice/questions.json" : "lib/voice/samples.json",JSON.stringify(manifest,null,2)+"\n");
+  }
+  await writeFile(fixed ? "lib/voice/fixed.json" : questions ? "lib/voice/questions.json" : "lib/voice/samples.json",JSON.stringify(manifest,null,2)+"\n");
 } finally { await browser.close(); }

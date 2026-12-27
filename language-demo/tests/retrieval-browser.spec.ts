@@ -6,6 +6,9 @@ test("search, follow up, switch service, warn and clear context on mobile",async
   const input=page.locator("#question"), search=page.locator(".primary");
   const ask=async(q:string)=>{await input.fill(q);await search.click()};
   await ask("Enikku income certificate kittan ethra divasam edukkum?");
+  await expect(page.locator("#spoken-answer")).toBeVisible();
+  await expect(page.locator("article")).toHaveCount(0);
+  await ask("Kerala");
   await expect(page.locator("blockquote")).toContainText("6 Working days");
   await expect(page.locator("article a")).toHaveAttribute("href",/^https:\/\/edistrict.kerala.gov.in/);
   await ask("Validity?");

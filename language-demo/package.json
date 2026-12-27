@@ -6,6 +6,7 @@
     "integrated:build": "node scripts/join-main.mjs build",
     "integrated:start": "node scripts/join-main.mjs start",
     "integrated:test": "node scripts/test-joined.mjs",
+    "render:fixed": "node scripts/render-samples.mjs --fixed",
     "render:questions": "node scripts/render-samples.mjs --questions",
     "check:ocr": "node scripts/check-ocr.mjs",
     "rag:index": "node scripts/index-rag.mjs",

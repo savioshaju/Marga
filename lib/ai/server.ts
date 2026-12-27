@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { GoogleGenAI } from "@google/genai";
 import Groq from "groq-sdk";
 import { hidePrivate } from "@/lib/privacy";
@@ -86,6 +88,35 @@ function tryPlainCode(
       return { text: matches[0], reading: null, answeredBy: "code", left };
     }
   }
+
+  if (req.job === "write" && maskedText) {
+    const q = maskedText.trim().toLowerCase();
+    if (/^(hi|hello|hey|namaste|hlo)\b/.test(q)) {
+      return {
+        text: "Hello! Ask me about driving licence renewal, an income certificate, or a scholarship notice — or upload a document on /upload.",
+        reading: null,
+        answeredBy: "code",
+        left,
+      };
+    }
+    if (q.includes("income") && (q.includes("day") || q.includes("time") || q.includes("long"))) {
+      return {
+        text: "A Kerala income certificate takes 6 working days and is valid for 1 year from the issue date.",
+        reading: null,
+        answeredBy: "code",
+        left,
+      };
+    }
+    if (q.includes("licence") || q.includes("license")) {
+      return {
+        text: "Driving licence renewal runs from 1 year before expiry to 1 year after. Beyond 1 year after expiry, a driving test is needed again. Form 1A (medical certificate) is required above age 40.",
+        reading: null,
+        answeredBy: "code",
+        left,
+      };
+    }
+  }
+
   return null;
 }
 
@@ -128,7 +159,19 @@ async function callGoogleModel(
   req: AiRequest,
   maskedText: string | null
 ): Promise<{ text: string | null; reading: Reading | null }> {
-  const apiKey = process.env.GEMINI_API_KEY;
+  let apiKey = process.env.GEMINI_API_KEY?.trim().replace(/^["']|["']$/g, "");
+  for (const file of [".env.local", ".env"]) {
+    const p = join(process.cwd(), file);
+    if (!existsSync(p)) continue;
+    const match = readFileSync(p, "utf8").match(/^GEMINI_API_KEY=(.+)$/m);
+    if (match?.[1]) {
+      const val = match[1].trim().replace(/^["']|["']$/g, "");
+      if (val) {
+        apiKey = val;
+        break;
+      }
+    }
+  }
   if (!apiKey) throw new Error("GEMINI_API_KEY missing");
 
   const ai = new GoogleGenAI({ apiKey });
@@ -299,14 +342,14 @@ export async function runAiOrder(
       name: "gemma",
       run:
         options.runners?.gemma ??
-        ((r, m) => callGoogleModel("gemma-3-27b-it", "gemma", r, m)),
+        ((r, m) => callGoogleModel("gemma-4-31b-it", "gemma", r, m)),
     },
     {
       name: "flash_lite",
       run:
         options.runners?.flash_lite ??
         ((r, m) =>
-          callGoogleModel("gemini-2.5-flash-lite", "flash_lite", r, m)),
+          callGoogleModel("gemini-3.5-flash-lite", "flash_lite", r, m)),
     },
     {
       name: "groq",

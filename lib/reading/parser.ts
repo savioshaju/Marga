@@ -44,13 +44,20 @@ export function parseIndianDate(raw: string): string | null {
   const iso = s.match(/\b(\d{4})-(\d{2})-(\d{2})\b/);
   if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
 
-  // DD/MM/YYYY or DD-MM-YYYY
+  // DD/MM/YYYY or DD-MM-YYYY (with MM/DD/YYYY fallback if second part > 12)
   const dmy = s.match(/\b(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})\b/);
   if (dmy) {
+    const p1 = Number(dmy[1]);
+    const p2 = Number(dmy[2]);
+    if (p2 > 12 && p1 <= 12) {
+      return `${dmy[3]}-${String(p1).padStart(2, "0")}-${String(p2).padStart(2, "0")}`;
+    }
     const d = dmy[1].padStart(2, "0");
     const m = dmy[2].padStart(2, "0");
     return `${dmy[3]}-${m}-${d}`;
   }
+
+  
 
   // DD Month YYYY (e.g. 27 August 2026 or 14 May 1983)
   const dMonY = s.match(
@@ -70,7 +77,10 @@ function detectDocType(text: string): DocType {
   if (
     lower.includes("driving licence") ||
     lower.includes("driving license") ||
+    lower.includes("driver license") ||
+    lower.includes("driver licence") ||
     lower.includes("dl no") ||
+    lower.includes("dln") ||
     lower.includes("vehicle class") ||
     lower.includes("lmv")
   ) {
@@ -98,15 +108,19 @@ function detectDocType(text: string): DocType {
   return "unknown";
 }
 
+function countMatches(text: string, re: RegExp): number {
+  return (text.match(re) ?? []).length;
+}
+
 function detectLang(text: string): string {
-  if (/[\u0D00-\u0D7F]/.test(text)) return "ml";
-  if (/[\u0900-\u097F]/.test(text)) return "hi";
-  if (/[\u0B80-\u0BFF]/.test(text)) return "ta";
-  if (/[\u0C00-\u0C7F]/.test(text)) return "te";
-  if (/[\u0C80-\u0CFF]/.test(text)) return "kn";
-  if (/[\u0980-\u09FF]/.test(text)) return "bn";
-  if (/[\u0A80-\u0AFF]/.test(text)) return "gu";
-  if (/[\u0A00-\u0A7F]/.test(text)) return "pa";
+  if (countMatches(text, /[\u0D00-\u0D7F]/g) >= 3) return "ml";
+  if (countMatches(text, /[\u0900-\u097F]/g) >= 3) return "hi";
+  if (countMatches(text, /[\u0B80-\u0BFF]/g) >= 3) return "ta";
+  if (countMatches(text, /[\u0C00-\u0C7F]/g) >= 3) return "te";
+  if (countMatches(text, /[\u0C80-\u0CFF]/g) >= 3) return "kn";
+  if (countMatches(text, /[\u0980-\u09FF]/g) >= 3) return "bn";
+  if (countMatches(text, /[\u0A80-\u0AFF]/g) >= 3) return "gu";
+  if (countMatches(text, /[\u0A00-\u0A7F]/g) >= 3) return "pa";
   return "en";
 }
 
@@ -129,11 +143,19 @@ function detail(
 
 function findLabeledDate(text: string, labels: RegExp): { value: string | null; original: string | null } {
   const lines = text.split(/\r?\n/);
-  for (const line of lines) {
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
     if (labels.test(line)) {
       const parsed = parseIndianDate(line);
       if (parsed) {
         return { value: parsed, original: line.trim() };
+      }
+      const next = lines[i + 1];
+      if (next) {
+        const nextParsed = parseIndianDate(next);
+        if (nextParsed) {
+          return { value: nextParsed, original: `${line.trim()} ${next.trim()}` };
+        }
       }
     }
   }
@@ -144,7 +166,7 @@ function findLabeledText(text: string, label: RegExp): { value: string | null; o
   const match = text.match(label);
   if (match && match[1]) {
     const val = match[1].trim();
-    return { value: val, original: match[0].trim() };
+    if (val) return { value: val, original: match[0].trim() };
   }
   return { value: null, original: null };
 }
@@ -194,14 +216,37 @@ export function parseReadingFromText(
   if (docType === "old_licence") {
     const name = findLabeledText(
       masked,
-      /(?:name|holder)\s*[:\-]\s*([^\n\r]+)/i
+      /(?:name|holder|given\s*names?|family\s*name)\s*[:\-\n]\s*([^\n\r]+)/i
     );
-    const dob = findLabeledDate(masked, /(?:dob|birth|born)/i);
-    const expiry = findLabeledDate(masked, /(?:valid\s*till|expiry|expires|valid\s*upto)/i);
+    let dob = findLabeledDate(masked, /(?:dob|birth|born)/i);
+    let expiry = findLabeledDate(masked, /(?:valid\s*till|expiry|expires|valid\s*upto|\bexp\b)/i);
     const vClass = findLabeledText(
       masked,
-      /(?:class|vehicle\s*class|cov)\s*[:\-]\s*([^\n\r]+)/i
+      /(?:class|vehicle\s*class|cov)\s*[:\-\n]\s*([^\n\r]+)/i
     );
+
+    // Fallback: if labels were missed by OCR, infer from all dates on the card
+    if (!dob.value || !expiry.value) {
+      const dateTokens = masked.match(/\b\d{1,2}[\/\-]\d{1,2}[\/\-]\d{4}\b|\b\d{4}-\d{2}-\d{2}\b/g) ?? [];
+      const parsedDates = Array.from(
+        new Set(
+          dateTokens
+            .map((t) => parseIndianDate(t))
+            .filter((d): d is string => Boolean(d))
+        )
+      ).sort();
+      if (parsedDates.length >= 2) {
+        if (!dob.value && parsedDates[0] < "2010-01-01") {
+          dob = { value: parsedDates[0], original: parsedDates[0] };
+        }
+        if (!expiry.value) {
+          const latest = parsedDates[parsedDates.length - 1];
+          if (latest !== dob.value) {
+            expiry = { value: latest, original: latest };
+          }
+        }
+      }
+    }
 
     details.push(
       detail("holder_name", name.value, name.original, docLang, name.value ? "high" : "low"),

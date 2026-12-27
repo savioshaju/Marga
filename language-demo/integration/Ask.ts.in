@@ -1,7 +1,7 @@
 import {runTurn as plan,type TurnResult} from "@/lib/agent";
 import {hidePrivate} from "@/lib/agent/parts";
 import {isLang} from "@/components/words/languages";
-import {findRefusal} from "@/lib/refusals";
+import {findRefusal} from "./Safety";
 import {localAnswer,type Question} from "@/lib/sources/local";
 import type {answerQuestion} from "@/lib/sources/rag";
 import {stateReply,mentionedPlaces} from "@/lib/sources/places";

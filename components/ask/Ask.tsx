@@ -145,9 +145,20 @@ export function Ask() {
         data-plan={plan !== null || ahead.length > 0}
       >
         <div className={s.top}>
-          <Button kind="quiet" icon="back" href="/">
-            {t("button.back")}
-          </Button>
+          {isStart ? (
+            <Button kind="quiet" icon="back" href="/">
+              {t("button.back")}
+            </Button>
+          ) : (
+            <Button
+              kind="quiet"
+              icon="back"
+              disabled={busy}
+              onClick={() => void startNew()}
+            >
+              {t("button.back")}
+            </Button>
+          )}
           {!isStart && (
             <div className={s.title}>
               {service && <TopicArt service={service} />}

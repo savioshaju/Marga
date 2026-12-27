@@ -90,7 +90,8 @@ function lookOf(key: string | null): Look {
   // Someone in distress is not warned off: the reply is warm, not red.
   if (key === "refusal.need_help") return { tone: "care", icon: "heart" };
   if (key?.startsWith("refusal.")) return { tone: "stop", icon: "shield" };
-  if (key?.startsWith("error.") || key === "form.warning") return { tone: "stop", icon: "alert" };
+  if (key?.startsWith("error.") || key === "form.warning" || key === "scam.warning") return { tone: "stop", icon: "alert" };
+  if (key === "scam.what_now") return { tone: "fix", icon: "shield" };
   if (key?.startsWith("sign.")) return { tone: "plain", icon: "cross" };
   if (key === "reply.paper_ready" || key === "form.matches_official") return { tone: "good", icon: "check" };
   if (key === "reply.paper_fix" || key === "form.cannot_confirm") return { tone: "fix", icon: "alert" };
@@ -100,7 +101,7 @@ function lookOf(key: string | null): Look {
 /** The last sentence is the question or the result, so it is the headline. A refusal or a warning says the main thing first. */
 function headlineOf(lines: Line[]): Line | undefined {
   const last = lines.at(-1);
-  return /^(instead|sign)\./.test(last?.key ?? "") ? lines[0] : last;
+  return /^(instead\.|sign\.|scam\.what_now$)/.test(last?.key ?? "") ? lines[0] : last;
 }
 
 type AnswerProps = {
@@ -118,7 +119,9 @@ export function Answer({ now, children }: AnswerProps) {
   const hintKey = need.kind === "detail" ? need.ask : null;
   const showKey = need.kind === "document" ? (need.docType === "old_licence" ? "show_licence" : "show_notice") : null;
   const inDistress = lines.some((line) => line.key === "refusal.need_help");
-  const hint = inDistress ? null : (hintKey ?? showKey);
+  // After a warning about a trick, the next thing to do is to call, not to answer a question about a form.
+  const isTrick = lines.some((line) => line.key === "scam.what_now");
+  const hint = inDistress || isTrick ? null : (hintKey ?? showKey);
   // The page to apply on, a reminder and a slip belong to the summed-up plan, not to every reply after it.
   const isSummary = /^reply\.(apply_by|too_late|all_ready|have_all)$/.test(lines.at(-1)?.key ?? "");
   const done = need.kind === "done" && journey.plan !== null && headline === lines.at(-1) && isSummary;
@@ -151,6 +154,13 @@ export function Answer({ now, children }: AnswerProps) {
           </p>
         )}
       </div>
+      {isTrick && (
+        <div className="row actions">
+          <a className="btn primary" href="tel:1930">
+            {t("button.call", { number: "1930" })}
+          </a>
+        </div>
+      )}
       {!inDistress && children}
       {inDistress && (
         <div className="row actions">

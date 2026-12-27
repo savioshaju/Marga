@@ -306,5 +306,21 @@ export async function agentTests(): Promise<Check[]> {
     check("A password without 'is'", "password [PASSWORD]", await mask("password Kerala@123")),
     check("An Aadhaar number", "Aadhaar [AADHAAR] ok", await mask("Aadhaar 2345 6789 0123 ok")),
   );
+
+  // A trick that someone sent is warned about first. An honest question about money or a code is not.
+  const trick = "Your scholarship is approved, pay 500 rupees to helper@okbank within 30 minutes";
+  const [caught, honest, told] = await Promise.all([
+    play("en", [typed(trick)]),
+    play("en", [typed("How do I pay the 200 rupees fee for my licence?")]),
+    play("en", [typed("A man on the phone says my grant waits for the number on my mobile")], {
+      parts: { ...aiOff, askAi: async () => ({ text: "SCAM: They want your code.", reading: null, answeredBy: "gemma" as const, left: 9 }) },
+    }),
+  ]);
+  checks.push(
+    check("A scam message is warned about", "warn", caught.last.move),
+    check("Nothing in it starts a service", null, caught.journey.service),
+    check("A question about a fee is not a scam", false, honest.last.move === "warn"),
+    check("The AI can see a trick that plain words miss", true, told.last.text.split("\n")[1] === "They want your code."),
+  );
   return checks;
 }

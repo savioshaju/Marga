@@ -24,6 +24,8 @@ const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB upload cap before shrinking
 export interface ReadDocumentOptions {
   visitorId?: string;
   useAiFallback?: boolean;
+  /** True after the person said the first reading was wrong: read an enlarged picture, and ask the AI as well. */
+  deep?: boolean;
   /** Set true only when the caller already masked the image via maskSensitiveImage. */
   alreadyMasked?: boolean;
   ocrRunner?: (file: File) => Promise<{ text: string; confidence: number }>;
@@ -49,6 +51,24 @@ async function fileToDataUrl(file: File): Promise<string> {
   const mime = file.type || "image/jpeg";
   return `data:${mime};base64,${btoa(binary)}`;
 }
+
+/** The same picture larger, grey and with more contrast, so that small or faint letters are read better. */
+async function enlarge(file: File): Promise<File> {
+  if (typeof document === "undefined") return file;
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(2, 3200 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const ctx = canvas.getContext("2d")!;
+  ctx.filter = "grayscale(1) contrast(1.4)";
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", 0.95));
+  return blob ? new File([blob], file.name, { type: "image/jpeg" }) : file;
+}
+
+/** How many details a reading found. */
+const found = (reading: Reading) => reading.details.filter((detail) => detail.value !== null).length;
 
 async function runOptionalCheckForm(
   reading: Reading,
@@ -152,7 +172,7 @@ export async function readDocument(
   const ocr = options.ocrRunner ?? runTesseractOcr;
   let ocrResult = { text: "", confidence: 0 };
   try {
-    ocrResult = await ocr(file);
+    ocrResult = await ocr(options.deep ? await enlarge(file) : file);
   } catch {
     ocrResult = { text: "", confidence: 0 };
   }
@@ -167,7 +187,7 @@ export async function readDocument(
   );
 
   const hasHighSure = phoneReading.details.some((d) => d.value !== null);
-  if (phoneReading.readable && hasHighSure) {
+  if (phoneReading.readable && hasHighSure && !options.deep) {
     return runOptionalCheckForm(phoneReading, options);
   }
 
@@ -199,7 +219,7 @@ export async function readDocument(
         image: imageToSend,
         visitorId: options.visitorId ?? "anonymous",
       });
-      if (aiRes.reading) {
+      if (aiRes.reading && (!options.deep || found(aiRes.reading) >= found(phoneReading))) {
         return runOptionalCheckForm(aiRes.reading, options);
       }
     } catch {

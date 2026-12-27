@@ -173,7 +173,7 @@ export type DocumentCheck = {
 };
 export type MaskedText = { text: string; hidden: ("otp" | "aadhaar" | "password")[] };
 export type AiRequest = {
-  job: "read" | "pick" | "write" | "translate";
+  job: "read" | "pick" | "write" | "translate" | "warn";
   lang: Lang | null;
   text: string | null;
   options: string[];

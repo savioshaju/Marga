@@ -53,6 +53,17 @@ function askAgainIfLate<T>(ms: number, run: () => Promise<T>): Promise<T> {
   });
 }
 
+/** Google answers "high demand" now and then. It usually passes in a moment, so it is worth one more try. */
+async function againIfBusy<T>(run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (error) {
+    if (!/UNAVAILABLE|high demand/.test(error instanceof Error ? error.message : String(error))) throw error;
+    await new Promise((done) => setTimeout(done, 1200));
+    return run();
+  }
+}
+
 export type ModelRunner = (
   req: AiRequest,
   maskedText: string | null
@@ -371,7 +382,7 @@ export async function runAiOrder(
       run:
         options.runners?.flash_lite ??
         ((r, m) => {
-          const call = () => callGoogleModel("gemini-3.5-flash-lite", "flash_lite", r, m);
+          const call = () => againIfBusy(() => callGoogleModel("gemini-3.5-flash-lite", "flash_lite", r, m));
           return r.job === "read" ? call() : askAgainIfLate(ASK_AGAIN_AFTER_MS, call);
         }),
     },

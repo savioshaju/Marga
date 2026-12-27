@@ -977,6 +977,18 @@
     background: color-mix(in srgb, var(--field) 45%, var(--paper));
     font-size: 1.0625rem;
   }
+  /* The scroll bar stops short of the rounded corners. */
+  .page[data-state="talk"] .right::-webkit-scrollbar {
+    width: 0.875rem;
+  }
+  .page[data-state="talk"] .right::-webkit-scrollbar-track {
+    margin-block: 1.25rem;
+  }
+  .page[data-state="talk"] .right::-webkit-scrollbar-thumb {
+    border: 0.25rem solid transparent;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--soft) 55%, transparent) padding-box;
+  }
   /* A panel beside the chat is read at a glance, so its words are a size smaller. */
   .page[data-state="talk"] .right h2 {
     font-size: calc(var(--heading, 1) * 1.5rem);

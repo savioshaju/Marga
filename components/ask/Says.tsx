@@ -13,7 +13,6 @@ import { useWords } from "@/components/words/WordsProvider";
 import type { Line, TurnResult } from "@/lib/agent";
 import { HowDecided } from "./HowDecided";
 import { Mark } from "./Mark";
-import { RemindMeCard } from "./RemindMeCard";
 import s from "./Ask.module.css";
 
 type SaysProps = {
@@ -117,7 +116,6 @@ type AnswerProps = {
 export function Answer({ now, children }: AnswerProps) {
   const { t } = useWords();
   const formatDay = useDay();
-  const [showReminder, setShowReminder] = useState(false);
   const { reply, journey, need, lines } = now;
   const headline = headlineOf(lines);
 
@@ -229,32 +227,8 @@ export function Answer({ now, children }: AnswerProps) {
       {done && (
         <div className="row actions">
           <OfficialPage link={official} kind="primary" />
-          <Button
-            kind="secondary"
-            icon="bell"
-            aria-expanded={showReminder}
-            onClick={() => setShowReminder((prev) => !prev)}
-            data-read
-          >
-            {t("button.remind_me")}
-          </Button>
           <Button kind="secondary" icon="print" href="/slip" data-read>
             {t("button.print_slip")}
-          </Button>
-        </div>
-      )}
-      {journey.plan !== null && !inDistress && (done || showReminder) && (
-        <RemindMeCard journey={{ ...journey, plan: journey.plan }} />
-      )}
-      {journey.plan !== null && !done && !inDistress && !showReminder && (
-        <div className="row actions" style={{ marginTop: "0.4rem" }}>
-          <Button
-            kind="quiet"
-            icon="bell"
-            onClick={() => setShowReminder(true)}
-            data-read
-          >
-            Should I remind you about these dates?
           </Button>
         </div>
       )}

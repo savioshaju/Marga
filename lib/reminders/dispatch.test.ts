@@ -39,7 +39,7 @@ beforeEach(() => {
   vi.stubEnv("TWILIO_FROM", "+10000000000");
   vi.stubGlobal("fetch", async (_address: string, options: { body: string }) => {
     sent.push(String(options.body));
-    return new Response("{}", { status: 200 });
+    return new Response(JSON.stringify({ sid: "SM00000000000000000000000000000000", status: "delivered" }), { status: 200 });
   });
 });
 afterEach(() => {

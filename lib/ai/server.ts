@@ -104,6 +104,7 @@ function buildPrompt(req: AiRequest, maskedText: string | null): string {
       "Return valid JSON matching: { docType, docLang, readable, details: [{ name, value, original, lang, sure }], text }.",
       "docType must be exactly one of: scholarship_notice, income_certificate, ration_card, old_licence, form_2, form_1, form_1a, photo, fee, other_form, unknown. A notice about a scholarship is scholarship_notice, even when it lists an income certificate.",
       "Allowed details[].name values ONLY: title, college_date, last_date, certificate_from, fee_rupees, eligibility, papers, holder_name, issue_date, expiry_date, birth_date, vehicle_class, form_name, form_number, web_address.",
+      "For every form, certificate or notice, give form_name: the main heading printed on it, copied exactly.",
       "Format all dates as YYYY-MM-DD. If the image is too blurry to read, set readable to false and details to [].",
     ].join("\n");
   }

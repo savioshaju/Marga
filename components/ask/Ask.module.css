@@ -1705,7 +1705,7 @@
   margin-bottom: 0.75rem;
   padding: 0.75rem 1rem;
   border-radius: 0.75rem;
-  background: var(--soft);
+  background: color-mix(in srgb, var(--teal) 12%, var(--field));
   font-size: 1.15rem;
   overflow-wrap: anywhere;
 }

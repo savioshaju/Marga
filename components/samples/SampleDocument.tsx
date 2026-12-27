@@ -12,6 +12,10 @@ type Props = {
   active?: string | null;
 };
 
+/** The heading of a notice. A notice about a licence is not the licence itself. */
+export const noticeHeading = (text: string) =>
+  text.split("\n").slice(0, 6).map((line) => line.trim()).find((line) => line.length <= 80 && /\bnotice\b|അറിയിപ്പ്|सूचना/i.test(line));
+
 /**
  * Draws a document from its own words. An invented one is stamped SAMPLE, in the reader's language.
  * Every size is in em, so a small font size gives a small picture of the same document.
@@ -25,7 +29,7 @@ export function SampleDocument({ reading, marked = false, active }: Props) {
   const maxPreviewLines = 12;
   const isTruncated = firstPageLines.length > maxPreviewLines || pages > 1;
   const [title = "", ...lines] = firstPageLines.slice(0, maxPreviewLines);
-  const isCard = docType === "old_licence" || docType === "ration_card";
+  const isCard = (docType === "old_licence" || docType === "ration_card") && !noticeHeading(text);
   const isForm = docType.startsWith("form_") || docType === "other_form";
   const mark = (line: string) =>
     marked && details.some((detail) => detail.original === line)

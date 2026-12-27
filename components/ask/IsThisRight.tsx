@@ -3,6 +3,7 @@
 import { Icon } from "@/components/Icon";
 import { Button } from "@/components/Button";
 import { ReadingCheck } from "@/components/samples/ReadingCheck";
+import { noticeHeading } from "@/components/samples/SampleDocument";
 import type { TextKey } from "@/components/words/files";
 import { useWords } from "@/components/words/WordsProvider";
 import type { Reading } from "@/lib/agent/parts";
@@ -24,7 +25,8 @@ function nameOf(reading: Reading, t: (key: TextKey) => string): { name: string; 
   const printed = ["form_name", "title"]
     .map((wanted) => reading.details.find((detail) => detail.name === wanted)?.value)
     .find((value): value is string => typeof value === "string" && value.trim() !== "");
-  if (printed) return { name: printed.trim(), lang: reading.docLang };
+  const announced = printed ?? noticeHeading(reading.text);
+  if (announced) return { name: announced.trim(), lang: reading.docLang };
   const kind = reading.docType;
   if (kind !== "unknown" && kind !== "other_form" && kind !== "scholarship_notice") return { name: t(`paper.${kind}` as TextKey) };
   const heading = reading.text.split("\n").map((line) => line.trim()).find((line) => line && !line.startsWith("[Page"));

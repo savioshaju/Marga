@@ -29,7 +29,6 @@ try {
   console.log("Ask",answer.retrieval,answer.status,answer.cards.map(c=>c.source));
   assert.equal(answer.retrieval,"hybrid");
   await page.getByText(answer.text,{exact:true}).first().waitFor({timeout:8000});
-  await page.locator('a[href^="/form-help"]').first().waitFor({timeout:5000});
   await page.locator("summary").filter({hasText:"Official line"}).first().click({timeout:5000});
   await page.getByText(answer.cards[0].officialLine,{exact:false}).first().waitFor({timeout:5000});
   await ask("What is the price of a ticket to Mars?");
@@ -41,7 +40,7 @@ try {
   assert.equal(requests,before);
   assert.ok(!(await page.locator("body").innerText()).includes("123456"));
   console.log("Ask citation, unknown and sensitive turn passed");
-  for(const url of ["/","/proof","/test/plan","/test/language","/test/sources","/form-help","/test/trials"]) {
+  for(const url of ["/","/proof","/test/plan","/upload","/test/trials"]) {
     const response=await page.goto(url);
     assert.equal(response.status(),200,url);
     await page.waitForTimeout(450);

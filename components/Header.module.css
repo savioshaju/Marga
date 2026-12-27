@@ -91,7 +91,7 @@
 }
 .tools :global(.icon),
 .letters,
-.tools > :last-child > :global(.btn) {
+.tools > [data-lang-picker] > div > :global(.btn) {
   color: var(--teal);
 }
 .tools .knob :global(.icon) {
@@ -366,11 +366,27 @@
   border-color: transparent;
   background: transparent;
 }
+.tools > [data-lang-picker] {
+  display: flex;
+  align-items: stretch;
+}
+.tools > [data-lang-picker] > .picker {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+}
 .tools > * > :global(.btn):is(:hover, [aria-expanded="true"]),
-.tools > :last-child > :global(.btn) {
+.tools > [data-lang-picker] > div > :global(.btn) {
   background: var(--mint);
 }
-.tools > :last-child > :global(.btn):hover {
+.tools > [data-lang-picker] > div > :global(.btn) {
+  border-color: transparent;
+  font-size: 1.125rem;
+  font-weight: 600;
+  height: 100%;
+  width: 100%;
+}
+.tools > [data-lang-picker] > div > :global(.btn):hover {
   border-color: var(--teal);
 }
 .tools > * > :global(.btn):focus-visible {

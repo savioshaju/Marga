@@ -64,6 +64,12 @@ export function getAccount(storage: StorageLike | null = defaultStorage()): Acco
   }
 }
 
+function notifyAccountChange(): void {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("marga:account-change"));
+  }
+}
+
 /**
  * Persists an `Account` in `marga.account` on the user's device.
  */
@@ -73,6 +79,9 @@ export function saveAccount(
 ): void {
   if (!storage) return;
   storage.setItem(ACCOUNT_STORAGE_KEY, JSON.stringify(account));
+  if (typeof window !== "undefined" && storage === window.localStorage) {
+    notifyAccountChange();
+  }
 }
 
 /**
@@ -83,6 +92,9 @@ export function clearAccount(
 ): Account {
   if (storage) {
     storage.removeItem(ACCOUNT_STORAGE_KEY);
+    if (typeof window !== "undefined" && storage === window.localStorage) {
+      notifyAccountChange();
+    }
   }
   return { ...GUEST_ACCOUNT };
 }

@@ -17,6 +17,47 @@
   padding-inline: var(--side);
   align-content: center;
 }
+/* Overlapping stage so the headline smoothly slides out and the AuthCard slides in without jumping. */
+.stage {
+  position: relative;
+  display: grid;
+  align-items: center;
+}
+.intro,
+.authSlot {
+  grid-area: 1 / 1;
+  transition:
+    opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.44s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0.38s;
+}
+.intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  opacity: 1;
+  transform: translateX(0);
+  visibility: visible;
+}
+.authSlot {
+  opacity: 0;
+  transform: translateX(2rem);
+  visibility: hidden;
+  pointer-events: none;
+  padding-block: 0.25rem;
+}
+.words[data-auth="true"] .intro {
+  opacity: 0;
+  transform: translateX(-2rem);
+  visibility: hidden;
+  pointer-events: none;
+}
+.words[data-auth="true"] .authSlot {
+  opacity: 1;
+  transform: translateX(0);
+  visibility: visible;
+  pointer-events: auto;
+}
 /* A little larger than its place: the rough right and bottom edges of the painting stay out of sight. */
 .picture {
   width: 103.6%;
@@ -143,8 +184,21 @@
   .lead {
     max-width: min(34ch, 100% - var(--picture) * 0.12);
   }
-  .words > div {
+  /* Keep buttons & auth card clear of the picture, but let .stage/.title keep full width so English stays 3 lines. */
+  .intro > div {
     max-width: calc(100% - var(--picture) * 0.12);
+  }
+  .authSlot {
+    position: absolute;
+    inset-inline-start: 0;
+    top: 50%;
+    width: min(29rem, 100% - var(--picture) * 0.12);
+    max-height: calc(100svh - 10rem);
+    overflow-y: auto;
+    transform: translate(2rem, -50%);
+  }
+  .words[data-auth="true"] .authSlot {
+    transform: translate(0, -50%);
   }
   .picture {
     grid-area: 1 / 2 / 2 / 4;
@@ -157,6 +211,10 @@
   /* Three lines, like the other languages. */
   :global(html:is(:lang(ta), :lang(ml))) .title {
     font-size: min(3.4cqi, 3.1rem);
+  }
+  /* Marathi's headline is longer than Hindi/Bengali/Gujarati/Punjabi, so match te/kn scale to keep the language bar pinned. */
+  :global(html:lang(mr)) .title {
+    font-size: calc(0.8 * min(5.35cqi, 5rem));
   }
 }
 
@@ -178,5 +236,9 @@
 @media (prefers-reduced-motion: reduce) {
   .passing {
     display: none;
+  }
+  .intro,
+  .authSlot {
+    transition: none;
   }
 }

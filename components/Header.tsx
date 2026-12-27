@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { UserMenu } from "./account/UserMenu";
 import { Button } from "./Button";
 import { LanguagePicker } from "./LanguagePicker";
 import { Logo } from "./Logo";
@@ -28,24 +29,19 @@ export function Header({ landing = false }: { landing?: boolean }) {
         <div>
           <ThemeButton />
         </div>
-        <LanguagePicker />
+        <div data-lang-picker>
+          <LanguagePicker />
+        </div>
+        <UserMenu />
       </div>
-      {!landing && (
+      {!landing && !loggedIn && (
         <div className={s.account}>
-          {loggedIn ? (
-            <Button kind="outline" href="/home">
-              {t("button.home")}
-            </Button>
-          ) : (
-            <>
-              <Button kind="quiet" href="/login">
-                {t("button.log_in")}
-              </Button>
-              <Button kind="outline" href="/signup">
-                {t("button.sign_up")}
-              </Button>
-            </>
-          )}
+          <Button kind="quiet" href="/login">
+            {t("button.log_in")}
+          </Button>
+          <Button kind="outline" href="/signup">
+            {t("button.sign_up")}
+          </Button>
         </div>
       )}
     </header>

@@ -111,12 +111,15 @@ export function Story() {
   );
 }
 
-/** A made-up notice. The lines that an answer comes from are marked as the path reaches that answer. */
+/**
+ * A made-up notice. The lines that an answer comes from are marked as the path reaches that answer,
+ * and carry the number of its milestone, as if someone had noted it in the margin.
+ */
 function Notice({ notice, reached }: { notice: SampleNotice; reached: number }) {
   const { t } = useWords();
   const { lines } = notice;
   return (
-    <figure className={s.notice}>
+    <figure className={s.notice} data-here={reached >= 1}>
       <figcaption className={s.stamp}>{t("label.sample")}</figcaption>
       <div className="scripts" lang={notice.lang}>
         <svg className={s.seal} viewBox="0 0 64 64" aria-hidden="true" focusable="false">
@@ -128,18 +131,28 @@ function Notice({ notice, reached }: { notice: SampleNotice; reached: number }) 
         <p className={s.kind}>{notice.kind}</p>
         <p className={s.name}>{notice.title}</p>
         <p>{lines.income}</p>
-        <p>
-          <mark data-on={reached >= 2}>{lines.paper}</mark>
-        </p>
-        <p>
-          <mark data-on={reached >= 1}>{lines.college}</mark>
-        </p>
-        <p>
-          <mark data-on={reached >= 1}>{lines.last}</mark>
-        </p>
+        <Marked stop={1} on={reached >= 1} lines={[lines.college, lines.last]} />
+        <Marked stop={2} on={reached >= 2} lines={[lines.paper]} />
         <p>{lines.fee}</p>
       </div>
     </figure>
+  );
+}
+
+/** The lines behind one answer: a highlighter over them and that answer's number beside them. */
+function Marked({ stop, on, lines }: { stop: number; on: boolean; lines: string[] }) {
+  return (
+    <div className={s.marked} data-on={on}>
+      {/* The number only links the two pictures. The words under each answer repeat the lines. */}
+      <span className={s.tag} aria-hidden="true">
+        {stop}
+      </span>
+      {lines.map((line) => (
+        <p key={line}>
+          <mark data-on={on}>{line}</mark>
+        </p>
+      ))}
+    </div>
   );
 }
 

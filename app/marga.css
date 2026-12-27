@@ -585,10 +585,16 @@ html:has(dialog:modal) {
     transform: translateY(0.5rem);
   }
 }
+@keyframes arrive-page {
+  from {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
+}
 @media screen and (prefers-reduced-motion: no-preference) {
-  /* Leave the header in place while a newly opened task comes into view. */
-  .task {
-    animation: reveal var(--enter) var(--ease-out);
+  /* Every page comes into view the same way, while its header is already in place. */
+  main.shell {
+    animation: arrive-page 0.4s var(--ease-out) backwards;
   }
   details[open] > :is(ul, ol) {
     animation: reveal var(--enter) var(--ease-out);

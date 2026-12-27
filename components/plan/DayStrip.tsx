@@ -12,7 +12,8 @@ export function DayStrip({ days }: { days: CountedDay[] }) {
   const jobs = ["apply", "office", "closed", "spare", "needed"] as const;
   return (
     <div className={s.box} aria-hidden="true">
-      <ol className={s.days}>
+      {/* Five to a row where the box is narrow and ten where it is wide, so no day or two is left on a line of its own. */}
+      <ol className={s.days} style={{ "--few": Math.min(days.length, 5), "--many": Math.min(days.length, 10) } as CSSProperties}>
         {days.map(({ day, job }, i) => (
           <li key={day} data-job={job} style={{ "--back": days.length - 1 - i } as CSSProperties}>
             <small>{weekdayLetter(day, t("date.weekdays"))}</small>

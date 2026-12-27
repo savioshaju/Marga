@@ -28,11 +28,13 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem 1rem;
+  min-width: 0; /* a very long word breaks, it never widens the page */
   padding: 0.5rem 0.75rem 0;
 }
 .title h1 {
-  flex: 1;
-  min-width: min(100%, 10rem);
+  flex: 1 1 0; /* beside the drawing while its longest word fits there, below it when not */
+  max-width: 100%;
+  overflow-wrap: break-word;
   font-size: calc(var(--heading, 1) * clamp(2rem, 1.6rem + 1.2cqi, 2.375rem));
 }
 .title svg {
@@ -48,8 +50,10 @@
 
 /* ---------- The start: the question in the sky, our village below it, and one box at the bottom ---------- */
 
-.page[data-state="start"] {
+.page[data-scene="true"] {
   --sky-height: calc(40cqi + 2.75rem); /* how high the palms stand above the box */
+}
+.page[data-state="start"] {
   display: flex;
   flex-direction: column;
   min-height: calc(100svh - 18.5rem);
@@ -58,6 +62,10 @@
 .page[data-state="start"] .columns {
   flex: 1;
   margin-top: 0;
+}
+/* A phone has no room for the village once a conversation has begun. Wider screens keep it, see below. */
+.page[data-state="talk"] .scenery {
+  display: none;
 }
 .page[data-state="start"] .left {
   display: flex;
@@ -168,7 +176,7 @@
 .jump:global(.btn) {
   display: none;
 }
-@container page (max-width: 63.99rem) {
+@container page (max-width: 57.99rem) {
   .jump:global(.btn) {
     display: flex;
     width: 100%;
@@ -247,6 +255,35 @@
 .words > :global(.row.actions > .btn) {
   padding-inline: 1.5rem;
 }
+/* Marga speaks from a card of its own, the answer to the person's mint bubble on the other side. */
+.page[data-state="talk"] .words {
+  padding: clamp(0.875rem, 3cqi, 1.5rem);
+  border: 1.5px solid var(--line);
+  border-radius: 0.375rem 1.5rem 1.5rem;
+  background: var(--field);
+  box-shadow: 0 0.75rem 2rem rgb(16 19 33 / 0.06);
+}
+/* Yes, no and not sure: tiles side by side, also on a phone. No tile is narrower than its longest word,
+   so in a language with long words the last one moves below instead of breaking. */
+.words > :global(.row.actions).yesNo {
+  flex-flow: row wrap;
+  gap: 0.5rem;
+}
+.words > :global(.row.actions).yesNo > :global(.btn) {
+  flex: 1 1 5rem;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: auto;
+  min-width: min-content;
+  max-width: 100%;
+  min-height: 5.5rem;
+  padding: 0.625rem 0.375rem;
+  overflow-wrap: normal;
+}
+.words > .yesNo > :global(.btn .icon) {
+  width: 2rem;
+  height: 2rem;
+}
 .says[data-busy="true"] .words {
   visibility: hidden;
   transition: visibility 0s 0.25s;
@@ -293,15 +330,6 @@
   margin-top: 0.375rem;
   color: var(--soft);
 }
-.picture {
-  display: grid;
-  justify-items: center;
-  padding: min(5cqi, 1.5rem) min(3cqi, 1rem);
-  border-radius: var(--corner);
-  background: var(--sand);
-  font-size: min(1rem, 3.5cqi, 1.7dvh); /* the whole paper fits, and the answer buttons stay in view below it */
-}
-
 /* The official lines and the steps behind an answer. Always there, never in the way. */
 .more {
   display: flex;
@@ -321,9 +349,34 @@
 /* ---------- A date ---------- */
 
 .days {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.25rem), 1fr));
   gap: 0.75rem;
+}
+.days > :global(.btn) {
+  padding: 0.625rem 0.5rem;
+}
+/* A leaf of a calendar: the weekday, the date in large figures, then the month. */
+.leaf {
+  display: grid;
+  justify-items: center;
+  gap: 0.125rem;
+  line-height: 1.25;
+}
+.leaf > span {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.leaf b {
+  font-size: 2.25rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+}
+.leaf :global(.icon) {
+  width: 2rem;
+  height: 2rem;
+  margin-block: 0.25rem;
 }
 .date {
   display: flex;
@@ -369,7 +422,7 @@
 /* ---------- How Marga decided ---------- */
 
 .how summary {
-  max-width: 100%;
+  max-width: calc(100% + 0.75rem); /* the negative margin below must not squeeze the words onto two lines */
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
@@ -446,13 +499,12 @@
 .bar[hidden] {
   display: none;
 }
+/* One thick ring while someone types. An outline also shows in high-contrast mode. */
 .bar:has(textarea:focus) {
   border-color: var(--teal);
-  outline: 3px solid var(--ink);
-  outline-offset: 4px;
-  box-shadow:
-    0 0 0 4px var(--field),
-    var(--shadow);
+  outline: 2.5px solid var(--teal);
+  outline-offset: 0;
+  box-shadow: var(--shadow);
 }
 .bar[data-wrong="true"] {
   border: 2px solid var(--error);
@@ -490,10 +542,18 @@
   color: var(--soft);
   line-height: 1.4;
   cursor: text;
-  transition: color var(--fast);
+  transition:
+    color var(--fast),
+    translate var(--enter) var(--ease-out),
+    font-size var(--enter) var(--ease-out);
 }
 .write:focus-within label {
   color: var(--teal);
+}
+/* In a conversation the empty box reads like any message box: its name rests where the words will go. */
+.page[data-state="talk"] .write textarea:placeholder-shown:not(:focus) + label {
+  font-size: 1.25rem;
+  translate: 0 1.375rem;
 }
 .bar[data-wrong="true"] label {
   color: var(--error);
@@ -718,6 +778,10 @@
   :global(html:is(:lang(ml), :lang(ta), :lang(te), :lang(kn))) :is(.write textarea, .example) {
     font-size: 1.25rem;
   }
+  /* One row, centred: the words and the buttons share one middle line. */
+  .bar:not(.listening) {
+    align-items: center;
+  }
   .bar:not(.listening) > :global(.btn) {
     min-height: 4rem;
     margin-bottom: 0;
@@ -737,12 +801,6 @@
   }
   .go span {
     display: inline;
-  }
-}
-@container talk (max-width: 29.99rem) {
-  .days {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 @container talk (max-width: 22rem) {
@@ -841,34 +899,142 @@
   }
 }
 
-/* The same steps as the pictures of the village, which follow the screen and not the container. */
-@media (min-width: 48rem) {
-  .page[data-state="start"] {
-    --sky-height: calc(23.5cqi + 2rem);
-  }
+/* A choice carries the drawing of its topic, so it can be found without reading. */
+.choice {
+  display: flex;
+  flex-wrap: wrap; /* a long name goes below its drawing, whole, instead of breaking beside it */
+  justify-content: center;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
 }
-@media (min-width: 72rem) {
-  .page[data-state="start"] {
-    --sky-height: calc(13.4cqi + 2.25rem); /* only the sun stands below the words, the palms are beside them */
+.choice svg {
+  flex: none;
+  width: 2.75rem;
+}
+
+/* Marga does not know yet what is needed: the reply and its choices stand in the middle of the sky. */
+@container page (min-width: 40rem) {
+  .page[data-state="talk"] .scenery {
+    display: contents;
+  }
+  .page[data-state="talk"][data-scene="true"] {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100svh - 18.5rem);
+    padding-bottom: 0;
+  }
+  .page[data-state="talk"][data-scene="true"] .columns {
+    flex: 1;
+    margin-top: 0.75rem;
+  }
+  .page[data-state="talk"][data-scene="true"] .left {
+    display: flex;
+    flex-direction: column;
+  }
+  .page[data-state="talk"][data-scene="true"] .left::before {
+    content: "";
+    flex: 0.35 0 0;
+  }
+  .page[data-state="talk"][data-scene="true"] .thread {
+    justify-items: center;
+    gap: 1.25rem;
+    margin-bottom: var(--sky-height);
+    text-align: center;
+  }
+  .page[data-state="talk"][data-scene="true"] .dock {
+    margin-top: auto;
+  }
+  .page[data-scene="true"] .said {
+    justify-content: center;
+    text-align: start;
+  }
+  /* The sun of the village is the one sun of this picture. */
+  .page[data-scene="true"] .says {
+    grid-template: "words" auto / minmax(0, 1fr);
+    width: 100%;
+  }
+  .page[data-scene="true"] .says .mark {
+    display: none;
+  }
+  .page[data-scene="true"] .thinking {
+    justify-self: center;
+  }
+  /* In the sky there is no card. */
+  .page[data-state="talk"][data-scene="true"] .words {
+    justify-items: center;
+    gap: 1.25rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .page[data-scene="true"] .line {
+    justify-content: center;
+    max-width: 46rem;
+    margin-inline: auto;
+  }
+  .page[data-scene="true"] h2.line {
+    font-size: calc(var(--heading, 1) * clamp(2rem, 1.2rem + 2cqi, 3.25rem));
+  }
+  .page[data-scene="true"] .hint {
+    margin-inline: auto;
+  }
+  .page[data-scene="true"] .words > :global(.row.actions) {
+    justify-content: center;
+  }
+  .page[data-scene="true"] .more {
+    justify-content: center;
+    margin-top: -0.75rem;
+  }
+  .page[data-scene="true"] .more details[open] {
+    text-align: start;
+  }
+  .page[data-scene="true"] .how summary {
+    margin-inline-start: 0;
   }
 }
 
-/* On a laptop the plan grows beside the conversation, and the conversation stays in view. */
-@container page (min-width: 64rem) {
+/* The same steps as the pictures of the village, which follow the screen and not the container. */
+@media (min-width: 48rem) {
+  .page[data-scene="true"] {
+    /* On a screen that is short for its text size, the village sinks behind the box, so the box stays in view. */
+    --sink: clamp(0px, 46rem - 100dvh, 6rem);
+    --sky-height: calc(23.5cqi + 2rem - var(--sink));
+  }
+}
+@media (min-width: 72rem) {
+  .page[data-scene="true"] {
+    --sky-height: calc(13.4cqi + 2.25rem - var(--sink)); /* only the sun stands below the words, the palms are beside them */
+  }
+}
+
+/* On a laptop the plan grows beside the conversation, and the conversation stays in view.
+   58rem still holds two columns, so a laptop keeps them with the largest text. */
+@container page (min-width: 58rem) {
   .top {
     grid-template: "back title new" auto / auto minmax(0, 1fr) auto;
   }
   .title {
     padding: 0 0.5rem;
   }
-  .page[data-state="start"] {
+  .page[data-scene="true"] {
     min-height: calc(100svh - 14.5rem);
   }
   /* The question starts beside Back, so everything fits on one screen. */
-  .page[data-state="start"] .top {
+  .page[data-scene="true"] .top {
     position: absolute;
     top: 1rem;
     left: 0;
+  }
+  /* The question in the sky is the headline here. A title up in the corner would run into a long message,
+     so it stays for screen readers only. */
+  .page[data-state="talk"][data-scene="true"] .title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .hello h1 {
     max-width: calc(100% - 19rem);

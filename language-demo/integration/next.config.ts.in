@@ -12,7 +12,7 @@ const config:NextConfig={
     cfg.resolve.extensions=[".ts",".tsx",...cfg.resolve.extensions];
     // Only bind the four shared interfaces at the planner's designated seam.
     const parts:Record<string,string>={
-      "./language":"lib/language/index.ts", "./refusals":"lib/refusals/index.ts",
+      "./language":"lib/language/index.ts", "./refusals":"Safety.ts",
       "./voice":"lib/voice/index.ts","./sources":"Cards.ts"
     };
     cfg.plugins.push(new webpack.NormalModuleReplacementPlugin(

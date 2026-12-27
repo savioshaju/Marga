@@ -50,7 +50,7 @@
 /* The days arrive from the last one to the first, which is how the count works. */
 @media (prefers-reduced-motion: no-preference) {
   .days li {
-    animation: count 0.3s calc(var(--back) * 0.05s) backwards;
+    animation: count 0.2s min(0.32s, var(--back) * 0.03s) backwards;
   }
 }
 @keyframes count {

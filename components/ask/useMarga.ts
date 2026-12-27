@@ -2,13 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { hasPage } from "@/components/hasPage";
+import { show } from "@/components/show";
 import { useWords } from "@/components/words/WordsProvider";
 import { loadJourney, newJourney, runTurn, saveJourney, type Journey, type TurnResult, type UserMessage } from "@/lib/agent";
 import { tap } from "@/lib/agent/messages";
 import { hidePrivate } from "@/lib/agent/parts";
 import { clearStart, readStart } from "@/lib/agent/start";
 import type { SaidLast } from "./Said";
-import { show } from "./show";
 
 /** One message and the journey as it was before. Running it again gives the same answer, in any language. */
 type Step = { message: UserMessage; before: Journey; said: SaidLast | null };
@@ -22,7 +22,7 @@ export type Marga = {
   busy: boolean;
   failed: boolean;
   canUndo: boolean;
-  say: (message: UserMessage, journey?: Journey) => Promise<void>;
+  say: (message: UserMessage, journey?: Journey) => Promise<boolean>;
   undo: () => Promise<void>;
   /** Forgets the old plan. With `again`, the message that needed a new plan is answered in it. */
   startNew: (again?: boolean) => Promise<void>;
@@ -45,10 +45,8 @@ export function useMarga(): Marga {
 
   const answer = useCallback(
     async (step: Step, firstWords = false) => {
-      // A slow answer first shows what the person said, so they know that it has arrived.
-      const early = setTimeout(() => show(() => setSaid(step.said)), 200);
       const options = { firstWords, canUpload: hasPage("/upload") };
-      const result = await runTurn(step.message, { ...step.before, lang }, options).finally(() => clearTimeout(early));
+      const result = await runTurn(step.message, { ...step.before, lang }, options);
       // The opening question does not count until the person has said something.
       const journey = result.journey.service || step.message !== goOn ? result.journey : step.before;
       if (journey !== step.before) saveJourney(journey);
@@ -56,7 +54,7 @@ export function useMarga(): Marga {
         setSaid(step.said);
         setNow({ ...result, journey });
       };
-      if (isShown.current) show(change);
+      if (isShown.current) await show(change);
       else change();
       isShown.current = true;
       if (result.reply.lang !== lang) await setLang(result.reply.lang).catch(() => {});
@@ -65,14 +63,16 @@ export function useMarga(): Marga {
   );
 
   const once = useCallback(async (work: () => Promise<void>) => {
-    if (running.current) return;
+    if (running.current) return false;
     running.current = true;
     setBusy(true);
     setFailed(false);
     try {
       await work();
+      return true;
     } catch {
       setFailed(true);
+      return false;
     } finally {
       running.current = false;
       setBusy(false);
@@ -95,23 +95,28 @@ export function useMarga(): Marga {
   );
 
   const undo = useCallback(
-    () =>
-      once(async () => {
-        const undone = steps.current.pop();
-        const last = steps.current.at(-1);
+    async () => {
+      await once(async () => {
+        const undone = steps.current.at(-1);
+        const last = steps.current.at(-2);
         if (last) await answer(last);
         else if (undone) await answer(opening(undone.before));
-      }),
+        steps.current.pop();
+      });
+    },
     [answer, once],
   );
 
   const startNew = useCallback(
     async (again = false) => {
+      if (running.current) return;
       const last = steps.current.at(-1);
       const fresh = newJourney(lang, now?.journey ?? null);
-      steps.current = [];
-      saveJourney(fresh);
-      await say(again && last ? last.message : goOn, fresh);
+      const sent = await say(again && last ? last.message : goOn, fresh);
+      if (sent) {
+        steps.current = steps.current.slice(-1);
+        if (!again) saveJourney(fresh);
+      }
     },
     [lang, now, say],
   );
@@ -134,11 +139,11 @@ export function useMarga(): Marga {
 
   // Another language: the same step, said again in the new words. Nothing the person did is lost.
   useEffect(() => {
-    if (!now || now.reply.lang === lang || running.current) return;
+    if (!now || now.reply.lang === lang || busy || failed || running.current) return;
     choseLanguage.current = true;
     const last = steps.current.at(-1) ?? opening(now.journey);
     void once(() => answer(last));
-  }, [answer, lang, now, once]);
+  }, [answer, lang, now, once, busy, failed]);
 
   return { now, said, busy, failed, canUndo: steps.current.length > 0, say, undo, startNew };
 }

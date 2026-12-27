@@ -17,7 +17,7 @@ const icons: Record<PlanItem["state"], IconName> = {
 export function StateMark({ state }: { state: PlanItem["state"] }) {
   const { t } = useWords();
   return (
-    <span className={s.state} data-state={state}>
+    <span className={s.state} data-state={state} data-read>
       <Icon name={icons[state]} />
       {t(`state.${state}`)}
     </span>

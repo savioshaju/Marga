@@ -151,6 +151,7 @@
     "error.cannot_listen": "यह ब्राउज़र सुन नहीं सकता। अपना सवाल लिखें।",
     "error.heard_nothing": "कुछ सुनाई नहीं दिया। फिर कोशिश करें, या अपना सवाल लिखें।",
     "error.went_wrong": "कुछ गड़बड़ हो गई। कृपया फिर कोशिश करें।",
+    "button.retry": "फिर कोशिश करें",
     "paper.income_certificate": "आय प्रमाण पत्र",
     "paper.ration_card": "राशन कार्ड",
     "paper.old_licence": "पुराना ड्राइविंग लाइसेंस",

@@ -1,13 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/Button";
+import { Icon } from "@/components/Icon";
 import { PageFrame } from "@/components/PageFrame";
 import { PlanOutline } from "@/components/plan/PlanOutline";
 import { PlanPath } from "@/components/plan/PlanPath";
 import { useRules } from "@/components/plan/useRules";
 import { WhatIf } from "@/components/plan/WhatIf";
 import { SampleDocument } from "@/components/samples/SampleDocument";
+import { show } from "@/components/show";
 import { useWords } from "@/components/words/WordsProvider";
 import type { Journey, Paper, UserMessage } from "@/lib/agent";
 import { shown, tap } from "@/lib/agent/messages";
@@ -21,7 +23,6 @@ import { IsThisRight } from "./IsThisRight";
 import { NewPlanDialog } from "./NewPlanDialog";
 import { Said } from "./Said";
 import { Answer, Says } from "./Says";
-import { show } from "./show";
 import { TalkBox } from "./TalkBox";
 import { TopicArt } from "./TopicArt";
 import { UploadDialog } from "./UploadDialog";
@@ -39,31 +40,46 @@ function wantedDocument(need: Need): DocType | null {
 type Waiting = { reading: Reading; paper: Paper | null };
 type Upload = { docType: DocType | null; paper: Paper | null };
 
+/** On a phone the two parts follow one another. Move keyboard focus along with the viewport. */
+function jumpTo(id: "plan-title" | "conversation") {
+  const target = document.getElementById(id);
+  target?.focus({ preventScroll: true });
+  target?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+}
+
 /** The ask page. It opens with one box in front of our village. Then one question at a time, beside the plan it builds. */
 export function Ask() {
   const { t } = useWords();
   const { now, said, busy, failed, canUndo, say, undo, startNew } = useMarga();
   const [waiting, setWaiting] = useState<Waiting | null>(null);
   const [upload, setUpload] = useState<Upload | null>(null);
+  const [sampleError, setSampleError] = useState<{ id: string; paper: Paper | null } | null>(null);
   const [leaving, setLeaving] = useState(false);
   const from = useRef<UserMessage["from"] | null>(null); // how the last message came in
 
   const send = useCallback(
-    (message: UserMessage, journey?: Journey) => {
+    async (message: UserMessage, journey?: Journey) => {
+      setSampleError(null);
       from.current = message.from;
-      setWaiting(null);
-      return say(message, journey);
+      const sent = await say(message, journey);
+      if (sent) setWaiting(null);
+      return sent;
     },
     [say],
   );
 
   const openSample = useCallback(
     async (id: string, paper: Paper | null) => {
-      const reading = await readSample(id);
-      from.current = "file";
+      setSampleError(null);
       setUpload(null);
-      if (reading.readable) show(() => setWaiting({ reading, paper }));
-      else await send(shown(reading, paper)); // nothing could be read, so there is nothing to confirm
+      try {
+        const reading = await readSample(id);
+        from.current = "file";
+        if (reading.readable) await show(() => setWaiting({ reading, paper }));
+        else await send(shown(reading, paper)); // nothing could be read, so there is nothing to confirm
+      } catch {
+        setSampleError({ id, paper });
+      }
     },
     [send],
   );
@@ -80,6 +96,7 @@ export function Ask() {
   const journey = now?.journey ?? null;
   const service = journey?.service ?? null;
   const plan = journey?.plan ?? null;
+  const planned = useMemo(() => journey && plan ? { ...journey, plan } : null, [journey, plan]);
   const paper = now && "paper" in now.need ? now.need.paper : null;
   const isUnsure = paper !== null && journey?.papers.some((one) => one.paper === paper && one.have === "not_sure");
   const picture = isUnsure ? pictureOf(paper) : null;
@@ -129,7 +146,7 @@ export function Ask() {
             </div>
           )}
           {!isStart && service && (
-            <Button kind="quiet" icon="plus" onClick={() => (plan ? setLeaving(true) : void startNew())}>
+            <Button kind="quiet" icon="plus" disabled={busy} onClick={() => (plan ? setLeaving(true) : void startNew())}>
               {t("button.start_new")}
             </Button>
           )}
@@ -145,11 +162,11 @@ export function Ask() {
                 <p data-read>{t("hint.what_do_you_need")}</p>
               </div>
             ) : (
-              <div className={s.thread}>
+              <div className={s.thread} id="conversation" tabIndex={-1}>
                 {mine && <Said said={mine} onChange={waiting || !canUndo ? null : () => void undo()} />}
                 <Says
                   about={about}
-                  isReply={mine !== null}
+                  isReply={mine !== null || (from.current === "button" && !plan)}
                   keepKeyboard={isTyping()}
                   aloud={from.current === "spoken"}
                   busy={busy}
@@ -180,40 +197,61 @@ export function Ask() {
                     </Answer>
                   )}
                 </Says>
+                {plan && !waiting && (
+                  <button className={`btn ${s.jump}`} type="button" onClick={() => jumpTo("plan-title")}>
+                    <span>{t("label.plan")}</span>
+                    <span>
+                      {t("label.ready_count", {
+                        done: String(plan.items.filter((item) => item.state === "ready").length),
+                        all: String(plan.items.length),
+                      })}
+                    </span>
+                    <Icon name="down" />
+                  </button>
+                )}
               </div>
-            )}
-            {failed && (
-              <p className="field-error" role="alert">
-                {t("error.went_wrong")}
-              </p>
             )}
             <div className={s.dock}>
               {isStart && <Village />}
               <TalkBox
                 busy={busy}
                 examples={isStart}
-                onSay={(message) => void send(message)}
+                onSay={send}
                 onUpload={() => setUpload({ docType: null, paper: null })}
               />
+              {(failed || sampleError) && (
+                <div className={s.failure}>
+                  <p className="field-error" role="alert">{t("error.went_wrong")}</p>
+                  {sampleError && (
+                    <Button kind="outline" onClick={() => void openSample(sampleError.id, sampleError.paper)}>
+                      {t("button.retry")}
+                    </Button>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
           {journey && ahead.length > 0 && <PlanOutline papers={ahead} journey={journey} />}
-          {journey && plan && (
+          {planned && (
             <div className={s.right}>
               <PlanPath
-                journey={{ ...journey, plan }}
+                journey={planned}
                 onHave={(item) => void send(tap("button.yes", item))}
                 onChange={(item) => void send(tap("button.change", item))}
                 onChangeDay={() =>
                   void send(tap("button.go_on"), {
-                    ...journey,
-                    facts: { ...journey.facts, submitOn: null },
-                    questionsAsked: Math.max(0, journey.questionsAsked - 1),
+                    ...planned,
+                    facts: { ...planned.facts, submitOn: null },
+                    questionsAsked: Math.max(0, planned.questionsAsked - 1),
                   })
                 }
               />
-              <WhatIf journey={{ ...journey, plan }} onSwitch={(whatIf) => void send(tap("button.go_on"), { ...journey, whatIf })} />
+              <WhatIf journey={planned} onSwitch={(whatIf) => void send(tap("button.go_on"), { ...planned, whatIf })} />
+              <button className={`btn ${s.jump}`} type="button" onClick={() => jumpTo("conversation")}>
+                <span>{t("page.ask_title")}</span>
+                <Icon name="down" />
+              </button>
             </div>
           )}
         </div>

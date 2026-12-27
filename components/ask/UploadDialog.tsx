@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 import { Button } from "@/components/Button";
 import { hasPage } from "@/components/hasPage";
 import { Icon } from "@/components/Icon";
@@ -27,7 +27,7 @@ export function UploadDialog({ docType, paper, onSample, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
 
   // showModal keeps the keyboard inside, closes on Escape and gives focus back to the opener afterwards.
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = dialog.current!;
     element.showModal();
     return () => element.close();

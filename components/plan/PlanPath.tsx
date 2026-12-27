@@ -15,6 +15,7 @@ import { refOf } from "@/lib/planner/makePlan";
 import type { Plan, PlanItem } from "@/lib/planner/types";
 import { DayStrip } from "./DayStrip";
 import { OfficialPage } from "./OfficialPage";
+import { PlanHeading } from "./PlanHeading";
 import { roadFrom } from "./roadFrom";
 import { SourceCards } from "./SourceCards";
 import { StateMark } from "./StateMark";
@@ -57,16 +58,10 @@ export function PlanPath({ journey, onHave, onChange, onChangeDay }: Props) {
 
   return (
     <section className={s.plan} aria-labelledby="plan-title">
-      <div className={s.head}>
-        <h2 id="plan-title" data-read>
-          {t("label.plan")}
-        </h2>
-        <p data-read>{t("label.ready_count", { done: String(done), all: String(plan.items.length) })}</p>
-      </div>
-      <progress className={s.progress} value={done} max={plan.items.length} aria-labelledby="plan-title" />
+      <PlanHeading done={done} total={plan.items.length} />
 
       {plan.whatIf.length > 0 && (
-        <p className={s.warning}>
+        <p className={s.warning} data-read>
           <Icon name="alert" />
           <span>{t("label.what_if_on")}</span>
         </p>
@@ -114,7 +109,7 @@ export function PlanPath({ journey, onHave, onChange, onChangeDay }: Props) {
                 </Button>
               )}
             </div>
-            <p className={s.note}>{t("label.not_submit")}</p>
+            <p className={s.note} data-read>{t("label.not_submit")}</p>
           </div>
         </div>
       </div>
@@ -156,7 +151,7 @@ function Step({ item, isFirst, journey, rules, onHave, onChange }: StepProps) {
 
   return (
     <div className={s.step} data-first={isNext} data-ready={isReady}>
-      {isNext && <p className={s.first}>{t("label.do_first")}</p>}
+      {isNext && <p className={s.first} data-read>{t("label.do_first")}</p>}
       <div className={s.name}>
         <h3 data-read>{t(`paper.${paper}`)}</h3>
         <StateMark state={state} />
@@ -173,7 +168,7 @@ function Step({ item, isFirst, journey, rules, onHave, onChange }: StepProps) {
       {lastSafeDay && (
         <p className={s.safe} data-late={item.isLate} data-read>
           <span>{t("label.last_safe_day")}</span>
-          <b>{day(lastSafeDay)}</b>
+          <b key={lastSafeDay}><time dateTime={lastSafeDay}>{day(lastSafeDay)}</time></b>
           {item.isLate && <span className={s.late}>{t("label.too_late")}</span>}
         </p>
       )}

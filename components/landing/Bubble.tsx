@@ -44,7 +44,7 @@ export function Bubble({ pointedAt }: Props) {
     }
     const timer = setTimeout(() => setTurn(turn + 1), turn % 2 === 0 ? 1100 : 1700);
     return () => clearTimeout(timer);
-  }, [turn]);
+  }, [turn, wanted]);
 
   const start = languages.findIndex((language) => language.code === lang);
   const asked = pointedAt ?? languages[(start + Math.floor(turn / 2)) % languages.length].code;

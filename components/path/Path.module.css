@@ -84,6 +84,7 @@
 }
 .cap {
   fill: var(--sun);
+  transition: fill 220ms;
 }
 .rim {
   fill: none;
@@ -110,6 +111,11 @@
   stroke-width: 6;
   stroke-linecap: round;
   stroke-linejoin: round;
+  stroke-dasharray: 1;
+  animation: tick 380ms 80ms var(--ease-out) backwards;
+}
+@keyframes tick {
+  from { stroke-dashoffset: 1; }
 }
 
 @container page (max-width: 23.5rem) {

@@ -37,6 +37,7 @@ export function Answers({ now, onSay, onUpload, onStartNew }: Props) {
     <>
       {has("button.send_date") && (
         <DateForm
+          key={need.kind === "detail" ? need.ask : need.kind}
           suggest={need.kind === "detail" && need.ask === "submit_on"}
           onDay={(day) => onSay(tap("button.send_date", null, day))}
         />

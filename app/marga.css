@@ -23,6 +23,10 @@
   --teal-press: #003f38;
   --soft: #4a4b55; /* supporting text */
   --shadow: 0 1rem 2.5rem rgb(16 19 33 / 0.16);
+  --lift: 0 0.375rem 1rem rgb(0 67 59 / 0.13);
+  --ease-out: cubic-bezier(0.2, 0.8, 0.25, 1);
+  --fast: 120ms;
+  --enter: 190ms;
 
   --corner: 1rem;
   --gutter: clamp(1rem, 3vw, 3rem);
@@ -48,6 +52,7 @@
   --teal-press: #a3ecde;
   --soft: #c8c4ba;
   --shadow: 0 1rem 2.5rem rgb(0 0 0 / 0.5);
+  --lift: 0 0.375rem 1rem rgb(0 0 0 / 0.35);
 }
 
 /* ---------- Script fonts for language names and the sample notice. Each file holds only the letters we use. ---------- */
@@ -114,11 +119,21 @@ html[data-text-size="largest"] {
   margin-inline: auto;
   padding-inline: var(--gutter);
 }
+main.shell {
+  flex: 1;
+}
+main.shell:focus {
+  outline: none;
+  box-shadow: none;
+}
 
 .task {
   max-width: 47.5rem;
   margin-inline: auto;
-  padding-block: 2rem 4rem;
+  padding-block: clamp(0.5rem, 1.6cqi, 1.5rem) clamp(2rem, 4cqi, 4rem);
+}
+.task > h1 {
+  margin-block: 0.75rem 1.25rem;
 }
 .task[data-wide="true"] {
   max-width: none;
@@ -158,6 +173,7 @@ h3 {
 }
 p {
   max-width: 60ch;
+  text-wrap: pretty;
 }
 
 /* Indian scripts stand taller than Latin, and joined letters must not be spaced apart.
@@ -220,6 +236,9 @@ a {
   align-items: center;
   justify-content: center;
   gap: 0.625rem;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   min-height: 3.5rem;
   padding: 0.5rem 1rem;
   border: 1.5px solid var(--edge);
@@ -232,15 +251,24 @@ a {
   text-align: center;
   text-decoration: none;
   cursor: pointer;
+  touch-action: manipulation;
   transition:
-    background-color var(--fade, 0.18s),
-    border-color var(--fade, 0.18s),
-    color var(--fade, 0.18s);
+    background-color var(--fade, var(--fast)),
+    border-color var(--fade, var(--fast)),
+    color var(--fade, var(--fast)),
+    box-shadow var(--fast),
+    translate var(--fast) var(--ease-out);
 }
-.btn:hover {
+.btn > span {
+  min-width: 0;
+}
+.btn:disabled, .btn[aria-disabled="true"] {
+  cursor: progress;
+}
+.btn:hover:not(:disabled) {
   border-color: var(--ink);
 }
-.btn:active {
+.btn:active:not(:disabled) {
   box-shadow: inset 0 0 0 3px color-mix(in srgb, currentcolor 30%, transparent);
 }
 .btn.primary {
@@ -250,7 +278,7 @@ a {
   background: var(--teal);
   color: var(--on-teal);
 }
-.btn.primary:hover {
+.btn.primary:hover:not(:disabled) {
   border-color: var(--teal-press);
   background: var(--teal-press);
 }
@@ -260,14 +288,14 @@ a {
   border: 2.5px solid var(--teal);
   color: var(--teal);
 }
-.btn.secondary:hover {
+.btn.secondary:hover:not(:disabled) {
   background: var(--mint);
 }
 .btn.outline {
   border: 2px solid var(--teal);
   color: var(--teal);
 }
-.btn.outline:hover {
+.btn.outline:hover:not(:disabled) {
   background: var(--mint);
 }
 .btn.quiet {
@@ -275,7 +303,7 @@ a {
   background: transparent;
   text-align: start;
 }
-.btn.quiet:hover {
+.btn.quiet:hover:not(:disabled) {
   border-color: var(--edge);
 }
 
@@ -283,6 +311,38 @@ a {
   flex: none;
   width: 1.5rem;
   height: 1.5rem;
+}
+.icon:is([data-icon="back"], [data-icon="forward"], [data-icon="send"], [data-icon="right"]):dir(rtl) {
+  scale: -1 1;
+}
+
+/* The icon hints at where the action leads without moving its hit area. */
+@media (prefers-reduced-motion: no-preference) {
+  .btn .icon {
+    transition: transform var(--enter) var(--ease-out);
+  }
+  .btn:active:not(:disabled, [aria-disabled="true"]) {
+    translate: 0 1px;
+    transition-duration: 70ms;
+  }
+  @media (hover: hover) {
+    .btn:is(.primary, .secondary):hover:not(:active, :disabled, :focus-visible, [aria-disabled="true"], [data-reading]) {
+      box-shadow: var(--lift);
+      translate: 0 -2px;
+    }
+    .btn:hover:not(:disabled) .icon:is([data-icon="forward"], [data-icon="send"]) {
+      transform: translateX(0.2rem);
+    }
+    .btn:hover .icon[data-icon="back"] {
+      transform: translateX(-0.2rem);
+    }
+    .btn:hover .icon[data-icon="upload"] {
+      transform: translateY(-0.15rem);
+    }
+    .btn:hover .icon[data-icon="undo"] {
+      transform: rotate(-14deg);
+    }
+  }
 }
 
 .row.actions {
@@ -354,6 +414,7 @@ a {
   margin-top: 0.5rem;
   color: var(--error);
   font-weight: 700;
+  animation: reveal var(--enter) var(--ease-out);
 }
 
 .card {
@@ -397,7 +458,7 @@ a {
 [data-read] {
   scroll-margin-block: 2rem 8rem; /* room for the Pause and Stop buttons at the bottom of the screen */
 }
-[data-reading] {
+[data-reading]:not(a, button, .field) {
   border-radius: 0.5rem;
   background-color: color-mix(in srgb, var(--sun) 28%, transparent);
   box-shadow: 0 0 0 0.35rem color-mix(in srgb, var(--sun) 28%, transparent);
@@ -406,7 +467,6 @@ a[data-reading],
 button[data-reading],
 .field[data-reading] {
   border-radius: var(--corner);
-  background-color: revert-layer;
   box-shadow: 0 0 0 0.35rem var(--sun);
 }
 
@@ -414,7 +474,9 @@ button[data-reading],
 
 .dialog {
   width: min(32rem, calc(100vw - 2rem));
-  padding: 2rem;
+  max-height: calc(100dvh - 2rem);
+  overscroll-behavior: contain;
+  padding: clamp(1rem, 5vw, 2rem);
   border: 0;
   border-radius: 1.5rem;
   background: var(--paper);
@@ -423,11 +485,18 @@ button[data-reading],
 }
 .dialog::backdrop {
   background: rgb(16 19 33 / 0.6);
+  animation: fade-in 180ms ease-out;
+}
+.dialog[open] {
+  animation: reveal var(--enter) var(--ease-out);
+}
+html:has(dialog:modal) {
+  overflow: hidden;
 }
 .dialog .actions {
   margin-top: 1.5rem;
 }
-.dialog .btn {
+.dialog .actions > .btn {
   flex: 1 1 12rem;
 }
 
@@ -501,35 +570,67 @@ button[data-reading],
   }
   .row.actions > .btn {
     width: 100%;
+    flex: none;
   }
 }
 
 /* ---------- Movement ---------- */
 
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* Leave the header in place while a newly opened task comes into view. */
+  .task {
+    animation: reveal var(--enter) var(--ease-out);
+  }
+  details[open] > :is(ul, ol) {
+    animation: reveal var(--enter) var(--ease-out);
+  }
+  @supports (interpolate-size: allow-keywords) {
+    details::details-content {
+      interpolate-size: allow-keywords;
+      height: 0;
+      overflow: clip;
+      overflow-clip-margin: 0.5rem;
+      transition: height var(--enter) var(--ease-out), content-visibility var(--enter) allow-discrete;
+    }
+    details[open]::details-content {
+      height: auto;
+    }
+  }
+}
+
 /* Colours glide when someone switches between light and dark. Zero specificity, so a part can set its own. */
 html.theme-changing {
-  --fade: 0.35s;
+  --fade: 0.22s;
 }
 :where(html.theme-changing, html.theme-changing *) {
   transition:
-    background-color 0.35s,
-    border-color 0.35s,
-    color 0.35s,
-    fill 0.35s,
-    stroke 0.35s;
+    background-color var(--fade),
+    border-color var(--fade),
+    color var(--fade),
+    fill var(--fade),
+    stroke var(--fade);
 }
 
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 0.2s;
+  animation-duration: 0.14s;
 }
 ::view-transition-group(*) {
-  animation-duration: 0.4s;
+  animation-duration: 0.24s;
   animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
 }
 /* With the first question the village sinks away behind the box, and the box moves up to the answer. */
 ::view-transition-old(village):only-child {
-  animation: 0.45s cubic-bezier(0.5, 0, 0.8, 0.5) both sink;
+  animation: 0.24s ease-out both sink;
 }
 @keyframes sink {
   to {
@@ -546,6 +647,7 @@ html.theme-changing {
   *,
   *::before,
   *::after,
+  *::backdrop,
   ::view-transition-old(*),
   ::view-transition-new(*),
   ::view-transition-group(*) {
@@ -556,6 +658,13 @@ html.theme-changing {
     transition-delay: 0s !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Keep the full focus ring when hover, press or a reading highlight is also active. */
+.marga :is(.btn, button, a, summary):focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
+  box-shadow: 0 0 0 4px var(--field);
 }
 
 /* High-contrast mode paints a box behind every line of text, so headings need more room. */

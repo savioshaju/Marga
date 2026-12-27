@@ -1,7 +1,7 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { flushSync } from "react-dom";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { show } from "@/components/show";
 import { loadJourney, newJourney, saveJourney } from "@/lib/agent/journey";
 import { fetchLanguage, textFrom, type LanguageFile, type TextKey } from "./files";
 import { languageCookie, type Lang } from "./languages";
@@ -30,19 +30,24 @@ function remember(lang: Lang) {
 /** `first` is the language file the server has already used for this page. */
 export function WordsProvider({ first, children }: { first: LanguageFile; children: ReactNode }) {
   const [file, setFile] = useState(first);
+  const request = useRef(0);
 
   const setLang = useCallback(async (lang: Lang) => {
-    const found = await fetchLanguage(lang);
-    const show = () => {
-      document.documentElement.lang = lang;
-      flushSync(() => setFile(found));
-    };
-    if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      document.startViewTransition(show).ready.catch(() => {}); // given up when another change comes first
-    } else {
-      show();
+    const choice = ++request.current;
+    if (document.documentElement.lang === lang) {
+      remember(lang);
+      return;
     }
-    remember(lang);
+    const found = await fetchLanguage(lang);
+    // A slower language download must never replace a later selection.
+    if (choice !== request.current) return;
+    await show(() => {
+      if (choice !== request.current) return;
+      document.documentElement.lang = lang;
+      document.documentElement.dir = "ltr"; // All ten supported scripts read from left to right.
+      remember(lang);
+      setFile(found);
+    });
   }, []);
 
   // If the saved journey is in another language than the server guessed, the journey wins.

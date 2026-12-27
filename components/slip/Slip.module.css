@@ -3,10 +3,19 @@
 }
 
 /* Only a large screen has room for a picture. Everywhere else the slip comes right after the button. */
-.printer {
+.counter {
   display: none;
 }
 @media screen {
+  .paper {
+    animation: unfold 0.24s var(--ease-out);
+  }
+  @keyframes unfold {
+    from {
+      opacity: 0;
+      transform: translateY(0.75rem);
+    }
+  }
   @container page (min-width: 64rem) {
     :global(.task):has(> .paper) {
       display: grid;
@@ -19,15 +28,18 @@
       width: 100%;
       margin-top: 1rem;
     }
-    .printer {
+    .counter {
       display: block;
+      align-self: start;
+      width: 100%;
     }
-    .printer img {
+    .counter img {
       display: block;
       width: 100%;
       height: auto;
+      animation: unfold 0.3s 0.04s var(--ease-out) backwards;
     }
-    :global([data-theme="dark"]) .printer img {
+    :global([data-theme="dark"]) .counter img {
       filter: brightness(0.86);
     }
   }
@@ -39,8 +51,9 @@
   border-radius: 0.25em;
   background: #fff;
   color: #101321;
-  font-size: clamp(0.8rem, 2.2cqi, 1rem);
+  font-size: 1rem;
   line-height: 1.4;
+  overflow-wrap: anywhere;
   box-shadow:
     0 0 0 1px rgb(16 19 33 / 0.14),
     var(--shadow);
@@ -85,7 +98,7 @@
 
 .facts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(13em, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(13em, 100%), 1fr));
   gap: 1em 2em;
   margin: 1.25em 0;
 }
@@ -108,7 +121,7 @@
   border-bottom: 1px solid #c9c4b9;
   text-align: start;
   vertical-align: top;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 .paper thead th {
   border-bottom: 2px solid #101321;
@@ -129,25 +142,44 @@
     padding: 1.5em 1.25em;
   }
 }
-@container page (max-width: 21rem) {
-  .paper :is(table, tbody, tr, th, td) {
-    display: block;
+@media screen {
+  .paper :is(.small, dt, footer, thead th) {
+    font-size: 1rem;
   }
-  .paper thead {
-    display: none;
-  }
-  .paper tr {
-    padding-block: 0.75em;
-    border-bottom: 1px solid #c9c4b9;
-  }
-  .paper tbody :is(th, td) {
-    padding: 0.125em 0;
-    border: 0;
-  }
-  .paper td::before {
-    content: attr(data-label) ": ";
-    color: #4a4b55;
-    font-size: 0.9em;
+  @container page (max-width: 39.99rem) {
+    .facts {
+      gap: 1rem;
+      padding: 1rem 0;
+      margin: 0;
+      border-bottom: 2px solid currentColor;
+    }
+    .paper td {
+      margin-top: 0.5rem;
+    }
+    .paper :is(table, tbody, tr, th, td) {
+      display: block;
+    }
+    .paper thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .paper tr {
+      padding-block: 0.75em;
+      border-bottom: 1px solid #c9c4b9;
+    }
+    .paper tbody :is(th, td) {
+      padding: 0.125em 0;
+      border: 0;
+    }
+    .paper td::before {
+      display: block;
+      content: attr(data-label);
+      color: #4a4b55;
+      font-size: 1em;
+    }
   }
 }
 .small {
@@ -173,6 +205,20 @@
     margin: 14mm;
   }
   /* The slip carries its own title, so Back and the title of the page stay on the screen. */
+  :global(.page):has(.paper) {
+    min-height: 0;
+    container-type: normal;
+  }
+  :global(.shell):has(.paper),
+  :global(.task):has(.paper) {
+    padding: 0;
+  }
+  .paper tbody th {
+    width: 48%;
+  }
+  .paper tr {
+    break-inside: avoid;
+  }
   :global(.task):has(.paper) > :global(.btn),
   :global(.task):has(.paper) > h1 {
     display: none;

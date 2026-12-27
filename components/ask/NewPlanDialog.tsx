@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { Button } from "@/components/Button";
 import { useWords } from "@/components/words/WordsProvider";
 
@@ -11,7 +11,7 @@ export function NewPlanDialog({ onKeep, onStart }: { onKeep: () => void; onStart
   const keep = useRef<HTMLButtonElement>(null);
 
   // showModal keeps the keyboard inside, closes on Escape and gives focus back to the opener afterwards.
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = dialog.current!;
     element.showModal();
     keep.current!.focus(); // the choice that loses nothing

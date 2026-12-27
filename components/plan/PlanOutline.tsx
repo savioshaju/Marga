@@ -7,6 +7,7 @@ import p from "@/components/path/Path.module.css";
 import { useWords } from "@/components/words/WordsProvider";
 import type { Journey, Paper } from "@/lib/agent/types";
 import { stateOf } from "@/lib/planner/makePlan";
+import { PlanHeading } from "./PlanHeading";
 import { roadFrom } from "./roadFrom";
 import { StateMark } from "./StateMark";
 import s from "./Plan.module.css";
@@ -18,13 +19,7 @@ export function PlanOutline({ papers, journey }: { papers: Paper[]; journey: Jou
   const done = items.filter(({ state }) => state === "ready").length;
   return (
     <section className={`${s.plan} ${s.outline}`} aria-labelledby="plan-title">
-      <div className={s.head}>
-        <h2 id="plan-title" data-read>
-          {t("label.plan")}
-        </h2>
-        <p>{t("label.ready_count", { done: String(done), all: String(papers.length) })}</p>
-      </div>
-      <progress className={s.progress} value={done} max={papers.length} aria-labelledby="plan-title" />
+      <PlanHeading done={done} total={papers.length} />
       <div className={p.path} data-narrow="true">
         <ol>
           {items.map(({ paper, state }, i) => (

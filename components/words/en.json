@@ -151,6 +151,7 @@
     "error.cannot_listen": "This browser cannot listen. Type your question.",
     "error.heard_nothing": "I did not hear anything. Try again, or type your question.",
     "error.went_wrong": "Something went wrong. Please try again.",
+    "button.retry": "Try again",
     "paper.income_certificate": "Income certificate",
     "paper.ration_card": "Ration card",
     "paper.old_licence": "Old driving licence",

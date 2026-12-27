@@ -22,7 +22,8 @@ type Ready = { journey: Journey; plan: Plan; office: LanguageFile; lines: Map<st
 /** One page for the person at the service centre: the plan in the reader's language and in the office's language. */
 export function Slip() {
   const { t, lang } = useWords();
-  const [ready, setReady] = useState<Ready | "none" | null>(null);
+  const [ready, setReady] = useState<Ready | "none" | "failed" | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let wanted = true;
@@ -37,37 +38,54 @@ export function Slip() {
       const cards = await Promise.all(plan.items.map((item) => getSource(item.sources[0], journey, office.lang)));
       const lines = new Map(cards.flatMap((card, i) => (card ? [[plan.items[i].paper, card] as const] : [])));
       if (wanted) setReady({ journey, plan, office, lines });
-    })().catch(() => wanted && setReady("none"));
+    })().catch(() => wanted && setReady("failed"));
     return () => {
       wanted = false;
     };
-  }, []);
+  }, [attempt]);
 
   return (
-    <PageFrame title={t("page.slip_title")} back="/ask" wide={ready !== "none"}>
+    <PageFrame title={t("page.slip_title")} back="/ask" wide={ready !== "none" && ready !== "failed"}>
+      {ready === null && <p role="status">{t("label.thinking")}</p>}
+      {ready === "failed" && (
+        <>
+          <p className="field-error" role="alert">{t("error.went_wrong")}</p>
+          <div className={`row actions ${s.first}`}>
+            <Button
+              kind="primary"
+              onClick={() => {
+                setReady(null);
+                setAttempt((value) => value + 1);
+              }}
+            >
+              {t("button.retry")}
+            </Button>
+          </div>
+        </>
+      )}
       {ready === "none" && (
         <>
           <p data-read>{t("page.slip_none")}</p>
           <div className={`row actions ${s.first}`}>
-            <Button kind="primary" href="/ask">
+            <Button kind="primary" href="/ask" data-read>
               {t("page.ask_title")}
             </Button>
           </div>
         </>
       )}
-      {ready && ready !== "none" && (
+      {ready && typeof ready === "object" && (
         <>
           <p className="no-print" data-read>
             {t("page.slip_text")}
           </p>
           <div className={`row actions no-print ${s.first}`}>
-            <Button kind="primary" icon="print" onClick={() => window.print()}>
+            <Button kind="primary" icon="print" onClick={() => window.print()} data-read>
               {t("button.print")}
             </Button>
           </div>
-          <picture className={`no-print ${s.printer}`}>
-            <source type="image/avif" srcSet="/art/printer.avif" />
-            <img src="/art/printer.webp" alt="" width={824} height={620} loading="lazy" />
+          <picture className={`no-print ${s.counter}`}>
+            <source type="image/avif" srcSet="/art/service-centre.avif" />
+            <img src="/art/service-centre.webp" alt="" width={1080} height={810} loading="lazy" />
           </picture>
           <Paper {...ready} lang={lang} t={t} />
         </>
@@ -170,7 +188,7 @@ function Paper({ plan, office, lines, lang, t }: Ready & { lang: string; t: (key
                 <th scope="row">
                   <Both say={(words) => words(`paper.${item.paper}`)} />
                   {line && (
-                    <q className={`scripts ${s.small}`} lang={line.officialLang}>
+                    <q className={s.small} lang={line.officialLang}>
                       {line.officialLine}
                     </q>
                   )}

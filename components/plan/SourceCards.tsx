@@ -58,7 +58,7 @@ export function Source({ card }: { card: SourceCard }) {
     <blockquote className={s.source}>
       {warning && <p className={s.warning}>{t(warning)}</p>}
       <p>
-        <q className="scripts" lang={officialLang}>
+        <q lang={officialLang}>
           {officialLine}
         </q>
       </p>

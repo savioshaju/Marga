@@ -6,13 +6,8 @@ import { useLoggedIn } from "@/components/useLoggedIn";
 import { useWords } from "@/components/words/WordsProvider";
 import s from "./AccountButtons.module.css";
 
-type Props = {
-  /** Adds the small way in for someone without an account. */
-  guest?: boolean;
-};
-
-/** The way in. Someone who is already logged in gets one button to their homepage. */
-export function AccountButtons({ guest = false }: Props) {
+/** The hero has a quiet shortcut for testing the guest journey during development. */
+export function AccountButtons({ guest = false }: { guest?: boolean }) {
   const { t } = useWords();
   const loggedIn = useLoggedIn();
 
@@ -35,7 +30,7 @@ export function AccountButtons({ guest = false }: Props) {
           {t("button.sign_up")}
         </Button>
       </div>
-      {guest && (
+      {guest && process.env.NODE_ENV === "development" && (
         <div className={s.guest}>
           <Button kind="quiet" icon="home" href={hasPage("/home") ? "/home" : "/ask"} data-read>
             {t("button.without_account")}

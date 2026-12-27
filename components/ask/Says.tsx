@@ -34,7 +34,7 @@ export function Says({ about, isReply, keepKeyboard, aloud, busy, children }: Sa
   const seen = useRef<object | null>(null);
 
   useEffect(() => {
-    if (seen.current === about) return;
+    if (busy || seen.current === about) return;
     seen.current = about;
     if (!isReply) return;
     if (!keepKeyboard) box.current!.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
@@ -43,7 +43,7 @@ export function Says({ about, isReply, keepKeyboard, aloud, busy, children }: Sa
     const { top, bottom } = thread.getBoundingClientRect();
     if (top < 0 || bottom > innerHeight) thread.scrollIntoView();
     if (aloud) readNow(box.current!);
-  }, [about, isReply, keepKeyboard, aloud]);
+  }, [about, isReply, keepKeyboard, aloud, busy]);
 
   return (
     <section className={s.says} data-busy={busy}>

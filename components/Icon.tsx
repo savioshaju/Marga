@@ -18,6 +18,7 @@ const icons = {
   down: <path {...line} strokeWidth={2.6} d="m6 9.5 6 6 6-6" />,
   right: <path {...line} strokeWidth={2.6} d="m9 5.5 6.5 6.5L9 18.5" />,
   back: <path {...line} strokeWidth={2.6} d="M19.5 12h-15m6-6.5L4 12l6.5 6.5" />,
+  forward: <path {...line} strokeWidth={2.4} d="M4 12h16m-6.5-6.5L20 12l-6.5 6.5" />,
   sun: (
     <g {...line}>
       <circle cx="12" cy="12" r="4.2" />
@@ -109,7 +110,7 @@ export type IconName = keyof typeof icons;
 /** Always decoration: the button or link around it carries the words. */
 export function Icon({ name, className = "" }: { name: IconName; className?: string }) {
   return (
-    <svg className={`icon ${className}`} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <svg className={`icon ${className}`} data-icon={name} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       {icons[name]}
     </svg>
   );

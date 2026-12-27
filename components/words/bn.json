@@ -151,6 +151,7 @@
     "error.cannot_listen": "এই ব্রাউজার শুনতে পারে না। আপনার প্রশ্ন লিখুন।",
     "error.heard_nothing": "কিছু শোনা যায়নি। আবার চেষ্টা করুন, অথবা আপনার প্রশ্ন লিখুন।",
     "error.went_wrong": "কিছু একটা ভুল হয়েছে। আবার চেষ্টা করুন।",
+    "button.retry": "আবার চেষ্টা করুন",
     "paper.income_certificate": "আয়ের শংসাপত্র",
     "paper.ration_card": "রেশন কার্ড",
     "paper.old_licence": "পুরোনো ড্রাইভিং লাইসেন্স",

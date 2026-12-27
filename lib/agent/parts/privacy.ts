@@ -1,7 +1,7 @@
 import { plainDigits } from "./language";
 import type { MaskedText } from "./types";
 
-const otp = "otp|one[- ]time password|ओटीपी|ഒടിപി|ஓடிபி|ఓటీపీ|ఓటిపి|ಒಟಿಪಿ|ওটিপি|ઓટીપી|ਓਟੀਪੀ";
+const otp = "otp|one[- ]time password|ओटीपी|ഒടിപി|ஓடிபி|ఓటీపీ|ఓటిపి|ಒಟಿಪಿ|ওটিপি|ઓટીપી|ଓଟିପି|ਓਟੀਪੀ";
 const password = "password|passcode|पासवर्ड|പാസ്‌?വേഡ്|கடவுச்சொல்|పాస్‌?వర్డ్|ಪಾಸ್‌?ವರ್ಡ್|পাসওয়ার্ড|પાસવર્ડ|ਪਾਸਵਰਡ";
 
 /** Hides OTPs, passwords and Aadhaar numbers before any other part sees the text. */

@@ -32,8 +32,9 @@ function findOfficialLink(paper: string, baseUrl: string): string {
  */
 export async function dispatchReminderRow(
   row: ReminderDbRow,
-  baseUrl: string
-): Promise<{ ok: true; text: string } | { ok: false; error: "not_saved" }> {
+  baseUrl: string,
+  test = false
+): Promise<{ ok: true; text: string; delivered?: boolean } | { ok: false; error: "not_saved"; code?: number }> {
   // A language that does not load still gets its reminder, in English.
   const words = await fetchLanguage(row.lang as Lang).catch(() => fetchLanguage("en"));
   const say = (key: TextKey, values: Record<string, string> = {}) => textFrom(words, key, values);
@@ -58,6 +59,8 @@ export async function dispatchReminderRow(
     to: row.contact,
     channel: row.channel,
     body: text,
+    test,
+    template: [paperName, date, officialLink, baseUrl + "/reminders?stopCode=" + encodeURIComponent(row.stop_code)],
   });
-  return sent.ok ? { ok: true, text } : sent;
+  return sent.ok ? { ok: true, text, delivered: sent.delivered } : sent;
 }

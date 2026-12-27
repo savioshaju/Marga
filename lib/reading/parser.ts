@@ -111,6 +111,7 @@ function countMatches(text: string, re: RegExp): number {
 }
 
 function detectLang(text: string): string {
+  if (countMatches(text, /[\u0B00-\u0B7F]/g) >= 3) return "or";
   if (countMatches(text, /[\u0D00-\u0D7F]/g) >= 3) return "ml";
   if (countMatches(text, /[\u0900-\u097F]/g) >= 3) return "hi";
   if (countMatches(text, /[\u0B80-\u0BFF]/g) >= 3) return "ta";

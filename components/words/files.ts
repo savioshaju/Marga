@@ -24,6 +24,23 @@ const fetchers: Record<Exclude<Lang, "en">, () => Promise<unknown>> = {
   bn: () => import("./bn.json"),
   mr: () => import("./mr.json"),
   gu: () => import("./gu.json"),
+  or: async () => {
+    const { default: texts } = await import("../../language-demo/lib/language/supplement/or.json");
+    return { default: { lang: "or", ownName: "ଓଡ଼ିଆ", review: "beta", audio: {}, texts: {
+      ...texts,
+      "label.type_question": "ଆପଣଙ୍କ ପ୍ରଶ୍ନ ଲେଖନ୍ତୁ",
+      "page.ask_title": "ମାର୍ଗକୁ ପଚାରନ୍ତୁ",
+      "button.send_question": "ପ୍ରଶ୍ନ ପଠାନ୍ତୁ",
+      "button.upload": "ଅପଲୋଡ୍ କରନ୍ତୁ",
+      "button.speak": "ଏବେ କୁହନ୍ତୁ",
+      "button.read_aloud": "ପଢ଼ି ଶୁଣାନ୍ତୁ",
+      "page.never_ask": "ମାର୍ଗ କେବେବି ଆପଣଙ୍କ ଓଟିପି କିମ୍ବା ପାସୱାର୍ଡ ମାଗେ ନାହିଁ।",
+      "date.months": "ଜାନୁଆରୀ|ଫେବୃଆରୀ|ମାର୍ଚ୍ଚ|ଏପ୍ରିଲ୍|ମେ|ଜୁନ୍|ଜୁଲାଇ|ଅଗଷ୍ଟ|ସେପ୍ଟେମ୍ବର|ଅକ୍ଟୋବର|ନଭେମ୍ବର|ଡିସେମ୍ବର",
+      "date.weekdays": "ରବିବାର|ସୋମବାର|ମଙ୍ଗଳବାର|ବୁଧବାର|ଗୁରୁବାର|ଶୁକ୍ରବାର|ଶନିବାର",
+      "reminder.subject": "ମାର୍ଗ ସ୍ମାରକ: {paper}, ଶେଷ ସୁରକ୍ଷିତ ଦିନ {date}",
+      "reminder.body": "{paper} ପାଇବାର ଶେଷ ସୁରକ୍ଷିତ ଦିନ {date}। ସରକାରୀ ପୃଷ୍ଠା: {link}\nସ୍ମାରକ ବନ୍ଦ କରିବାକୁ: {stop_link}\nମାର୍ଗ ଓଟିପି, ପାସୱାର୍ଡ କିମ୍ବା ଟଙ୍କା ମାଗେ ନାହିଁ।",
+    } } };
+  },
   pa: () => import("./pa.json"),
 };
 

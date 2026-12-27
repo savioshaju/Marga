@@ -10,7 +10,8 @@ export type AnswerLanguage =
   | "bn"
   | "mr"
   | "gu"
-  | "pa";
+  | "pa"
+  | "or";
 
 export type PhoneChannel = "sms" | "whatsapp";
 

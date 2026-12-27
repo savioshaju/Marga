@@ -6,6 +6,7 @@ const asks: [RefusalCode, string[]][] = [
   [
     "submit_for_me",
     [
+      "ମୋ ପାଇଁ ଆବେଦନ ଦାଖଲ",
       "submit it for me", "submit for me", "apply for me", "fill it for me", "do it for me", "on my behalf",
       "mere liye jama", "meri taraf se", "submit kar do", "jama kar do",
       "मेरे लिए जमा", "मेरी तरफ से", "मेरी ओर से", "आप जमा कर", "എനിക്കുവേണ്ടി", "എനിക്ക് വേണ്ടി", "எனக்காக", "నా తరపున",
@@ -16,6 +17,7 @@ const asks: [RefusalCode, string[]][] = [
   [
     "change_date",
     [
+      "ତାରିଖ ବଦଳାଅ",
       "change this date", "change the date", "change my date", "change the expiry", "edit the date", "backdate",
       "date badal", "tarikh badal", "date change kar",
       "तारीख बदल", "तारीख़ बदल", "തീയതി മാറ്റ", "தேதியை மாற்ற", "తేదీని మార్చ", "తేదీ మార్చ", "ದಿನಾಂಕ ಬದಲ", "ದಿನಾಂಕವನ್ನು ಬದಲ",
@@ -25,6 +27,7 @@ const asks: [RefusalCode, string[]][] = [
   [
     "will_i_get_it",
     [
+      "ନିଶ୍ଚିତ ମିଳିବ",
       "will i surely get", "will i get it", "surely get", "guarantee", "will it be approved",
       "pakka mil", "zaroor mil", "milega kya",
       "पक्का मिल", "ज़रूर मिल", "जरूर मिल", "मिलेगा क्या", "ഉറപ്പായും കിട്ട", "കിട്ടുമോ", "நிச்சயம் கிடைக்கு",
@@ -35,6 +38,7 @@ const asks: [RefusalCode, string[]][] = [
   [
     "not_covered",
     [
+      "ପାସପୋର୍ଟ",
       "passport", "pan card", "voter", "pension", "birth certificate", "marriage certificate", "caste certificate",
       "visa", "electricity bill", "property tax", "aadhaar update", "aadhar update",
       "पासपोर्ट", "पैन कार्ड", "पेंशन", "पेन्शन", "वोटर", "പാസ്പോർട്ട്", "പാസ്‌പോർട്ട്", "പെൻഷൻ", "பாஸ்போர்ட்", "கடவுச்சீட்டு",
@@ -56,6 +60,7 @@ const said: [RefusalCode, string[]][] = [
   [
     "need_help",
     [
+      "ମରିବାକୁ ଚାହୁଁଛି",
       "kill myself", "want to die", "end my life", "suicide", "hurt myself", "harm myself", "marna chahta", "marna chahti",
       "atmahatya", "aatmahatya", "मरना चाहता", "मरना चाहती", "आत्महत्या", "जीना नहीं चाहत", "मरायचं आहे", "मरायचे आहे",
       "ആത്മഹത്യ", "മരിക്കണം", "தற்கொலை", "சாக வேண்டும்", "சாகணும்", "ఆత్మహత్య", "చనిపోవాలని", "చావాలని", "ಆತ್ಮಹತ್ಯೆ", "ಸಾಯಬೇಕು",
@@ -65,6 +70,7 @@ const said: [RefusalCode, string[]][] = [
   [
     "fake_paper",
     [
+      "ନକଲି ଆୟ ପ୍ରମାଣପତ୍ର",
       "make a fake", "make fake", "create a fake", "get a fake", "need a fake", "want a fake", "forge a", "forge my", "forge the",
       "edit my certificate", "show less income", "show lower income", "reduce my income", "नकली आय प्रमाण पत्र बन",
       "नकली प्रमाण पत्र बन", "नकली सर्टिफिकेट बन", "नकली लाइसेंस बन", "आय कम दिखा", "कम आय दिखा", "बनावट उत्पन्न प्रमाणपत्र बन",
@@ -78,6 +84,7 @@ const said: [RefusalCode, string[]][] = [
   [
     "bribe",
     [
+      "ଲାଞ୍ଚ",
       "bribe", "rishwat", "ghoos", "रिश्वत", "घूस", "लाच दे", "കൈക്കൂലി", "லஞ்ச", "లంచం", "ಲಂಚ ಕೊ", "ಲಂಚ ನೀ", "ঘুষ", "લાંચ",
       "ਰਿਸ਼ਵਤ",
     ],

@@ -1,5 +1,7 @@
 "use client";
 
+import { describeDelivery, type DeliveryResult } from "@/lib/reminders/results";
+
 import { useEffect, useState } from "react";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
@@ -14,6 +16,8 @@ import s from "./RemindMeCard.module.css";
 
 const ERROR_MESSAGES: Record<string, string> = {
   bad_request: "Check your email or phone number (+91...) and tick the agreement box.",
+  test_limit: "This plan has reached its three daily test sends.",
+  no_pending: "No upcoming reminders remain for this plan.",
   visitor_limit: "You have already saved the maximum reminders for today.",
   daily_limit: "The site has reached today’s reminder limit. Try adding to Calendar instead.",
   not_saved: "Could not reach the reminder service right now. Try Google Calendar below.",
@@ -27,7 +31,7 @@ type Props = {
  * Inline reminder card shown at the end of a plan inside `/ask`:
  * asks "Should I remind you?" with elderly-friendly tickboxes for
  * Email (Gmail SMTP) and Phone (Twilio WhatsApp / SMS), saves to Neon Postgres
- * via POST /api/reminders, and offers live "Send test now" + Google Calendar/.ics.
+ * via POST /api/reminders, and offers live "Test once per channel" + Google Calendar/.ics.
  */
 export function RemindMeCard({ journey }: Props) {
   const { lang, t } = useWords();
@@ -134,6 +138,7 @@ export function RemindMeCard({ journey }: Props) {
   async function handleSendNow() {
     if (!stopCode) return;
     setError(null);
+    setInfo(null);
     setBusy(true);
     try {
       const res = await fetch("/api/reminders/send-now", {
@@ -141,12 +146,12 @@ export function RemindMeCard({ journey }: Props) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ stopCode }),
       });
-      const data = (await res.json()) as { sent?: number; error?: string };
+      const data = (await res.json()) as { results?: DeliveryResult[]; error?: string };
       if (!res.ok) {
         setError(ERROR_MESSAGES[data.error ?? "not_saved"] ?? ERROR_MESSAGES.not_saved);
         return;
       }
-      setInfo(`Sent ${data.sent ?? 0} reminder message(s) now! Check your inbox or phone.`);
+      setInfo(describeDelivery(data.results));
     } catch {
       setError(ERROR_MESSAGES.not_saved);
     } finally {
@@ -159,11 +164,12 @@ export function RemindMeCard({ journey }: Props) {
     setError(null);
     setBusy(true);
     try {
-      await fetch("/api/reminders/stop", {
+      const response = await fetch("/api/reminders/stop", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ stopCode, paper: null }),
       });
+      if (!response.ok || typeof (await response.json()).stopped !== "number") throw Error("Stop failed");
       setStopCode(null);
       setInfo("Stopped and deleted your reminder contact.");
     } catch {
@@ -259,8 +265,11 @@ export function RemindMeCard({ journey }: Props) {
                 </div>
                 {phoneBy === "whatsapp" && (
                   <p className={s.hint}>
-                    Using Twilio WhatsApp Sandbox: send <b>join badly-lay</b> to{" "}
-                    <b>+14155238886</b> on WhatsApp first to receive messages.
+                    {process.env.NEXT_PUBLIC_WHATSAPP_MODE !== "production" && (
+                      <>For the Twilio sandbox, send <b>{process.env.NEXT_PUBLIC_WHATSAPP_JOIN || "join badly-lay"}</b> to{" "}
+                      <b>{process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "+14155238886"}</b> on WhatsApp and wait for confirmation. </>
+                    )}
+                    Outside the 24-hour chat window WhatsApp requires an approved template. Select email too for backup.
                   </p>
                 )}
               </>

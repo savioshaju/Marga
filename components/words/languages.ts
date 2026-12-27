@@ -1,6 +1,6 @@
-export type Lang = "en" | "hi" | "ta" | "te" | "kn" | "ml" | "bn" | "mr" | "gu" | "pa";
+export type Lang = "en" | "hi" | "ta" | "te" | "kn" | "ml" | "bn" | "mr" | "gu" | "pa" | "or";
 
-/** The ten answer languages. "beta" stays until someone who reads the language has checked it. */
+/** The eleven answer languages. "beta" stays until someone who reads the language has checked it. */
 export const languages: { code: Lang; ownName: string; review: "checked" | "beta" }[] = [
   { code: "en", ownName: "English", review: "checked" },
   { code: "hi", ownName: "हिन्दी", review: "beta" },
@@ -11,6 +11,7 @@ export const languages: { code: Lang; ownName: string; review: "checked" | "beta
   { code: "bn", ownName: "বাংলা", review: "beta" },
   { code: "mr", ownName: "मराठी", review: "beta" },
   { code: "gu", ownName: "ગુજરાતી", review: "beta" },
+  { code: "or", ownName: "ଓଡ଼ିଆ", review: "beta" },
   { code: "pa", ownName: "ਪੰਜਾਬੀ", review: "beta" },
 ];
 

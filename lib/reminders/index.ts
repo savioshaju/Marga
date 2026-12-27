@@ -21,7 +21,7 @@ export interface ValidateReminderResult {
 }
 
 const PAPERS: PaperCode[] = ["income_certificate", "ration_card", "old_licence", "form_2", "form_1", "form_1a", "photo", "fee"];
-const LANGUAGES: AnswerLanguage[] = ["en", "hi", "ta", "te", "kn", "ml", "bn", "mr", "gu", "pa"];
+const LANGUAGES: AnswerLanguage[] = ["en", "hi", "ta", "te", "kn", "ml", "bn", "mr", "gu", "pa", "or"];
 const MOST_ITEMS = 20;
 
 export interface ValidateReminderError {
@@ -259,9 +259,9 @@ export async function sendEmail(params: {
  * `TWILIO_WHATSAPP_FROM` (e.g. `whatsapp:+14155238886` for the Twilio WhatsApp Sandbox).
  */
 export async function sendMessageViaTwilio(
-  params: { to: string; channel: PhoneChannel; body: string },
+  params: { to: string; channel: PhoneChannel; body: string; template?: string[]; test?: boolean },
   fetchImpl: typeof fetch = fetch
-): Promise<{ ok: true } | { ok: false; error: "not_saved" }> {
+): Promise<{ ok: true; delivered: boolean } | { ok: false; error: "not_saved"; code?: number }> {
   const sid = process.env.TWILIO_ACCOUNT_SID;
   const token = process.env.TWILIO_AUTH_TOKEN;
   const fromRaw =
@@ -283,6 +283,14 @@ export async function sendMessageViaTwilio(
     Body: params.body,
   });
 
+  const content = params.channel === "whatsapp" && process.env.TWILIO_WHATSAPP_CONTENT_SID?.trim();
+  if (content && params.template) {
+    form.delete("Body");
+    form.set("ContentSid", content);
+    form.set("ContentVariables", JSON.stringify(Object.fromEntries(
+      params.template.map((value, i) => [String(i + 1), value])
+    )));
+  }
   const auth = Buffer.from(`${sid}:${token}`).toString("base64");
 
   try {
@@ -299,7 +307,29 @@ export async function sendMessageViaTwilio(
         body: form.toString(),
       }
     );
-    return res.ok ? { ok: true } : { ok: false, error: "not_saved" };
+    const data = await res.json();
+    if (!res.ok || !/^(SM|MM)[0-9a-f]{32}$/i.test(data.sid ?? "")) {
+      return { ok: false, error: "not_saved", code: data.code };
+    }
+    let message = data;
+    // Check for early rejections. Keep scheduled batches bounded.
+    for (let attempt = 0; ; attempt++) {
+      if (["failed", "undelivered", "canceled"].includes(message.status)) {
+        return { ok: false, error: "not_saved", code: message.error_code };
+      }
+      if (["delivered", "read"].includes(message.status)) return { ok: true, delivered: true };
+      if (attempt >= (params.test ? 3 : params.channel === "whatsapp" ? 1 : 0)) break;
+      await new Promise(resolve => setTimeout(resolve, params.test ? 1200 : 500));
+      try {
+        const check = await fetchImpl(
+          "https://api.twilio.com/2010-04-01/Accounts/" + encodeURIComponent(sid) + "/Messages/" + data.sid + ".json",
+          { headers: { Authorization: "Basic " + auth }, cache: "no-store", signal: AbortSignal.timeout(2500) }
+        );
+        if (!check.ok) break;
+        message = await check.json();
+      } catch { break; }
+    }
+    return { ok: true, delivered: false };
   } catch {
     return { ok: false, error: "not_saved" };
   }

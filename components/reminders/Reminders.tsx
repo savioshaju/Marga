@@ -1,5 +1,7 @@
 "use client";
 
+import { describeDelivery, type DeliveryResult } from "@/lib/reminders/results";
+
 import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
@@ -35,7 +37,7 @@ async function send(address: string, body: unknown): Promise<{ ok: boolean; data
   }
 }
 
-type Said = { words: TextKey; values?: Record<string, string>; wrong?: boolean };
+type Said = { detail?: string; words: TextKey; values?: Record<string, string>; wrong?: boolean };
 
 /** "Remind me", and the Stop button. */
 export function Reminders() {
@@ -128,7 +130,7 @@ export function Reminders() {
     setBusy(false);
     setSaid(
       answer.ok
-        ? { words: "remind.sent", values: { count: String(answer.data.sent ?? 0) } }
+        ? { words: "remind.sent", detail: describeDelivery(answer.data.results as DeliveryResult[]) }
         : { words: "error.went_wrong", wrong: true },
     );
   }
@@ -173,7 +175,7 @@ export function Reminders() {
         {said && (
           <p className={s.said} data-wrong={said.wrong} role="status">
             <Icon name={said.wrong ? "alert" : "check"} />
-            {t(said.words, said.values)}
+            {said.detail ?? t(said.words, said.values)}
           </p>
         )}
 

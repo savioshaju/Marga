@@ -8,7 +8,7 @@ import { languages, type Lang } from "./words/languages";
 import { useWords } from "./words/WordsProvider";
 import s from "./Header.module.css";
 
-/** The current language, and a list of all ten in their own scripts. */
+/** The current language, and a list of all eleven in their own scripts. */
 export function LanguagePicker() {
   const { lang, setLang, t } = useWords();
   const { open, setOpen, box, opener } = usePanel();

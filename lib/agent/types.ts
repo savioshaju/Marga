@@ -71,6 +71,7 @@ export type Reply = {
     step: "mask" | "language" | "service" | "sources" | "move" | "write" | "verify";
     result: string;
     by: WhoAnswered;
+    retrievalInfo?: string;
   }[];
   movesUsed: number;
 };

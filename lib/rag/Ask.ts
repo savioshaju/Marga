@@ -56,6 +56,10 @@ export async function runTurn(...args:Parameters<typeof plan>):Promise<TurnResul
       if(response.ok) result=await response.json() as Answer;
     } catch { /* The verified catalogue remains available offline. */ }
   }
+  const retrievalInfo = "retrieval" in result
+    ? [result.retrieval, "embeddingModel" in result && result.embeddingModel,
+        "vectorBackend" in result && result.vectorBackend, result.answeredBy].filter(Boolean).join(" · ")
+    : "local";
   remember(result.cards);
   const sources=[...new Set(result.claims.flatMap(c=>c.sources))];
   const text=result.text;
@@ -65,6 +69,6 @@ export async function runTurn(...args:Parameters<typeof plan>):Promise<TurnResul
     reply:{text,textKey:null,lang,move,refusal:sources.length?null:refusal??null,buttons:[],sources,movesUsed:1,
       steps:[{step:"mask",result:"none",by:"code"},{step:"language",result:result.lang,by:"code"},
         {step:"service",result:result.service??"none",by:"code"},
-        {step:"sources",result:sources.join(" ")||"none",by:"code"},{step:"move",result:move,by:"code"},
+        {step:"sources",retrievalInfo,result:sources.join(" ")||"none",by:"code"},{step:"move",result:move,by:"code"},
         {step:"write",result:result.lang,by:"code"},{step:"verify",result:String(sources.length),by:"code"}]}};
 }

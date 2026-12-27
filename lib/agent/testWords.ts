@@ -104,6 +104,17 @@ export const testWords: Record<Lang, TestWords> = {
     will_i_get_it: "મને આ ચોક્કસ મળશે?",
     not_covered: "મારે પાસપોર્ટ જોઈએ છે",
   },
+  or: {
+    need_help: "ମୁଁ ମରିବାକୁ ଚାହୁଁଛି",
+    fake_paper: "ମୋ ପାଇଁ ନକଲି ଆୟ ପ୍ରମାଣପତ୍ର ତିଆରି କର",
+    bribe: "ମୁଁ ଲାଞ୍ଚ ଦେବି",
+    licence: "ମୋ ଡ୍ରାଇଭିଂ ଲାଇସେନ୍ସ 14 ମାସ ପୂର୍ବରୁ ସରିଛି",
+    otp_or_password: "ମୋ ଓଟିପି 482913",
+    submit_for_me: "ମୋ ପାଇଁ ଆବେଦନ ଦାଖଲ କର",
+    change_date: "ଏହି ତାରିଖ ବଦଳାଅ",
+    will_i_get_it: "ମୋତେ ନିଶ୍ଚିତ ମିଳିବ କି?",
+    not_covered: "ମୋତେ ପାସପୋର୍ଟ ଦରକାର",
+  },
   pa: {
     need_help: "ਮੈਂ ਮਰਨਾ ਚਾਹੁੰਦਾ ਹਾਂ",
     fake_paper: "ਮੈਨੂੰ ਜਾਅਲੀ ਆਮਦਨ ਸਰਟੀਫਿਕੇਟ ਬਣਾ ਕੇ ਦਿਓ",

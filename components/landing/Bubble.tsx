@@ -16,6 +16,7 @@ const questions: Record<Lang, string> = {
   bn: "এটা কী?",
   mr: "हे काय आहे?",
   gu: "આ શું છે?",
+  or: "ଏହା କ’ଣ?",
   pa: "ਇਹ ਕੀ ਹੈ?",
 };
 

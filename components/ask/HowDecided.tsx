@@ -45,6 +45,7 @@ export function HowDecided({ steps }: { steps: Reply["steps"] }) {
             <Icon name="check" />
             <span>
               {t(`step.${one.step}`)}: <b>{inWords(one)}</b>
+              {one.retrievalInfo && <small>{one.retrievalInfo}</small>}
             </span>
             <small>{one.by === "code" ? t("label.by_code") : t("label.by_ai")}</small>
           </li>

@@ -8,7 +8,8 @@
   --field: 1.5rem; /* how much of the field shows above the message box */
   position: absolute;
   z-index: -1;
-  top: calc(100cqi * -520 / var(--wide) - var(--field)); /* the trees stand 520 pixels down in the drawing */
+  /* The trees stand 520 pixels down in the drawing. --sink is set by the ask page on short screens. */
+  top: calc(100cqi * -520 / var(--wide) - var(--field) + var(--sink, 0px));
   left: 50%;
   width: 100cqi;
   translate: -50%;
@@ -149,12 +150,12 @@
 }
 .fireflies i {
   position: absolute;
-  width: 0.25rem;
-  height: 0.25rem;
+  width: var(--size);
+  height: var(--size);
   border-radius: 1rem;
   background: #ffe9a3;
-  box-shadow: 0 0 0.625rem 0.1875rem rgb(255 214 92 / 0.7);
-  animation: firefly 8s ease-in-out infinite;
+  box-shadow: 0 0 calc(var(--size) * 2.5) calc(var(--size) * 0.75) rgb(255 214 92 / 0.7); /* a bigger one is a nearer one */
+  animation: firefly var(--round) var(--start) ease-in-out infinite;
 }
 @keyframes firefly {
   0%,
@@ -168,13 +169,24 @@
   }
   30% {
     opacity: 0.4;
-    transform: translate(1.25rem, -1rem);
+    transform: translate(calc(var(--right) * 1.25rem), calc(var(--up) * -1rem));
   }
   45% {
-    transform: translate(1.75rem, -0.25rem);
+    transform: translate(calc(var(--right) * 1.75rem), calc(var(--up) * -0.25rem));
   }
   70% {
-    transform: translate(0.5rem, 0.5rem);
+    transform: translate(calc(var(--right) * 0.5rem), calc(var(--up) * 0.5rem));
+  }
+}
+/* Fewer where they stand close together: on a phone, and for someone who asked for less movement. */
+@media (max-width: 47.99rem) {
+  .fireflies i:nth-child(even) {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fireflies i:not(:nth-child(3n + 1)) {
+    display: none;
   }
 }
 :global([data-theme="dark"]) .flock {

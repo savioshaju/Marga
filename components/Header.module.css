@@ -394,18 +394,8 @@
   z-index: 1;
 }
 
-/* Two rows: brand and account first, reading tools below. */
 @container page (max-width: 74rem) {
-  .header[data-landing="false"] .tools {
-    order: 2;
-    flex-basis: 100%;
-    justify-content: center;
-  }
-  .tools > * {
-    flex: 1 1 auto;
-  }
   .tools > * > :global(.btn) {
-    width: 100%;
     padding-inline: 0.625rem;
   }
   .reader, .picker {
@@ -421,13 +411,54 @@
     margin-inline: auto;
     transform-origin: top;
   }
+}
+/* Two rows when one is too narrow: brand and account first, the reading tools below them at their own size.
+   The limits are the measured width of one row. Text size is already counted, because they are in rem. */
+@container page (max-width: 64.99rem) {
+  .header[data-landing="false"] .tools {
+    order: 2;
+    margin-inline-start: auto;
+  }
   .header::after {
     order: 3;
   }
 }
+/* An empty line in between starts the second row, so the tools need not stretch to be alone on it. */
+@container page (min-width: 54.01rem) and (max-width: 64.99rem) {
+  .header[data-landing="false"]::before {
+    content: "";
+    order: 1;
+    flex-basis: 100%;
+    margin-bottom: -0.75rem;
+  }
+}
+/* Tamil and Malayalam have much longer words. */
+@container page (min-width: 54.01rem) and (max-width: 79.99rem) {
+  :global(html:is(:lang(ta), :lang(ml))) .header[data-landing="false"]::before {
+    content: "";
+    order: 1;
+    flex-basis: 100%;
+    margin-bottom: -0.75rem;
+  }
+  :global(html:is(:lang(ta), :lang(ml))) .header[data-landing="false"] .tools {
+    order: 2;
+    margin-inline-start: auto;
+  }
+  :global(html:is(:lang(ta), :lang(ml))) .header::after {
+    order: 3;
+  }
+}
+/* Too narrow even for the tools at their own size: they share the whole row. */
 @container page (max-width: 54rem) {
   .tools {
     flex-basis: 100%;
+    justify-content: center;
+  }
+  .tools > * {
+    flex: 1 1 auto;
+  }
+  .tools > * > :global(.btn) {
+    width: 100%;
   }
 }
 

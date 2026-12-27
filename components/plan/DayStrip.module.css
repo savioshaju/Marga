@@ -1,9 +1,10 @@
 .box {
+  container: strip / inline-size;
   margin-top: 1rem;
 }
 .days {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(2.625rem, 1fr));
+  grid-template-columns: repeat(var(--few), minmax(0, 1fr));
   gap: 0.375rem;
   margin: 0;
   padding: 0;
@@ -57,6 +58,12 @@
   from {
     opacity: 0;
     transform: translateY(0.5rem);
+  }
+}
+
+@container strip (min-width: 23rem) {
+  .days {
+    grid-template-columns: repeat(var(--many), minmax(0, 1fr));
   }
 }
 

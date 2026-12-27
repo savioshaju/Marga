@@ -17,8 +17,15 @@
   font-weight: 700;
   line-height: 1.35;
   text-align: start;
+  max-width: 100%;
+}
+/* The longest words of some languages break on the smallest phones, and never widen the page. */
+.safety span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .safety svg {
+  flex: none;
   width: 2.25rem;
   height: 2.25rem;
 }

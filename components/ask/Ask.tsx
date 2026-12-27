@@ -8,13 +8,12 @@ import { PlanOutline } from "@/components/plan/PlanOutline";
 import { PlanPath } from "@/components/plan/PlanPath";
 import { useRules } from "@/components/plan/useRules";
 import { WhatIf } from "@/components/plan/WhatIf";
-import { SampleDocument } from "@/components/samples/SampleDocument";
 import { show } from "@/components/show";
 import { useWords } from "@/components/words/WordsProvider";
 import type { Journey, Paper, UserMessage } from "@/lib/agent";
 import { shown, tap } from "@/lib/agent/messages";
 import type { Need } from "@/lib/agent/nextNeed";
-import { pictureOf, readSample, type DocType, type Reading } from "@/lib/agent/parts";
+import { readSample, type DocType, type Reading } from "@/lib/agent/parts";
 import { clearStart, readStart } from "@/lib/agent/start";
 import { todayInIndia } from "@/lib/planner/dates";
 import { papersNeeded } from "@/lib/planner/makePlan";
@@ -107,9 +106,9 @@ export function Ask() {
   const plan = journey?.plan ?? null;
   const planned = useMemo(() => journey && plan ? { ...journey, plan } : null, [journey, plan]);
   const paper = now && "paper" in now.need ? now.need.paper : null;
-  const isUnsure = paper !== null && journey?.papers.some((one) => one.paper === paper && one.have === "not_sure");
-  const picture = isUnsure ? pictureOf(paper) : null;
-  const isStart = !waiting && !said && (!now || now.need.kind === "service");
+  // Until Marga knows what is needed, the village stays and the choices stand in its sky.
+  const isOpen = !waiting && (!now || now.need.kind === "service");
+  const isStart = isOpen && !said;
   const mine = waiting ? { message: shown(waiting.reading, waiting.paper), words: null, need: null } : said;
   const about = waiting ?? now;
 
@@ -142,6 +141,7 @@ export function Ask() {
       <div
         className={s.page}
         data-state={isStart ? "start" : "talk"}
+        data-scene={isOpen}
         data-plan={plan !== null || ahead.length > 0}
       >
         <div className={s.top}>
@@ -187,16 +187,7 @@ export function Ask() {
                       onNo={() => show(() => setWaiting(null))}
                     />
                   ) : (
-                    <Answer
-                      now={now!}
-                      picture={
-                        picture && (
-                          <div className={s.picture}>
-                            <SampleDocument reading={picture} />
-                          </div>
-                        )
-                      }
-                    >
+                    <Answer now={now!}>
                       <Answers
                         now={now!}
                         onSay={(message) => void send(message)}
@@ -221,7 +212,11 @@ export function Ask() {
               </div>
             )}
             <div className={s.dock}>
-              {isStart && <Village />}
+              {isOpen && (
+                <div className={s.scenery}>
+                  <Village />
+                </div>
+              )}
               <TalkBox
                 busy={busy}
                 examples={isStart}
@@ -241,11 +236,12 @@ export function Ask() {
             </div>
           </div>
 
-          {journey && ahead.length > 0 && <PlanOutline papers={ahead} journey={journey} />}
+          {journey && ahead.length > 0 && <PlanOutline papers={ahead} journey={journey} asking={paper} />}
           {planned && (
             <div className={s.right}>
               <PlanPath
                 journey={planned}
+                asking={paper}
                 onHave={(item) => void send(tap("button.yes", item))}
                 onChange={(item) => void send(tap("button.change", item))}
                 onChangeDay={() =>

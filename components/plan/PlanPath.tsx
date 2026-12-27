@@ -2,13 +2,13 @@
 
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Button } from "@/components/Button";
-import { Icon } from "@/components/Icon";
+import { Icon, type IconName } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { Milestone, Road } from "@/components/path/Path";
 import p from "@/components/path/Path.module.css";
 import { useDay } from "@/components/words/useDay";
 import { useWords } from "@/components/words/WordsProvider";
-import type { RuleRecord } from "@/lib/agent/parts";
+import { officeToApplyAt, type RuleRecord } from "@/lib/agent/parts";
 import type { Journey, Paper } from "@/lib/agent/types";
 import { countBack } from "@/lib/planner/lastSafeDay";
 import { refOf } from "@/lib/planner/makePlan";
@@ -24,6 +24,8 @@ import s from "./Plan.module.css";
 
 type Props = {
   journey: Journey & { plan: Plan };
+  /** The paper that the open question is about, if a question is open beside the plan. */
+  asking?: Paper | null;
   /** They have this paper now, or want it checked. */
   onHave: (paper: Paper) => void;
   /** Asks about this paper again. */
@@ -32,7 +34,7 @@ type Props = {
 };
 
 /** The plan as a path: the paper to start first at the top, and the day everything is needed at the sunrise. */
-export function PlanPath({ journey, onHave, onChange, onChangeDay }: Props) {
+export function PlanPath({ journey, asking, onHave, onChange, onChangeDay }: Props) {
   const { t } = useWords();
   const day = useDay();
   const rules = useRules(journey);
@@ -47,6 +49,7 @@ export function PlanPath({ journey, onHave, onChange, onChangeDay }: Props) {
   }, []);
 
   const refs = (test: (rule: RuleRecord) => boolean) => rules.filter(test).map(refOf);
+  const office = officeToApplyAt(plan.service, journey.place);
   const testRules = refs((rule) => rule.kind === "test_needed");
   const dayRules =
     plan.neededByWhy === "chosen_day"
@@ -74,6 +77,7 @@ export function PlanPath({ journey, onHave, onChange, onChangeDay }: Props) {
       )}
       {plan.service === "licence_renewal" && (
         <div className={s.test} data-needed={plan.testNeeded}>
+          <Icon name="wheel" />
           <p data-read>
             {t("label.driving_test")}: <b>{t(plan.testNeeded ? "label.test_needed" : "label.test_not_needed")}</b>
           </p>
@@ -88,15 +92,21 @@ export function PlanPath({ journey, onHave, onChange, onChangeDay }: Props) {
               key={item.paper}
               className={p.stop}
               data-reached={up}
-              style={{ viewTransitionName: `paper-${item.paper}` } as CSSProperties}
+              aria-current={item.paper === asking ? "step" : undefined}
+              style={{ viewTransitionName: `paper-${item.paper}`, "--i": i } as CSSProperties}
             >
               <Milestone number={i + 1} done={item.state === "ready"} />
               <Road to={roadFrom(i, plan.items.length)} />
-              <Step item={item} isFirst={i === 0} journey={journey} rules={rules} onHave={onHave} onChange={onChange} />
+              <Step item={item} isFirst={i === 0} isAsked={item.paper === asking} journey={journey} rules={rules} onHave={onHave} onChange={onChange} />
             </li>
           ))}
         </ol>
-        <div className={p.stop} data-reached={up} style={{ viewTransitionName: "plan-goal" } as CSSProperties}>
+        <div
+          className={p.stop}
+          data-reached={up}
+          data-done={done === plan.items.length}
+          style={{ viewTransitionName: "plan-goal", "--i": plan.items.length } as CSSProperties}
+        >
           <Logo className={s.sunrise} />
           <div className={s.goal}>
             <h3 data-read>{day(plan.neededBy)}</h3>
@@ -109,6 +119,34 @@ export function PlanPath({ journey, onHave, onChange, onChangeDay }: Props) {
                 </Button>
               )}
             </div>
+
+            {/* The end of the path: where to go, what to carry there and what to come home with. */}
+            <div className={s.apply}>
+              <div data-read>
+                <h4>
+                  <Icon name="pin" />
+                  <span>{t("label.where_apply")}</span>
+                </h4>
+                <p className={s.office}>
+                  <span>{office ?? t("label.college_office")}</span>
+                  {office && <span className={s.sample}>{t("label.sample")}</span>}
+                </p>
+              </div>
+              <h4>
+                <Icon name="file" />
+                <span>{t("label.you_need")}</span>
+              </h4>
+              <ul className={s.carry}>
+                {plan.items.map(({ paper, state }) => (
+                  <li key={paper} data-ready={state === "ready"} data-read>
+                    <Icon name={state === "ready" ? "check" : "question"} />
+                    <span>{t(`paper.${paper}`)}</span>
+                    {state === "ready" && <span className="hidden-text">: {t("state.ready")}</span>}
+                  </li>
+                ))}
+              </ul>
+              <p data-read>{t("label.receipt")}</p>
+            </div>
             <p className={s.note} data-read>{t("label.not_submit")}</p>
           </div>
         </div>
@@ -120,6 +158,8 @@ export function PlanPath({ journey, onHave, onChange, onChangeDay }: Props) {
 type StepProps = {
   item: PlanItem;
   isFirst: boolean;
+  /** True while the open question is about this paper. */
+  isAsked: boolean;
   journey: Journey & { plan: Plan };
   rules: RuleRecord[];
   onHave: (paper: Paper) => void;
@@ -127,7 +167,7 @@ type StepProps = {
 };
 
 /** One paper: its state, the last safe day, how to get it and the official lines behind all of that. */
-function Step({ item, isFirst, journey, rules, onHave, onChange }: StepProps) {
+function Step({ item, isFirst, isAsked, journey, rules, onHave, onChange }: StepProps) {
   const { t } = useWords();
   const day = useDay();
   const { paper, state, lastSafeDay } = item;
@@ -136,21 +176,22 @@ function Step({ item, isFirst, journey, rules, onHave, onChange }: StepProps) {
   const isReady = state === "ready";
   const isNext = isFirst && !isReady && state !== "not_asked";
 
-  const facts: [string, ReactNode][] = isReady
+  type Fact = [IconName, string, ReactNode];
+  const facts: Fact[] = isReady
     ? []
     : [
-        ...(item.getFrom ? [[t("label.where"), item.getFrom] as [string, ReactNode]] : []),
+        ...(item.getFrom ? [["pin", t("label.where"), item.getFrom] as Fact] : []),
         ...(item.workingDays > 0
-          ? [[t("label.how_long"), t("label.working_days", { days: String(item.workingDays) })] as [string, ReactNode]]
+          ? [["clock", t("label.how_long"), t("label.working_days", { days: String(item.workingDays) })] as Fact]
           : []),
         ...(item.needs.length > 0
-          ? [[t("label.you_need"), item.needs.map((need) => t(`paper.${need}`)).join(", ")] as [string, ReactNode]]
+          ? [["file", t("label.you_need"), item.needs.map((need) => t(`paper.${need}`)).join(", ")] as Fact]
           : []),
-        ...(item.rupees ? [[t("label.fee"), t("label.rupees", { rupees: String(item.rupees) })] as [string, ReactNode]] : []),
+        ...(item.rupees ? [["rupee", t("label.fee"), t("label.rupees", { rupees: String(item.rupees) })] as Fact] : []),
       ];
 
   return (
-    <div className={s.step} data-first={isNext} data-ready={isReady}>
+    <div className={s.step} data-first={isNext} data-asked={isAsked} data-ready={isReady}>
       {isNext && <p className={s.first} data-read>{t("label.do_first")}</p>}
       <div className={s.name}>
         <h3 data-read>{t(`paper.${paper}`)}</h3>
@@ -177,9 +218,12 @@ function Step({ item, isFirst, journey, rules, onHave, onChange }: StepProps) {
       )}
       {facts.length > 0 && (
         <dl className={s.facts}>
-          {facts.map(([name, value]) => (
+          {facts.map(([icon, name, value]) => (
             <div key={name} data-read>
-              <dt>{name}</dt>
+              <dt>
+                <Icon name={icon} />
+                <span>{name}</span>
+              </dt>
               <dd>{value}</dd>
             </div>
           ))}
@@ -189,13 +233,13 @@ function Step({ item, isFirst, journey, rules, onHave, onChange }: StepProps) {
         <SourceCards sources={item.sources} journey={journey} />
         {!isReady && <OfficialPage link={item.link} kind="quiet" />}
         {(state === "missing" || state === "fix") && (
-          <Button icon="check" onClick={() => onHave(paper)}>
+          <Button kind="outline" icon="check" onClick={() => onHave(paper)}>
             {t("button.have_it_now")}
             <span className="hidden-text">: {t(`paper.${paper}`)}</span>
           </Button>
         )}
         {state === "not_checked" && (
-          <Button icon="file" onClick={() => onHave(paper)}>
+          <Button kind="outline" icon="file" onClick={() => onHave(paper)}>
             {t("button.check_now")}
             <span className="hidden-text">: {t(`paper.${paper}`)}</span>
           </Button>

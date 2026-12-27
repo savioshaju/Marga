@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { Button } from "@/components/Button";
 import { hasPage } from "@/components/hasPage";
 import { Icon, type IconName } from "@/components/Icon";
@@ -32,6 +32,24 @@ export function Says({ about, isReply, keepKeyboard, aloud, busy, children }: Sa
   const { t } = useWords();
   const box = useRef<HTMLDivElement>(null);
   const seen = useRef<object | null>(null);
+  const arrived = useRef<object | null>(null);
+
+  // A new answer arrives the way someone would say it: sentence by sentence, then the ways to answer.
+  // Nothing is replaced for this, so a screen reader still hears the answer as one change.
+  useLayoutEffect(() => {
+    if (arrived.current === about) return;
+    arrived.current = about;
+    if (!isReply || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const parts = box.current!.querySelectorAll(":scope > [role=status] > *, :scope > .row > *, :scope > :not([role=status], .row)");
+    parts.forEach((part, i) =>
+      part.animate([{ opacity: 0, translate: "0 0.75rem" }, { opacity: 1, translate: "0 0" }], {
+        duration: 360,
+        delay: Math.min(i, 8) * 70,
+        easing: "cubic-bezier(0.2, 0.8, 0.25, 1)",
+        fill: "backwards",
+      }),
+    );
+  }, [about, isReply]);
 
   useEffect(() => {
     if (busy || seen.current === about) return;
@@ -80,14 +98,12 @@ function headlineOf(lines: Line[]): Line | undefined {
 
 type AnswerProps = {
   now: TurnResult;
-  /** The picture of a paper, for someone who is not sure what it looks like. */
-  picture: ReactNode;
   /** The ways to answer. */
   children: ReactNode;
 };
 
 /** One answer: what Marga says, the ways to answer, and the official lines and steps behind it. */
-export function Answer({ now, picture, children }: AnswerProps) {
+export function Answer({ now, children }: AnswerProps) {
   const { t } = useWords();
   const { reply, journey, need, lines } = now;
   const headline = headlineOf(lines);
@@ -125,7 +141,6 @@ export function Answer({ now, picture, children }: AnswerProps) {
           </p>
         )}
       </div>
-      {picture}
       {children}
       {done && (
         <div className="row actions">

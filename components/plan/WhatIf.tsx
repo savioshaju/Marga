@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Icon } from "@/components/Icon";
+import { Icon, type IconName } from "@/components/Icon";
 import { useWords } from "@/components/words/WordsProvider";
 import { getText, proposedRules, type RuleRecord } from "@/lib/agent/parts";
 import { ruleInWords } from "@/lib/agent/ruleInWords";
@@ -15,6 +15,12 @@ import { SourceCards } from "./SourceCards";
 import s from "./Plan.module.css";
 
 type Props = { journey: Journey & { plan: Plan }; onSwitch: (whatIf: string[]) => void };
+
+/** A picture of what a rule is about, so the three can be told apart before reading them. */
+function pictureOfRule({ kind, when }: RuleRecord): IconName {
+  if (kind !== "test_needed") return "file";
+  return when[0]?.fact === "challan_history" ? "rupee" : "wheel"; // a challan is a fine
+}
 
 /** Rules that are only proposed. Switching one on changes the plan on the screen, never the law. */
 export function WhatIf({ journey, onSwitch }: Props) {
@@ -66,13 +72,16 @@ export function WhatIf({ journey, onSwitch }: Props) {
           return (
             <li key={ref} data-on={isOn}>
               <label className={s.switch}>
+                <span className={s.picture}>
+                  <Icon name={pictureOfRule(rule)} />
+                </span>
+                <span>{words}</span>
                 <input
                   type="checkbox"
                   role="switch"
                   checked={isOn}
                   onChange={() => onSwitch(isOn ? whatIf.filter((one) => one !== ref) : [...whatIf, ref])}
                 />
-                <span>{words}</span>
               </label>
               <SourceCards sources={[ref]} journey={journey} />
             </li>
@@ -100,7 +109,12 @@ export function WhatIf({ journey, onSwitch }: Props) {
                 {t("label.driving_test")}: {t(change.test === "needed" ? "label.test_needed" : "label.test_not_needed")}
               </p>
             )}
-            {isSame && <p>{t("label.what_if_same")}</p>}
+            {isSame && (
+              <p>
+                <Icon name="check" />
+                {t("label.what_if_same")}
+              </p>
+            )}
           </div>
         )}
       </div>

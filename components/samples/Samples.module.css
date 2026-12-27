@@ -59,6 +59,18 @@
     transform: scale(0.985);
   }
 }
+/* The tiles are laid out one after another. */
+.list > li {
+  animation: tile 0.4s var(--ease-out) backwards;
+}
+.list > li:nth-child(2) { animation-delay: 40ms; }
+.list > li:nth-child(3) { animation-delay: 80ms; }
+.list > li:nth-child(4) { animation-delay: 120ms; }
+.list > li:nth-child(5) { animation-delay: 160ms; }
+.list > li:nth-child(6) { animation-delay: 200ms; }
+.list > li:nth-child(7) { animation-delay: 240ms; }
+.list > li:nth-child(8) { animation-delay: 280ms; }
+.list > li:nth-child(n + 9) { animation-delay: 320ms; }
 /* The top of the document looks out of the tile, as from an open folder. */
 .picture {
   display: grid;
@@ -127,12 +139,30 @@
   align-items: start;
   gap: 0;
   margin: 0;
-  padding: 0;
+  padding: 0.25rem 0.375rem;
+  border: 1.5px solid var(--line);
+  border-radius: var(--corner);
+  background: var(--paper);
   list-style: none;
+}
+.details li:last-child {
+  border-bottom: 0;
 }
 .details li {
   border-bottom: 1.5px solid var(--line);
   overflow-wrap: anywhere;
+  animation: tile 0.35s var(--ease-out) backwards;
+}
+.details li:nth-child(2) { animation-delay: 60ms; }
+.details li:nth-child(3) { animation-delay: 120ms; }
+.details li:nth-child(4) { animation-delay: 180ms; }
+.details li:nth-child(5) { animation-delay: 240ms; }
+.details li:nth-child(n + 6) { animation-delay: 300ms; }
+@keyframes tile {
+  from {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
 }
 .details button {
   display: flex;

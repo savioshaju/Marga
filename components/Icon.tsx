@@ -73,6 +73,26 @@ const icons = {
       <path d="M12 6.8V12l3.6 2.4" />
     </g>
   ),
+  pin: (
+    <g {...line}>
+      <path d="M12 21.5c-4.6-4.7-7-8.4-7-11.7a7 7 0 0 1 14 0c0 3.3-2.4 7-7 11.7z" />
+      <circle cx="12" cy="9.8" r="2.4" />
+    </g>
+  ),
+  rupee: <path {...line} strokeWidth={2.4} d="M6.5 4h11M6.5 8.5h11M9.5 4c7.6 0 7.6 9.5 0 9.5H7l8.5 7" />,
+  calendar: (
+    <g {...line}>
+      <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
+      <path d="M3.5 10h17M8 3v4M16 3v4" />
+    </g>
+  ),
+  wheel: (
+    <g {...line}>
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="12" r="2.4" />
+      <path d="M3.3 10.3 9.6 11.6M20.7 10.3l-6.3 1.3M12 14.4V21" />
+    </g>
+  ),
   file: (
     <g {...line}>
       <path d="M6 2.8h8l4.5 4.5v12.4a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5V4.3A1.5 1.5 0 0 1 6 2.8z" />

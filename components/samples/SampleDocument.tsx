@@ -18,8 +18,13 @@ type Props = {
  */
 export function SampleDocument({ reading, marked = false, active }: Props) {
   const { t } = useWords();
-  const { docType, docLang, text, readable, details } = reading;
-  const [title = "", ...lines] = text.split("\n");
+  const { docType, docLang, text, readable, details, pages } = reading;
+  const rawLines = text.split("\n");
+  const page2Index = rawLines.findIndex((line) => /^\s*\[Page\s+2\]/i.test(line));
+  const firstPageLines = page2Index > 0 ? rawLines.slice(0, page2Index) : rawLines;
+  const maxPreviewLines = 12;
+  const isTruncated = firstPageLines.length > maxPreviewLines || pages > 1;
+  const [title = "", ...lines] = firstPageLines.slice(0, maxPreviewLines);
   const isCard = docType === "old_licence" || docType === "ration_card";
   const isForm = docType.startsWith("form_") || docType === "other_form";
   const mark = (line: string) =>
@@ -36,7 +41,7 @@ export function SampleDocument({ reading, marked = false, active }: Props) {
   }
   return (
     <figure className={`${s.paper} ${isCard ? s.card : isForm ? s.form : ""}`} data-blurred={!readable}>
-      <figcaption className={s.stamp}>{t("label.sample")}</figcaption>
+      {reading.isSample && <figcaption className={s.stamp}>{t("label.sample")}</figcaption>}
       <div className={s.words} lang={docLang}>
         {isCard ? <Portrait /> : !isForm && <Seal />}
         {readable ? (
@@ -45,11 +50,16 @@ export function SampleDocument({ reading, marked = false, active }: Props) {
             {lines.map((line, i) => {
               const isField = isForm && !/[:₹.]|OTP/.test(line) && i > 0;
               return (
-                <p key={line} className={isField ? s.blank : docType === "scholarship_notice" && i === 0 ? s.name : undefined}>
+                <p key={`${i}-${line}`} className={isField ? s.blank : docType === "scholarship_notice" && i === 0 ? s.name : undefined}>
                   {mark(line)}
                 </p>
               );
             })}
+            {isTruncated && (
+              <p style={{ marginTop: "0.75em", fontSize: "0.82em", opacity: 0.7, fontStyle: "italic" }}>
+                {pages > 1 ? `Showing page 1 of ${pages} pages` : "Showing preview of page 1"}
+              </p>
+            )}
           </>
         ) : (
           <span className={s.smudges}>

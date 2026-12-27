@@ -152,7 +152,13 @@ export function Ask() {
               kind="quiet"
               icon="back"
               disabled={busy}
-              onClick={() => void startNew()}
+              onClick={() => {
+                setWaiting(null);
+                setUpload(null);
+                setSampleError(null);
+                setLeaving(false);
+                void startNew();
+              }}
             >
               {t("button.back")}
             </Button>

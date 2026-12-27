@@ -41,7 +41,8 @@ export function ReadingCheck({ reading }: { reading: Reading }) {
             const value = (
               <span className={s.value} data-read>
                 <span>{t(`detail.${detail.name}`)}</span>
-                {detail.value === null ? (
+                {detail.value === null ||
+                (Array.isArray(detail.value) && detail.value.length === 0) ? (
                   <span className={s.missing}>{t("label.not_found")}</span>
                 ) : (
                   <b lang={isOurs(detail) ? lang : detail.lang}>{inWords(detail)}</b>

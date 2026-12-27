@@ -13,7 +13,7 @@ import { StateMark } from "./StateMark";
 import s from "./Plan.module.css";
 
 /** The road ahead: which papers this service needs. It is there from the first answer, before any date is known. */
-export function PlanOutline({ papers, journey }: { papers: Paper[]; journey: Journey }) {
+export function PlanOutline({ papers, journey, asking }: { papers: Paper[]; journey: Journey; asking: Paper | null }) {
   const { t } = useWords();
   const items = papers.map((paper) => ({ paper, state: stateOf(journey.papers.find((answer) => answer.paper === paper)) }));
   const done = items.filter(({ state }) => state === "ready").length;
@@ -23,10 +23,16 @@ export function PlanOutline({ papers, journey }: { papers: Paper[]; journey: Jou
       <div className={p.path} data-narrow="true">
         <ol>
           {items.map(({ paper, state }, i) => (
-            <li key={paper} className={p.stop} data-ahead="true" style={{ viewTransitionName: `paper-${paper}` } as CSSProperties}>
+            <li
+              key={paper}
+              className={p.stop}
+              data-ahead="true"
+              aria-current={paper === asking ? "step" : undefined}
+              style={{ viewTransitionName: `paper-${paper}`, "--i": i } as CSSProperties}
+            >
               <Milestone number={i + 1} done={state === "ready"} />
               <Road to={roadFrom(i, papers.length)} />
-              <div className={s.step}>
+              <div className={s.step} data-asked={paper === asking}>
                 <div className={s.name}>
                   <h3 data-read>{t(`paper.${paper}`)}</h3>
                   <StateMark state={state} />

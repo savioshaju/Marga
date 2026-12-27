@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { GoogleGenAI } from "@google/genai";
 import Groq from "groq-sdk";
+import { findRule } from "@/lib/agent/parts/rules";
 import { hidePrivate } from "@/lib/privacy";
 import { validateReading } from "@/lib/reading/validate";
 import type { Reading } from "@/lib/reading/types";
@@ -16,6 +17,16 @@ import {
 import { AiError, type AiAnswer, type AiRequest, type WhoAnswered } from "./types";
 
 const MAX_BASE64_IMAGE_CHARS = 4_000_000; // ~3 MB raw before base64
+/** A model that takes longer is passed over. Reading a page takes longer than a few words. */
+const WAIT_FOR_WORDS_MS = 8_000;
+const WAIT_FOR_PAGE_MS = 30_000;
+
+function within<T>(ms: number, work: Promise<T>): Promise<T> {
+  return new Promise((done, fail) => {
+    const late = setTimeout(() => fail(new Error("too slow")), ms);
+    work.then(done, fail).finally(() => clearTimeout(late));
+  });
+}
 
 export type ModelRunner = (
   req: AiRequest,
@@ -33,6 +44,8 @@ function buildPrompt(req: AiRequest, maskedText: string | null): string {
   if (req.job === "pick") {
     return [
       "Pick the single best matching option from the list below.",
+      "scholarship: money or help for studies. licence_renewal: a driving licence. income_certificate: proof of family income.",
+      "Choose another_service only if you can say what else is wanted, such as a passport or a gas connection. A message that only points at something (that thing, the other one) is none.",
       "Reply with ONLY the exact option string, or 'none' if none match.",
       `Options: ${JSON.stringify(req.options)}`,
       `Input: ${maskedText ?? ""}`,
@@ -58,16 +71,17 @@ function buildPrompt(req: AiRequest, maskedText: string | null): string {
     ].join("\n");
   }
 
-  // job === "write"
+  // job === "write". The model gets the official lines themselves, not only their names.
+  const lines = req.rules.flatMap((id) => findRule(id)?.officialLine ?? []);
   return [
-    `Answer clearly in language code '${req.lang ?? "en"}'.`,
-    req.rules.length > 0
-      ? `Only use facts from these rule references: ${req.rules.join(", ")}.`
-      : "",
-    `Question/Context: ${maskedText ?? ""}`,
-  ]
-    .filter(Boolean)
-    .join("\n");
+    "You are Marga. You help people in India with a scholarship, a driving licence renewal and an income certificate.",
+    `Reply in the language with code '${req.lang ?? "en"}', in one to three short, friendly sentences of simple words. Start with the answer itself, not a greeting.`,
+    "Use only the official lines below. Never add a date, an amount, an office or a rule of your own.",
+    "If the lines do not answer the message, reply with exactly NONE.",
+    "Official lines:",
+    ...lines.map((line) => `- ${line}`),
+    `Message: ${maskedText ?? ""}`,
+  ].join("\n");
 }
 
 function tryPlainCode(
@@ -91,7 +105,8 @@ function tryPlainCode(
     }
   }
 
-  if (req.job === "write" && maskedText) {
+  // With official lines to read, a model answers. These ready replies are only for when there are none.
+  if (req.job === "write" && maskedText && req.rules.length === 0) {
     const q = maskedText.trim().toLowerCase();
     if (/^(hi|hello|hey|namaste|hlo)\b/.test(q)) {
       return {
@@ -276,7 +291,9 @@ async function callSarvamModel(
  * Executes S2 AI fallback order:
  * 1. Saved answer (`saved`)
  * 2. Plain code (`code`)
- * 3. Free AI: Gemma -> Gemini Flash-Lite -> Groq
+ * 3. Free AI: Gemini Flash-Lite -> Gemma -> Groq
+ *    Flash-Lite goes first because it answers in about a second. Gemma took over half a minute in our test,
+ *    so it stands behind it, for when Flash-Lite's smaller daily allowance is used up.
  */
 export async function runAiOrder(
   req: AiRequest,
@@ -323,17 +340,17 @@ export async function runAiOrder(
     run: ModelRunner;
   }> = [
     {
-      name: "gemma",
-      run:
-        options.runners?.gemma ??
-        ((r, m) => callGoogleModel("gemma-4-31b-it", "gemma", r, m)),
-    },
-    {
       name: "flash_lite",
       run:
         options.runners?.flash_lite ??
         ((r, m) =>
           callGoogleModel("gemini-3.5-flash-lite", "flash_lite", r, m)),
+    },
+    {
+      name: "gemma",
+      run:
+        options.runners?.gemma ??
+        ((r, m) => callGoogleModel("gemma-4-31b-it", "gemma", r, m)),
     },
     {
       name: "groq",
@@ -348,7 +365,8 @@ export async function runAiOrder(
   for (const step of order) {
     if (disabled.has(step.name)) continue;
     try {
-      const result = await step.run(safeReq, maskedText);
+      const wait = safeReq.job === "read" ? WAIT_FOR_PAGE_MS : WAIT_FOR_WORDS_MS;
+      const result = await within(wait, step.run(safeReq, maskedText));
       const left = await incrementAiCount(req.visitorId);
       const answer: AiAnswer = {
         text: result.text,
@@ -358,8 +376,10 @@ export async function runAiOrder(
       };
       await saveAnswer(key, answer);
       return answer;
-    } catch {
-      // Fall through to the next free model in order
+    } catch (error) {
+      // On to the next free model. A missing key only means that the model is not set up.
+      const why = error instanceof Error ? error.message : String(error);
+      if (!why.endsWith("API_KEY missing")) console.warn(`AI ${step.name} did not answer: ${why.slice(0, 300)}`);
     }
   }
 

@@ -24,6 +24,15 @@ export function findRule(source: string): RuleRecord | null {
   return all.find((rule) => refOf(rule) === source) ?? null;
 }
 
+/**
+ * Where the finished papers are handed in. A SAMPLE name, to be replaced by the real office, with its official line.
+ * Akshaya centres are only in Kerala. A scholarship goes to the college, so it has no office here.
+ */
+export function officeToApplyAt(service: Service, place: Place): string | null {
+  if (service === "scholarship") return null;
+  return place === "IN-KL" ? "Sample Akshaya centre" : "Sample service centre";
+}
+
 /** The language an office works in, for the printed slip. */
 export const officeLanguage: Record<Place, Lang> = { IN: "en", "IN-KL": "ml" };
 

@@ -2,6 +2,8 @@
 
 import { useId, useRef, useState } from "react";
 import { Button } from "@/components/Button";
+import { Icon } from "@/components/Icon";
+import { partsOfDay } from "@/components/words/dayInWords";
 import { useDay } from "@/components/words/useDay";
 import { useWords } from "@/components/words/WordsProvider";
 import { toDate } from "@/lib/agent/parts";
@@ -32,9 +34,15 @@ export function DateForm({ suggest = false, onDay }: Props) {
       <div className={s.days}>
         {[7, 14, 30].map((days) => {
           const day = notSunday(addDays(today, days));
+          const { weekday, date, monthAndYear } = partsOfDay(day, t("date.months"), t("date.weekdays"));
           return (
-            <Button key={days} kind="secondary" onClick={() => onDay(day)} data-read>
-              {inWords(day)}
+            // A leaf of a calendar to the eye. It is said, and read aloud, as one date.
+            <Button key={days} kind="secondary" onClick={() => onDay(day)} aria-label={inWords(day)} data-read={inWords(day)}>
+              <span className={s.leaf}>
+                <span>{weekday}</span>
+                <b>{date}</b>
+                <span>{monthAndYear}</span>
+              </span>
             </Button>
           );
         })}
@@ -45,7 +53,10 @@ export function DateForm({ suggest = false, onDay }: Props) {
           }}
           data-read
         >
-          {t("label.other_day")}
+          <span className={s.leaf}>
+            <Icon name="calendar" />
+            <span>{t("label.other_day")}</span>
+          </span>
         </Button>
       </div>
     );

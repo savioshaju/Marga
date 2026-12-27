@@ -2,8 +2,9 @@ import { createHash } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
 import type { AiAnswer, AiRequest } from "./types";
 
-const VISITOR_DAILY_LIMIT = 10;
 const SITE_DAILY_LIMIT = 1000;
+// One visitor has no smaller limit of their own: only the site's total for the day holds.
+const VISITOR_DAILY_LIMIT = SITE_DAILY_LIMIT;
 
 // In-memory fallback when DATABASE_URL is not configured (local dev / unit tests)
 const memSavedAnswers = new Map<string, AiAnswer>();

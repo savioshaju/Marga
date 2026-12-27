@@ -1,6 +1,7 @@
 import { isLang } from "@/components/words/languages";
 import { todayInIndia } from "@/lib/planner/dates";
 import { findNeededBy, makePlan } from "@/lib/planner/makePlan";
+import { answerRule } from "./answerRule";
 import { hear } from "./hear";
 import { moves } from "./moves";
 import * as joinedParts from "./parts";
@@ -8,6 +9,7 @@ import type { LanguageFound, WhoAnswered } from "./parts/types";
 import type { Need } from "./nextNeed";
 import { refresh, type Parts, type Turn } from "./turn";
 import type { Journey, Move, Reply, UserMessage } from "./types";
+import type { Topic } from "./understand";
 import { write } from "./write";
 
 type Options = {
@@ -36,6 +38,7 @@ export function chooseMove(turn: Turn): Move {
   if (turn.unread) return "read";
   if (turn.unchecked) return "check";
   if (turn.answer || turn.unknown || planIsOld(turn)) return "plan";
+  if (turn.onlyTalk && turn.need.kind === "done") return "ask"; // nothing to add to "you are welcome"
   if (turn.need.kind === "document") return "read";
   if (turn.need.kind === "show") return "check";
   return turn.need.kind === "done" ? "plan" : "ask";
@@ -57,7 +60,13 @@ export type TurnResult = {
   /** What Marga is waiting for now. */
   need: Need;
   lines: Line[];
+  /** The questions an official line can answer right now. The chat offers them to tap. */
+  canAsk: Offered[];
 };
+
+/** The questions the chat can offer. Each has its words, "ask.fee" for one. */
+const offered = ["next", "papers", "fee", "deadline", "where", "days"] satisfies Topic[];
+type Offered = (typeof offered)[number];
 
 /** One message, from start to end, in the seven steps of our schema. The old journey stays as it was. */
 export async function runTurn(
@@ -97,6 +106,7 @@ export async function runTurn(
     unchecked: null,
     answer: null,
     unknown: null,
+    onlyTalk: false,
     missing: null,
     say: [],
     buttons: [],
@@ -152,5 +162,8 @@ export async function runTurn(
     steps,
     movesUsed,
   };
-  return { reply, journey: turn.journey, need: turn.need, lines };
+  const canAsk = turn.journey.service
+    ? offered.filter((topic) => answerRule(topic, turn.journey, turn.rules, today))
+    : [];
+  return { reply, journey: turn.journey, need: turn.need, lines, canAsk };
 }

@@ -5,8 +5,10 @@ import type { TextKey } from "@/components/words/files";
 import { useWords } from "@/components/words/WordsProvider";
 import type { TurnResult } from "@/lib/agent";
 import { tap } from "@/lib/agent/messages";
-import type { UserMessage } from "@/lib/agent/types";
+import type { Service, UserMessage } from "@/lib/agent/types";
 import { DateForm } from "./DateForm";
+import { TopicArt } from "./TopicArt";
+import s from "./Ask.module.css";
 
 type Props = {
   now: TurnResult;
@@ -43,10 +45,18 @@ export function Answers({ now, onSay, onUpload, onStartNew }: Props) {
         />
       )}
       {(simple.length > 0 || hasMore) && (
-        <div className="row actions">
+        // Yes, no and not sure are three tiles of one size, with the sign above the word.
+        <div className={`row actions ${!hasMore && simple.every((button) => yesNo[button]) ? s.yesNo : ""}`}>
           {simple.map((button) => (
             <Button key={button} kind="secondary" icon={yesNo[button]} onClick={() => onSay(tap(button, paper))} data-read>
-              {t(button as TextKey)}
+              {button.startsWith("service.") ? (
+                <span className={s.choice}>
+                  <TopicArt service={button.slice("service.".length) as Service} />
+                  {t(button as TextKey)}
+                </span>
+              ) : (
+                t(button as TextKey)
+              )}
             </Button>
           ))}
           {canShow && (

@@ -28,11 +28,13 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem 1rem;
+  min-width: 0; /* a very long word breaks, it never widens the page */
   padding: 0.5rem 0.75rem 0;
 }
 .title h1 {
-  flex: 1;
-  min-width: min(100%, 10rem);
+  flex: 1 1 0; /* beside the drawing while its longest word fits there, below it when not */
+  max-width: 100%;
+  overflow-wrap: break-word;
   font-size: calc(var(--heading, 1) * clamp(2rem, 1.6rem + 1.2cqi, 2.375rem));
 }
 .title svg {
@@ -48,8 +50,10 @@
 
 /* ---------- The start: the question in the sky, our village below it, and one box at the bottom ---------- */
 
-.page[data-state="start"] {
+.page[data-scene="true"] {
   --sky-height: calc(40cqi + 2.75rem); /* how high the palms stand above the box */
+}
+.page[data-state="start"] {
   display: flex;
   flex-direction: column;
   min-height: calc(100svh - 18.5rem);
@@ -117,7 +121,6 @@
   display: block;
   width: 3.75rem;
   height: auto;
-  view-transition-name: marga-mark;
 }
 .sun {
   animation: rise 0.42s var(--ease-out) backwards;
@@ -168,7 +171,7 @@
 .jump:global(.btn) {
   display: none;
 }
-@container page (max-width: 63.99rem) {
+@container page (max-width: 57.99rem) {
   .jump:global(.btn) {
     display: flex;
     width: 100%;
@@ -204,7 +207,6 @@
   background: var(--mint);
   line-height: 1.4;
   overflow-wrap: anywhere;
-  view-transition-name: marga-said;
 }
 .mine > p:last-child {
   display: flex;
@@ -246,6 +248,35 @@
 }
 .words > :global(.row.actions > .btn) {
   padding-inline: 1.5rem;
+}
+/* Marga speaks from a card of its own, the answer to the person's mint bubble on the other side. */
+.page[data-state="talk"] .words {
+  padding: clamp(0.875rem, 3cqi, 1.5rem);
+  border: 1.5px solid var(--line);
+  border-radius: 0.375rem 1.5rem 1.5rem;
+  background: var(--field);
+  box-shadow: 0 0.75rem 2rem rgb(16 19 33 / 0.06);
+}
+/* Yes, no and not sure: tiles side by side, also on a phone. No tile is narrower than its longest word,
+   so in a language with long words the last one moves below instead of breaking. */
+.words > :global(.row.actions).yesNo {
+  flex-flow: row wrap;
+  gap: 0.5rem;
+}
+.words > :global(.row.actions).yesNo > :global(.btn) {
+  flex: 1 1 5rem;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: auto;
+  min-width: min-content;
+  max-width: 100%;
+  min-height: 5.5rem;
+  padding: 0.625rem 0.375rem;
+  overflow-wrap: normal;
+}
+.words > .yesNo > :global(.btn .icon) {
+  width: 2rem;
+  height: 2rem;
 }
 .says[data-busy="true"] .words {
   visibility: hidden;
@@ -293,15 +324,6 @@
   margin-top: 0.375rem;
   color: var(--soft);
 }
-.picture {
-  display: grid;
-  justify-items: center;
-  padding: min(5cqi, 1.5rem) min(3cqi, 1rem);
-  border-radius: var(--corner);
-  background: var(--sand);
-  font-size: min(1rem, 3.5cqi, 1.7dvh); /* the whole paper fits, and the answer buttons stay in view below it */
-}
-
 /* The official lines and the steps behind an answer. Always there, never in the way. */
 .more {
   display: flex;
@@ -321,9 +343,34 @@
 /* ---------- A date ---------- */
 
 .days {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.25rem), 1fr));
   gap: 0.75rem;
+}
+.days > :global(.btn) {
+  padding: 0.625rem 0.5rem;
+}
+/* A leaf of a calendar: the weekday, the date in large figures, then the month. */
+.leaf {
+  display: grid;
+  justify-items: center;
+  gap: 0.125rem;
+  line-height: 1.25;
+}
+.leaf > span {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.leaf b {
+  font-size: 2.25rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+}
+.leaf :global(.icon) {
+  width: 2rem;
+  height: 2rem;
+  margin-block: 0.25rem;
 }
 .date {
   display: flex;
@@ -369,7 +416,7 @@
 /* ---------- How Marga decided ---------- */
 
 .how summary {
-  max-width: 100%;
+  max-width: calc(100% + 0.75rem); /* the negative margin below must not squeeze the words onto two lines */
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
@@ -446,13 +493,12 @@
 .bar[hidden] {
   display: none;
 }
+/* One thick ring while someone types. An outline also shows in high-contrast mode. */
 .bar:has(textarea:focus) {
   border-color: var(--teal);
-  outline: 3px solid var(--ink);
-  outline-offset: 4px;
-  box-shadow:
-    0 0 0 4px var(--field),
-    var(--shadow);
+  outline: 2.5px solid var(--teal);
+  outline-offset: 0;
+  box-shadow: var(--shadow);
 }
 .bar[data-wrong="true"] {
   border: 2px solid var(--error);
@@ -490,7 +536,10 @@
   color: var(--soft);
   line-height: 1.4;
   cursor: text;
-  transition: color var(--fast);
+  transition:
+    color var(--fast),
+    translate var(--enter) var(--ease-out),
+    font-size var(--enter) var(--ease-out);
 }
 .write:focus-within label {
   color: var(--teal);
@@ -718,6 +767,10 @@
   :global(html:is(:lang(ml), :lang(ta), :lang(te), :lang(kn))) :is(.write textarea, .example) {
     font-size: 1.25rem;
   }
+  /* One row, centred: the words and the buttons share one middle line. */
+  .bar:not(.listening) {
+    align-items: center;
+  }
   .bar:not(.listening) > :global(.btn) {
     min-height: 4rem;
     margin-bottom: 0;
@@ -737,12 +790,6 @@
   }
   .go span {
     display: inline;
-  }
-}
-@container talk (max-width: 29.99rem) {
-  .days {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 @container talk (max-width: 22rem) {
@@ -841,31 +888,47 @@
   }
 }
 
+/* A choice carries the drawing of its topic, so it can be found without reading. */
+.choice {
+  display: flex;
+  flex-wrap: wrap; /* a long name goes below its drawing, whole, instead of breaking beside it */
+  justify-content: center;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}
+.choice svg {
+  flex: none;
+  width: 2.75rem;
+}
+
 /* The same steps as the pictures of the village, which follow the screen and not the container. */
 @media (min-width: 48rem) {
-  .page[data-state="start"] {
-    --sky-height: calc(23.5cqi + 2rem);
+  .page[data-scene="true"] {
+    /* On a screen that is short for its text size, the village sinks behind the box, so the box stays in view. */
+    --sink: clamp(0px, 46rem - 100dvh, 6rem);
+    --sky-height: calc(23.5cqi + 2rem - var(--sink));
   }
 }
 @media (min-width: 72rem) {
-  .page[data-state="start"] {
-    --sky-height: calc(13.4cqi + 2.25rem); /* only the sun stands below the words, the palms are beside them */
+  .page[data-scene="true"] {
+    --sky-height: calc(13.4cqi + 2.25rem - var(--sink)); /* only the sun stands below the words, the palms are beside them */
   }
 }
 
-/* On a laptop the plan grows beside the conversation, and the conversation stays in view. */
-@container page (min-width: 64rem) {
+/* On a laptop the plan grows beside the conversation, and the conversation stays in view.
+   58rem still holds two columns, so a laptop keeps them with the largest text. */
+@container page (min-width: 58rem) {
   .top {
     grid-template: "back title new" auto / auto minmax(0, 1fr) auto;
   }
   .title {
     padding: 0 0.5rem;
   }
-  .page[data-state="start"] {
+  .page[data-scene="true"] {
     min-height: calc(100svh - 14.5rem);
   }
   /* The question starts beside Back, so everything fits on one screen. */
-  .page[data-state="start"] .top {
+  .page[data-scene="true"] .top {
     position: absolute;
     top: 1rem;
     left: 0;
@@ -877,25 +940,354 @@
   :global(html:is(:lang(ml), :lang(ta))) .hello h1 {
     font-size: calc(var(--heading, 1) * clamp(2.375rem, min(1.2rem + 3.3cqi, 9dvh), 4rem));
   }
+  .page[data-state="talk"] {
+    padding-block: 0.25rem 0;
+  }
+  .page[data-state="talk"] .title h1 {
+    font-size: calc(var(--heading, 1) * 1.75rem);
+  }
+  .page[data-state="talk"] .title svg {
+    width: 3.25rem;
+  }
+  .page[data-state="talk"] .columns {
+    grid-template-rows: minmax(0, 1fr);
+    gap: 1.25rem;
+    height: max(28rem, 100svh - 12.5rem);
+    margin-top: 0.5rem;
+  }
+  /* The chat takes the larger part, the plan the rest. */
   .page[data-plan="true"] .columns {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: clamp(2.5rem, 5cqi, 5rem);
-    position: relative;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   }
-  .page[data-plan="true"] .columns::before {
-    content: "";
-    position: absolute;
-    inset-block: 0;
-    left: 50%;
-    width: 1px;
-    background: linear-gradient(var(--line), var(--line) 80%, transparent);
+  .page[data-state="talk"] .left,
+  .page[data-state="talk"] .right {
+    min-height: 0;
+    height: 100%;
   }
-  /* Short answers stay at the top. A long one stays with its end in view, so its buttons are never out of reach. */
-  .page[data-plan="true"] .left {
-    position: sticky;
-    top: min(1.5rem, calc(100dvh - var(--tall, 0px) - 1.5rem));
-    align-self: start;
+  .page[data-state="talk"] .right {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 1.25rem 1.25rem;
+    border: 1.5px solid var(--line);
+    border-radius: 1.5rem;
+    background: color-mix(in srgb, var(--field) 45%, var(--paper));
+    font-size: 1.0625rem;
   }
+  /* A panel beside the chat is read at a glance, so its words are a size smaller. */
+  .page[data-state="talk"] .right h2 {
+    font-size: calc(var(--heading, 1) * 1.5rem);
+  }
+  .page[data-state="talk"] .right h3 {
+    font-size: calc(var(--heading, 1) * 1.25rem);
+  }
+  .page[data-state="talk"] .right :global(.btn) {
+    min-height: 3rem;
+  }
+  /* A slimmer road, so the cards keep their width in the narrower panel. */
+  .page[data-state="talk"] .right :global([data-narrow="true"]) {
+    --rail: 3.25rem;
+    --stone: 2.5rem;
+  }
+  .page[data-state="talk"] .right :global([data-narrow="true"] li),
+  .page[data-state="talk"] .right :global([data-narrow="true"] > div) {
+    gap: 0.625rem;
+  }
+  /* Before there is a plan the chat stands alone in the middle. */
+  .page[data-state="talk"][data-plan="false"] .top,
+  .page[data-state="talk"][data-plan="false"] .columns {
+    width: 100%;
+    max-width: 76rem;
+    margin-inline: auto;
+  }
+}
+
+/* ---------- The chat: who is talking, what was said, and the message bar at the bottom ---------- */
+
+.page[data-state="talk"] .left {
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+  border: 1.5px solid var(--line);
+  border-radius: 1.5rem;
+  background: var(--field);
+  box-shadow: 0 1.25rem 3rem -1.5rem rgb(16 19 33 / 0.22);
+  animation: arrive 0.35s var(--ease-out) backwards;
+}
+.chatHead {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 1rem;
+  border-bottom: 1.5px solid var(--line);
+  background: color-mix(in srgb, var(--mint) 75%, var(--field));
+}
+.chatHead > .mark {
+  width: 2.75rem;
+}
+.chatHead > div {
+  min-width: 0;
+}
+.chatName {
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.chatStatus {
+  display: flex;
+  align-items: baseline;
+  gap: 0.375rem;
+  max-width: none;
+  color: var(--soft);
+  font-size: 1rem;
+  line-height: 1.35;
+}
+.chatStatus::before {
+  content: "";
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--teal);
+}
+.log {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.875rem;
+  min-height: 0;
+  padding: 1rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--paper);
+  font-size: 1.125rem;
+}
+.log > * {
+  flex: none;
+}
+/* A short conversation rests just above the message bar, as in any chat. */
+.log > :first-child {
+  margin-top: auto;
+}
+.log .thread {
+  gap: 0.875rem;
+}
+.log .mine {
+  padding: 0.625rem 1rem;
+  border-radius: 1.25rem 1.25rem 0.375rem;
+  background: var(--teal);
+  color: var(--on-teal);
+  animation: arrive 0.25s var(--ease-out) backwards;
+}
+.log .mine .asked {
+  color: color-mix(in srgb, var(--on-teal) 82%, var(--teal));
+}
+.log .said > :global(.btn) {
+  min-height: 3rem;
+  font-size: 1rem;
+}
+.log .says {
+  grid-template: "mark words" auto / 2.25rem minmax(0, 1fr);
+  gap: 0.5rem;
+}
+.log .says .mark {
+  width: 2.25rem;
+  margin: 0;
+}
+.log .words {
+  gap: 0.875rem;
+  padding: 0.875rem 1rem;
+  border-radius: 0.375rem 1.25rem 1.25rem;
+  box-shadow: 0 0.25rem 0.875rem rgb(16 19 33 / 0.07);
+}
+.log .words h2 {
+  font-size: calc(var(--heading, 1) * 1.3125rem);
+}
+.log .words :global(.row.actions > .btn) {
+  min-height: 3.25rem;
+  font-size: 1.0625rem;
+}
+/* What was answered stays readable while the next answer is on its way. */
+.log .says[data-busy="true"] .words {
+  visibility: visible;
+}
+.log .says .thinking {
+  display: none;
+}
+.past {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  align-items: start;
+  gap: 0.5rem;
+}
+.past > .mark {
+  width: 2.25rem;
+}
+.bubble {
+  justify-self: start;
+  max-width: 34rem;
+  padding: 0.625rem 1rem;
+  border: 1.5px solid var(--line);
+  border-radius: 0.375rem 1.25rem 1.25rem;
+  background: var(--field);
+  line-height: 1.45;
+}
+.bubble p + p {
+  margin-top: 0.375rem;
+}
+.typing {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.typing > .mark {
+  width: 2.25rem;
+}
+.typing > span[aria-hidden] {
+  display: flex;
+  gap: 0.3125rem;
+  padding: 1rem 1.125rem;
+  border: 1.5px solid var(--line);
+  border-radius: 0.375rem 1.25rem 1.25rem;
+  background: var(--field);
+}
+.typing i {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--teal);
+  animation: typing 1s ease-in-out infinite;
+}
+.typing i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.typing i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes typing {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    translate: 0 0;
+  }
+  30% {
+    opacity: 1;
+    translate: 0 -0.3rem;
+  }
+}
+
+.page[data-state="talk"] .dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin: 0;
+  padding: 0.625rem;
+  border-top: 1.5px solid var(--line);
+  background: var(--field);
+}
+
+/* Questions to tap. A phone shows them in one row to swipe through, a wider screen lets them wrap. */
+.asks {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0 -0.625rem 0.5rem;
+  padding: 0.1875rem 0.625rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.ask {
+  flex: none;
+  min-height: 3rem;
+  padding: 0.375rem 1.125rem;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--teal);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ask:hover {
+  border-color: var(--teal);
+  background: var(--mint);
+}
+@container page (min-width: 40rem) {
+  .asks {
+    flex-wrap: wrap;
+  }
+}
+
+/* The message bar: show a paper, type, speak, send. The signs have their names for screen readers. */
+.talk[data-chat="true"] .bar:not(.listening) {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: end;
+  gap: 0.25rem;
+  padding: 0.3125rem;
+  border-radius: 1.75rem;
+  box-shadow: none;
+}
+.talk[data-chat="true"] .bar:not(.listening) > .write {
+  grid-area: 1 / 2;
+}
+.talk[data-chat="true"] .bar:not(.listening) > :global(.btn.quiet) {
+  flex-direction: row;
+  gap: 0;
+  width: 3rem;
+  min-width: 3rem;
+  height: 3rem;
+  min-height: 3rem;
+  margin: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+}
+.talk[data-chat="true"] .bar:not(.listening) > :global(.btn.quiet):hover {
+  background: var(--mint);
+}
+.talk[data-chat="true"] .bar:not(.listening) > :global(.btn.quiet):nth-of-type(1) {
+  grid-area: 1 / 1;
+}
+.talk[data-chat="true"] .bar:not(.listening) > :global(.btn.quiet):nth-of-type(2) {
+  grid-area: 1 / 3;
+}
+.talk[data-chat="true"] .bar:not(.listening) > :global(.btn.quiet) > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.talk[data-chat="true"] .bar:not(.listening) > .go {
+  grid-area: 1 / 4;
+  width: 3rem;
+  height: 3rem;
+  min-height: 3rem;
+  margin: 0;
+  padding: 0;
+  border-radius: 50%;
+}
+.talk[data-chat="true"] .bar:not(.listening) > .go span {
+  display: none;
+}
+.talk[data-chat="true"] .write textarea {
+  grid-area: 1 / 1;
+  min-height: 3rem;
+  max-height: 8rem;
+  padding: 0.6875rem 0.25rem;
+  font-size: 1.125rem;
+  line-height: 1.45;
+}
+.talk[data-chat="true"] .write label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 @media (forced-colors: active) {

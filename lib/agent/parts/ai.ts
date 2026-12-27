@@ -3,7 +3,7 @@ import type { AiAnswer, AiRequest, Failure } from "./types";
 
 /**
  * Connects Vishakh's agent `askAi` contract to Savio's `lib/ai` fallback order
- * (`saved` -> `code` -> `gemma` -> `flash_lite` -> `groq` -> `sarvam`).
+ * (`saved` -> `code` -> `flash_lite` -> `gemma` -> `groq` -> `sarvam`).
  */
 export async function askAi(request: AiRequest): Promise<AiAnswer | Failure> {
   if (request.text === null && request.image === null) {

@@ -5,7 +5,7 @@ import { nextNeed, type Detail } from "./nextNeed";
 import type { DocType, MaskedText, Paper, Reading, Service, WhoAnswered } from "./parts/types";
 import { sayTestLimit } from "./testLimit";
 import { refresh, type Turn } from "./turn";
-import { asksAbout, asksHow, isAboutBirth, isQuestion, pickPlace, pickService, yesOrNo } from "./understand";
+import { asksAbout, asksHow, asksWhich, isAboutBirth, isGreeting, isOutside, isQuestion, isScrap, pickPlace, pickService, smallTalk, wantsToApply, yesOrNo } from "./understand";
 
 /** The services a document can belong to. The first one is meant when nothing else is known. */
 const belongsTo: Partial<Record<DocType, Service[]>> = {
@@ -28,6 +28,14 @@ function start(turn: Turn, service: Service): boolean {
   if (journey.service) turn.journey = newJourney(journey.lang, journey);
   turn.journey.service = service;
   turn.askForDocument = true;
+  return true;
+}
+
+/** Starts a service because they asked for it, and says at once that they can ask about it. */
+function offer(turn: Turn, service: Service): boolean {
+  const before = turn.journey.service;
+  if (!start(turn, service)) return false;
+  if (before !== service) turn.say.push({ key: `reply.help_${service}` });
   return true;
 }
 
@@ -104,7 +112,7 @@ async function hearButton(turn: Turn): Promise<void> {
     case "service.scholarship":
     case "service.income_certificate":
     case "service.licence_renewal":
-      start(turn, button.slice("service.".length) as Service);
+      offer(turn, button.slice("service.".length) as Service);
       break;
     case "place.IN-KL":
       hearPlace(turn, "IN-KL");
@@ -141,11 +149,16 @@ async function hearButton(turn: Turn): Promise<void> {
   }
 }
 
-/** Plain code picks the service. Only when it cannot, the AI may pick one from our list. */
-async function pickAnyService(turn: Turn, text: string): Promise<{ service: Service; by: WhoAnswered } | null> {
+/** What a message asks for: one of our services, something we do not do, or nothing that can be told. */
+type Wanted = Service | "another_service";
+
+/** Plain code decides first. Only when it cannot, the AI may pick from our list. */
+async function pickAnyService(turn: Turn, text: string): Promise<{ service: Wanted; by: WhoAnswered } | null> {
   const found = pickService(text);
   if (found) return { service: found, by: "code" };
-  const options: Service[] = ["scholarship", "income_certificate", "licence_renewal"];
+  if (isOutside(text)) return { service: "another_service", by: "code" };
+  if (isGreeting(text) || isScrap(text)) return null;
+  const options: Wanted[] = ["scholarship", "income_certificate", "licence_renewal", "another_service"];
   const answer = await turn.parts.askAi({
     job: "pick",
     lang: null,
@@ -156,7 +169,9 @@ async function pickAnyService(turn: Turn, text: string): Promise<{ service: Serv
     visitorId: visitorId(),
   });
   if ("error" in answer) return null;
-  const service = options.find((option) => option === answer.text?.trim());
+  // A model may add quotes or a full stop around the word it picked.
+  const said = answer.text?.toLowerCase().replace(/[^a-z_]/g, "");
+  const service = options.find((option) => option === said);
   return service ? { service, by: answer.answeredBy } : null;
 }
 
@@ -164,7 +179,10 @@ async function hearWords(turn: Turn, text: string): Promise<WhoAnswered> {
   const { need, parts } = turn;
   const topic = asksAbout(text);
   const asks = isQuestion(text) && !asksHow(text); // "How do I renew it?" is answered by the next step
-  const said = yesOrNo(text);
+  const talk = topic ? null : smallTalk(text);
+  // "ફી કેટલી છે?" holds the word for "yes", and "ok, thanks" holds "ok". Neither is an answer to the open question.
+  let said = topic || text.includes("?") ? null : yesOrNo(text);
+  if (talk === "thanks" && said !== "no") said = null;
   let by: WhoAnswered = "code";
   let understood = false;
 
@@ -172,21 +190,39 @@ async function hearWords(turn: Turn, text: string): Promise<WhoAnswered> {
     hearYesOrNo(turn, said, null);
     return by;
   }
+  if (talk) {
+    turn.say.push({ key: talk === "thanks" ? "reply.ask_more" : talk === "about" ? "reply.about_me" : "reply.hello" });
+    turn.onlyTalk = true;
+    return by;
+  }
 
   const { service } = turn.journey;
   const named = pickService(text);
   // A question, or a word about one of the papers, belongs to the plan they already have.
   const isPaper = named === "income_certificate" && service === "scholarship";
+  // "Which scholarship is this for?" is about the plan itself, not about a line in the rules.
+  const which = service === "scholarship" && named === service && asksWhich(text);
+  let outside = false; // asked for something Marga does not do
   if (!service) {
     const picked = await pickAnyService(turn, text);
-    if (picked) {
-      start(turn, picked.service);
+    if (picked?.service === "another_service") {
+      outside = true;
+      by = picked.by;
+    } else if (picked) {
+      offer(turn, picked.service);
       by = picked.by;
       understood = true;
     }
   } else if (named && !topic && !isPaper) {
     understood = true;
-    if (!start(turn, named)) return by;
+    // With a plan already there, "I need to apply for a scholarship" is about another one. Ask before dropping it.
+    const another = named === service && turn.journey.plan && (which || (!asks && wantsToApply(text)));
+    if (another && !(await parts.toDate(text))) {
+      if (which) turn.say.push({ key: "reply.which_scholarship" });
+      turn.wish = { kind: "new_plan" };
+      return by;
+    }
+    if (!offer(turn, named)) return by;
   }
 
   const place = pickPlace(text);
@@ -207,9 +243,13 @@ async function hearWords(turn: Turn, text: string): Promise<WhoAnswered> {
   if (topic && turn.journey.service) {
     turn.answer = answerRule(topic, turn.journey, turn.rules, turn.today);
     if (!turn.answer) turn.unknown = text;
-  } else if (service && (asks || !understood)) {
-    turn.unknown = text;
+  } else if (service && !which && (asks || !understood)) {
+    if (!named && !topic && isOutside(text)) turn.say.push({ key: "error.invalid_request" });
+    else turn.unknown = text;
   } else if (!turn.journey.service) {
+    // Say which of the two it was, then what Marga can do. The question "What do you need?" follows.
+    if (outside) turn.say.push({ key: "error.invalid_request" });
+    else if (!understood && !topic) turn.say.push({ key: "reply.not_understood" });
     turn.say.push({ key: "instead.not_covered" });
   }
   return by;

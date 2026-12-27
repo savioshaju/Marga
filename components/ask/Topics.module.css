@@ -45,13 +45,14 @@
 .tile:is(:hover, :focus-visible) > svg:last-child {
   transform: translateX(0.35rem);
 }
-.tile:is(:hover, :focus-visible) .coin {
+/* The same drawings stand on the ask page's choices, and move there too. */
+:is(.tile, :global(.btn)):is(:hover, :focus-visible) .coin {
   transform: translateY(-5px);
 }
-.tile:is(:hover, :focus-visible) .car {
+:is(.tile, :global(.btn)):is(:hover, :focus-visible) .car {
   transform: translateX(3.5px);
 }
-.tile:is(:hover, :focus-visible) .tassel {
+:is(.tile, :global(.btn)):is(:hover, :focus-visible) .tassel {
   animation: swing 0.9s ease-in-out;
 }
 @keyframes swing {

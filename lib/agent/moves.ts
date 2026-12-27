@@ -55,10 +55,9 @@ function askNext(turn: Turn): void {
     case "paper": {
       const unsure = journey.papers.some(({ paper, have }) => paper === need.paper && have === "not_sure");
       const fee = need.paper === "fee" && rules.find((rule) => rule.kind === "fee" && rule.service === journey.service);
-      if (unsure) turn.say.push({ key: "reply.looks_like" });
+      if (unsure) turn.say.push({ key: "reply.if_unsure" });
       if (fee) turn.say.push({ ...ruleInWords(fee), sources: [refOf(fee)] });
-      const hasPicture = parts.pictureOf(need.paper) !== null;
-      ask("question.have_paper", ["button.yes", "button.no", ...(hasPicture && !unsure ? ["button.not_sure"] : [])], {
+      ask("question.have_paper", ["button.yes", "button.no", ...(unsure ? [] : ["button.not_sure"])], {
         paper: { paper: need.paper },
       });
       break;
@@ -223,7 +222,9 @@ const plan: DoMove = async (turn) => {
     if (answer) turn.say.push(answer);
     else if (unknown) {
       turn.written = await askFreely(turn, unknown);
-      if (!turn.written) turn.say.push({ key: isQuestion(unknown) ? "reply.no_line" : "reply.not_understood" });
+      if (!turn.written) {
+        turn.say.push({ key: isQuestion(unknown) ? "reply.no_line" : "reply.not_understood" }, { key: "reply.you_can_ask" });
+      }
     }
     askNext(turn);
     return true;

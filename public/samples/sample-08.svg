@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="420" viewBox="0 0 800 420">
+  <rect width="800" height="420" fill="#FFF9EF" stroke="#76746E" stroke-width="4"/>
+  <text x="620" y="48" font-family="sans-serif" font-size="28" font-weight="bold" fill="#99291F" opacity="0.75">SAMPLE</text>
+  <g>
+  <text x="40" y="90" font-family="sans-serif" font-size="22" fill="#101321">SAMPLE - FORM 2</text>
+  <text x="40" y="132" font-family="sans-serif" font-size="22" fill="#101321">Application for Renewal of Driving Licence</text>
+  <text x="40" y="174" font-family="sans-serif" font-size="22" fill="#101321">Portal: https://parivahan.gov.in</text>
+  <text x="40" y="216" font-family="sans-serif" font-size="22" fill="#101321">Official Fee: Rs 200</text>
+  </g>
+</svg>

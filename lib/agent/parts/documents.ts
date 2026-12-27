@@ -1,47 +1,45 @@
 import type { Journey } from "@/lib/agent/types";
-import { lastValidDay } from "@/lib/planner/lastSafeDay";
+import { checkDocument as runSavioCheckDocument } from "@/lib/documents/check";
+import { readDocument as runSavioReadDocument } from "@/lib/reading";
 import { todayInIndia } from "@/lib/planner/dates";
 import { matchNames } from "./language";
 import { getRules } from "./rules";
 import type { Detail, DetailName, DocType, DocumentCheck, Paper, Reading, Sample } from "./types";
 
-/** Checks one uploaded paper against the day it is submitted, not today. */
+export { runSavioReadDocument as readDocument };
+
+/** Checks one uploaded paper against the day it is submitted, using Savio's checkDocument + Pranav's rules + Kishan's matchNames. */
 export function checkDocument(paper: Paper, reading: Reading, journey: Journey): DocumentCheck {
   const { submitOn, collegeDate, lastDate, certificateFrom, holderName } = journey.facts;
   const checkedFor = submitOn ?? [collegeDate, lastDate].filter((day) => day !== null).sort()[0] ?? todayInIndia();
-  const check: DocumentCheck = { paper, result: "ready", reasons: [], expiresOn: null, checkedFor, nameMatch: null };
-  const fix = (reason: DocumentCheck["reasons"][number]): DocumentCheck => ({
-    ...check,
-    result: "fix",
-    reasons: [...check.reasons, reason],
-  });
-  if (!reading.readable) return fix("not_readable");
-  if (reading.docType !== paper) return fix("wrong_type");
 
-  const read = (name: DetailName) => {
-    const value = reading.details.find((detail) => detail.name === name && detail.confirmed)?.value;
-    return typeof value === "string" ? value : null;
-  };
-  const name = read("holder_name");
-  if (name && holderName) check.nameMatch = matchNames(holderName, name);
-
-  const issued = read("issue_date");
+  const place = journey.place === "IN" ? "IN-KL" : journey.place;
   let months: number | null = null;
   if (paper === "income_certificate") {
-    // Someone can check a certificate before we know their state, so look at the only state we cover.
-    const place = journey.place === "IN" ? "IN-KL" : journey.place;
     for (const rule of getRules("income_certificate", place, checkedFor, journey.whatIf)) {
       if (rule.kind === "validity") months = rule.value.months;
     }
   }
-  check.expiresOn = lastValidDay(issued, read("expiry_date"), months);
-  if (check.nameMatch?.result === "different") return fix("name_differs");
-  // An old licence has often expired. That is why it is being renewed.
-  if (paper !== "old_licence") {
-    if (certificateFrom && issued && issued < certificateFrom) return fix("expired");
-    if (check.expiresOn && check.expiresOn < checkedFor) return fix("expired");
-  }
-  return check.nameMatch?.result === "unsure" ? { ...check, result: "ask_person" } : check;
+
+  const confirmedName = reading.details.find((d) => d.name === "holder_name" && d.confirmed)?.value;
+  const nameMatch =
+    typeof confirmedName === "string" && holderName
+      ? matchNames(holderName, confirmedName)
+      : null;
+
+  const result = runSavioCheckDocument(
+    paper,
+    reading as unknown as Parameters<typeof runSavioCheckDocument>[1],
+    {
+      checkedFor,
+      nameMatch,
+      certificateFrom,
+      validityMonths: months ?? 12,
+      requireConfirmed: true,
+    }
+  );
+
+  return result as unknown as DocumentCheck;
 }
 
 // ---------- The 12 samples of our schema. Every person, office and address in them is invented. ----------

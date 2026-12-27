@@ -1,0 +1,32 @@
+{
+  "id": "sample-05",
+  "title": "Scholarship notice in English",
+  "docType": "scholarship_notice",
+  "docLang": "en",
+  "file": "sample-05.svg",
+  "readingFile": "sample-05.reading.json",
+  "rightAnswers": [
+    {
+      "name": "title",
+      "value": "Sample Merit Scholarship 2027"
+    },
+    {
+      "name": "college_date",
+      "value": "2027-02-15"
+    },
+    {
+      "name": "last_date",
+      "value": "2027-02-22"
+    },
+    {
+      "name": "fee_rupees",
+      "value": 0
+    },
+    {
+      "name": "papers",
+      "value": [
+        "income_certificate"
+      ]
+    }
+  ]
+}

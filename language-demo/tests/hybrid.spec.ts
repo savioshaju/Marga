@@ -112,14 +112,15 @@ test("Gemini + Qdrant routing uses filters, masks identifiers and validates refe
   expect(result.retrieval).toBe("hybrid");
   expect(result.cards[0].source).toBe("gov-income-validity@1");
   expect(result.text).not.toContain("invented");
-  expect(calls).toHaveLength(2);
+  expect(calls).toHaveLength(3);
+  expect(calls[2].url).toContain("flash-lite:generateContent");
   expect(calls[0].body.taskType).toBe("RETRIEVAL_QUERY");
   expect(JSON.stringify(calls[0])).not.toContain("37");
   expect(calls[1].body.filter.must).toEqual([{key:"service",match:{value:"income_certificate"}},{key:"place",match:{any:["IN","IN-KL"]}}]);
   await ask("Kerala income certificate validity for 1234 5678 9123");
   await ask("Kerala income certificate validity for person@example.org");
   await ask("unrelated text");
-  expect(calls).toHaveLength(2);
+  expect(calls).toHaveLength(3);
   globalThis.fetch=async()=>{throw Error("offline")};
   expect(await ask("Kerala income certificate validity")).toMatchObject({retrieval:"degraded",status:"found"});
 });

@@ -10,7 +10,11 @@ Development starts a private loopback Qdrant instance on a free port and indexes
 
 Use `npm run test:rag -- --qdrant` from a second terminal to require actual Qdrant responses. For supported hybrid answers, `vectorBackend` is `qdrant` or `memory`. Directory, template and live web answers can use other paths.
 
-Production uses the root `.env.local` or host secrets. For hosted Qdrant, set `QDRANT_URL` and a read-only `QDRANT_API_KEY` for an indexed collection. The default encoder is multilingual E5. Gemini requires `RAG_EMBEDDINGS=gemini`, `GEMINI_API_KEY` and a separate index built with the same model. Only the provisioning operator needs `QDRANT_WRITE_KEY`. Never share the entire environment file. Without a URL, production uses in-memory E5 and BM25. Production does not launch a database.
+**Optional answer generation.** Set only `GEMINI_API_KEY` in the server environment or root `.env.local` and restart. Leave `RAG_EMBEDDINGS=local` for E5. No reindex or separate AI URL is needed. Eligible answers send only verified statements and the language to Gemini 3.5 Flash-Lite. It may format the statements as paragraphs or bullets. Claims and citations stay intact. Unavailable, unsafe or changed responses fall back to templates. Without the key the optional `SAVIO_AI_URL` integration still works if configured.
+
+To verify a real model response, run `npm run test:rag -- --qdrant --flash-lite` against the configured development server. This makes billable model requests when a key is set. The check requires a verified Flash-Lite answer as well as Qdrant retrieval.
+
+Production uses the root `.env.local` or host secrets. For hosted Qdrant, set `QDRANT_URL` and a read-only `QDRANT_API_KEY` for an indexed collection. The default encoder is multilingual E5. Switching **embeddings** to Gemini requires `RAG_EMBEDDINGS=gemini`, `GEMINI_API_KEY` and a matching separate index. Only the provisioning operator needs `QDRANT_WRITE_KEY`. Never share the entire environment file. Without a URL, production uses in-memory E5 and BM25. Production does not launch a database.
 
 ## Standalone demo and Qdrant provisioning
 

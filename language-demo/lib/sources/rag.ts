@@ -1,3 +1,4 @@
+import {composeWithFlashLite} from "./flash-lite";
 import {searchGovernment} from "./web";
 import {localAnswer,type Question} from "./local";
 import {localize} from "./localize";
@@ -40,7 +41,7 @@ export async function answerQuestion(input:RagInput,signal=AbortSignal.timeout(1
   const mode=retrieval as "local"|"hybrid"|"degraded";
   const local={...answer,retrieval:mode,
     ...(mode==="hybrid"?{vectorBackend:process.env.QDRANT_URL?"qdrant":"memory"}:{})};
-  if(answer.cards.some(c=>c.source.startsWith("national-"))) return local;
+  const national=answer.cards.some(c=>c.source.startsWith("national-"));
   if(answer.answeredBy==="directory" || ("refusal" in answer && answer.refusal) || signal.aborted) return local;
   if(answer.status==="unavailable" && question.length<=512 && (!input.place || /\b(?:itr[ -]?1|income tax return)\b/i.test(question))) {
     const web=await searchGovernment(question,signal);
@@ -49,8 +50,14 @@ export async function answerQuestion(input:RagInput,signal=AbortSignal.timeout(1
     if(!localized.claims.length) return local;
     return {...web,...localized,detectedLang:answer.detectedLang,retrieval:"local" as const};
   }
-  const url = process.env.SAVIO_AI_URL;
-  if (!url || answer.status !== "found" || !answer.claims.length) return local;
+  if(answer.status!=="found" || !answer.claims.length || !maskedQuery(national ? question.replace(/\b(pan|aadhaar|aadhar)\b/gi,"") : question)) return local;
+  const key=process.env.GEMINI_API_KEY?.trim();
+  if(key) {
+    const text=await composeWithFlashLite(answer,key,signal);
+    return text ? {...local,text,answeredBy:"flash_lite" as const} : local;
+  }
+  const url=process.env.SAVIO_AI_URL;
+  if(!url || national) return local;
 
   // Keep the raw question local. Savio's keyword shortcuts inspect text, not rules.
   const request = {

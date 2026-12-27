@@ -42,7 +42,7 @@ export async function runTurn(...args:Parameters<typeof plan>):Promise<TurnResul
   if(!asks && !local.claims.length && !refusal && !(local.status==="clarify" && local.service)) return plan(...args);
   let result:Answer|typeof local=local;
   // No personal text is needed to serve a refusal or an unknown topic.
-  if(local.status!=="clarify" && !refusal && (local.service || /ITR[ -]?1|income tax return|Hyderabad|Ahmedabad|Telangana|Gujarat|तेलंगाना|తెలంగాణ|ગુજરાત/i.test(question) || local.status==="unavailable" && mentionedPlaces(question).size>0) &&
+  if(local.status!=="clarify" && !refusal && (local.service || local.cards.some(c=>c.source.startsWith("national-")) || /ITR[ -]?1|income tax return|Hyderabad|Ahmedabad|Telangana|Gujarat|तेलंगाना|తెలంగాణ|ગુજરાત/i.test(question) || local.status==="unavailable" && mentionedPlaces(question).size>0) &&
     !/@|https?:|(?:\p{Nd}[\s()./-]*){4,}|\b(name is|account|phone|mobile|address|registration number)\b/iu.test(question)) {
     try {
       const response=await fetch("/api/rag",{method:"POST",headers:{"Content-Type":"application/json"},

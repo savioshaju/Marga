@@ -86,6 +86,10 @@ function detectDocType(text: string): DocType {
   ) {
     return "old_licence";
   }
+  const scholarship = lower.includes("scholarship") || lower.includes("സ്കോളർഷിപ്പ്") || lower.includes("छात्रवृत्ति");
+  // A scholarship notice names the income certificate among its papers, so it is recognised before the certificate.
+  const announced = /notice|last date|who can apply|how to apply|eligibility|അറിയിപ്പ്|അവസാന തീയതി|सूचना|अंतिम तिथि/.test(lower);
+  if (scholarship && announced) return "scholarship_notice";
   if (
     lower.includes("income certificate") ||
     lower.includes("annual family income") ||
@@ -94,13 +98,7 @@ function detectDocType(text: string): DocType {
   ) {
     return "income_certificate";
   }
-  if (
-    lower.includes("scholarship") ||
-    lower.includes("സ്കോളർഷിപ്പ്") ||
-    lower.includes("छात्रवृत्ति")
-  ) {
-    return "scholarship_notice";
-  }
+  if (scholarship) return "scholarship_notice";
   if (/\bform\s*1a\b/i.test(text)) return "form_1a";
   if (/\bform\s*1\b/i.test(text)) return "form_1";
   if (/\bform\s*2\b/i.test(text)) return "form_2";

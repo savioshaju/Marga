@@ -1,7 +1,7 @@
 "use client";
 
 import { Icon } from "./Icon";
-import { setTheme, useTheme } from "./preferences";
+import { switchTheme, useTheme } from "./preferences";
 import { useWords } from "./words/WordsProvider";
 import s from "./Header.module.css";
 
@@ -18,7 +18,7 @@ export function ThemeButton() {
       aria-label={t("button.dark_mode")}
       title={t("button.dark_mode")}
       className="btn"
-      onClick={() => setTheme(dark ? "light" : "dark")}
+      onClick={(event) => switchTheme(dark ? "light" : "dark", event.currentTarget)}
     >
       <span className={s.sky}>
         <span className={s.knob}>

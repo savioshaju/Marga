@@ -3,6 +3,7 @@ import { askAi } from "@/lib/ai";
 import { AiError } from "@/lib/ai/types";
 import { hidePrivate } from "@/lib/privacy";
 import { maskSensitiveImage } from "./mask-image";
+import { readPicture } from "./ocr";
 import { parseReadingFromText } from "./parser";
 import { extractPdfPages } from "./pdf-browser";
 import type { FormCheck } from "@/lib/checks/types";
@@ -34,17 +35,8 @@ export interface ReadDocumentOptions {
 async function runTesseractOcr(
   file: File
 ): Promise<{ text: string; confidence: number }> {
-  const { createWorker } = await import("tesseract.js");
-  const worker = await createWorker("eng+hin+mal");
-  try {
-    const buffer = await file.arrayBuffer();
-    const {
-      data: { text, confidence },
-    } = await worker.recognize(Buffer.from(buffer));
-    return { text, confidence };
-  } finally {
-    await worker.terminate();
-  }
+  const { text, confidence } = await readPicture(Buffer.from(await file.arrayBuffer()));
+  return { text, confidence };
 }
 
 async function fileToDataUrl(file: File): Promise<string> {

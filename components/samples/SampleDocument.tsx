@@ -13,7 +13,7 @@ type Props = {
 };
 
 /**
- * Draws an invented document from its own words. It is always stamped SAMPLE, in the reader's language.
+ * Draws a document from its own words. An invented one is stamped SAMPLE, in the reader's language.
  * Every size is in em, so a small font size gives a small picture of the same document.
  */
 export function SampleDocument({ reading, marked = false, active }: Props) {

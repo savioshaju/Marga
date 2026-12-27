@@ -191,7 +191,7 @@ async function hearWords(turn: Turn, text: string): Promise<WhoAnswered> {
     return by;
   }
   if (talk) {
-    turn.say.push({ key: talk === "thanks" ? "reply.ask_more" : talk === "about" ? "reply.about_me" : "reply.hello" });
+    turn.say.push({ key: talk === "thanks" ? "reply.ask_more" : talk === "ai" ? "reply.am_ai" : talk === "about" ? "reply.about_me" : "reply.hello" });
     turn.onlyTalk = true;
     return by;
   }
@@ -247,10 +247,15 @@ async function hearWords(turn: Turn, text: string): Promise<WhoAnswered> {
     if (!named && !topic && isOutside(text)) turn.say.push({ key: "error.invalid_request" });
     else turn.unknown = text;
   } else if (!turn.journey.service) {
-    // Say which of the two it was, then what Marga can do. The question "What do you need?" follows.
-    if (outside) turn.say.push({ key: "error.invalid_request" });
-    else if (!understood && !topic) turn.say.push({ key: "reply.not_understood" });
-    turn.say.push({ key: "instead.not_covered" });
+    // A question or a sentence that plain code cannot place is put to the AI. "What do you need?" follows either way.
+    const sentence = isQuestion(text) || text.trim().split(/\s+/).length > 2;
+    if (!outside && !understood && !topic && sentence && !isScrap(text) && !isOutside(text)) turn.unknown = text;
+    else {
+      // Say which of the two it was, then what Marga can do.
+      if (outside) turn.say.push({ key: "error.invalid_request" });
+      else if (!understood && !topic) turn.say.push({ key: "reply.not_understood" });
+      turn.say.push({ key: "instead.not_covered" });
+    }
   }
   return by;
 }
@@ -258,7 +263,7 @@ async function hearWords(turn: Turn, text: string): Promise<WhoAnswered> {
 /** Takes in what the person said, tapped or showed. Gives who picked the service. */
 export async function hear(turn: Turn, masked: MaskedText): Promise<WhoAnswered> {
   const { message, parts } = turn;
-  if (message.from !== "button") turn.refusal = await parts.findRefusal(masked);
+  if (message.from !== "button") turn.refusal = await parts.findRefusal(masked, Boolean(message.reading));
   if (turn.refusal) return "code"; // nothing in a refused message or document is used
   if (message.reading) hearDocument(turn, message.reading);
   else if (message.from === "button") await hearButton(turn);

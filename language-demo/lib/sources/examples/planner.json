@@ -1,0 +1,222 @@
+[
+  {
+    "id": "scholarship-needs-income",
+    "version": 1,
+    "plainRule": "The scholarship needs an income certificate.",
+    "officialLine": "SAMPLE LINE: Applicants must attach a valid income certificate.",
+    "officialLang": "en",
+    "url": "/sample-authority",
+    "status": "in_force",
+    "lastChecked": "2026-12-26",
+    "isSample": true
+  },
+  {
+    "id": "scholarship-college-date",
+    "version": 1,
+    "plainRule": "The college stops checking papers on 15 February 2027.",
+    "officialLine": "SAMPLE LINE: College verification closes on 15 February 2027.",
+    "officialLang": "en",
+    "url": "/sample-authority",
+    "status": "in_force",
+    "lastChecked": "2026-12-26",
+    "isSample": true
+  },
+  {
+    "id": "scholarship-last-date",
+    "version": 1,
+    "plainRule": "The last date to apply is 22 February 2027.",
+    "officialLine": "SAMPLE LINE: The last date to apply is 22 February 2027.",
+    "officialLang": "en",
+    "url": "/sample-authority",
+    "status": "in_force",
+    "lastChecked": "2026-12-26",
+    "isSample": true
+  },
+  {
+    "id": "income-days",
+    "version": 1,
+    "plainRule": "An income certificate takes 6 working days.",
+    "officialLine": "SAMPLE LINE: Income certificates are issued within 6 working days.",
+    "officialLang": "en",
+    "url": "/sample-authority",
+    "status": "in_force",
+    "lastChecked": "2026-12-26",
+    "isSample": true
+  },
+  {
+    "id": "income-validity",
+    "version": 1,
+    "plainRule": "An income certificate is valid for 12 months.",
+    "officialLine": "SAMPLE LINE: An income certificate is valid for 12 months from the date of issue.",
+    "officialLang": "en",
+    "url": "/sample-authority",
+    "status": "in_force",
+    "lastChecked": "2026-12-26",
+    "isSample": true
+  },
+  {
+    "id": "income-upload-limit",
+    "version": 1,
+    "plainRule": "A file can have 10 pages of 100 KB each.",
+    "officialLine": "SAMPLE LINE: Each page must be under 100 KB and each file under 10 pages.",
+    "officialLang": "en",
+    "url": "/sample-authority",
+    "status": "in_force",
+    "lastChecked": "2026-12-26",
+    "isSample": true
+  },
+  {
+    "id": "income-where",
+    "version": 1,
+    "plainRule": "The village office gives the income certificate.",
+    "officialLine": "SAMPLE LINE: Apply for the income certificate at the Sample Village Office.",
+    "officialLang": "en",
+    "url": "/sample-authority",
+    "status": "in_force",
+    "lastChecked": "2026-12-26",
+    "isSample": true
+  },
+  {
+    "id": "income-needs-ration-card",
+    "version": 1,
+    "plainRule": "An income certificate needs a ration card.",
+    "officialLine": "SAMPLE LINE: The applicant must show a ration card.",
+    "officialLang": "en",
+    "url": "/sample-authority",
+    "status": "in_force",
+    "lastChecked": "2026-12-26",
+    "isSample": true
+  },
+  {
+    "id": "licence-old-licence",
+    "version": 1,
+    "plainRule": "The renewal needs the old licence.",
+    "officialLine": "SAMPLE LINE: The application must come with the old driving licence.",
+    "officialLang": "en",
+    "url": "/sample-authority",
+    "status": "in_force",
+    "lastChecked": "2026-12-26",
+    "isSample": true
+  },
+  {
+    "id": "licence-form-2",
+    "version": 1,
+    "plainRule": "The renewal needs Form 2.",
+    "officialLine": "SAMPLE LINE: An application for renewal is made in Form 2.",
+    "officialLang": "en",
+    "url": "/sample-authority",
+    "status": "in_force",
+    "lastChecked": "2026-12-26",
+    "isSample": true
+  },
+  {
+    "id": "licence-form-1",
+    "version": 1,
+    "plainRule": "The renewal needs Form 1.",
+    "officialLine": "SAMPLE LINE: The applicant declares physical fitness in Form 1.",
+    "officialLang": "en",
+    "url": "/sample-authority",
+    "status": "in_force",
+    "lastChecked": "2026-12-26",
+    "isSample": true
+  },
+  {
+    "id": "licence-photo",
+    "version": 1,
+    "plainRule": "The renewal needs a photo.",
+    "officialLine": "SAMPLE LINE: The applicant must give a recent photo.",
+    "officialLang": "en",
+    "url": "/sample-authority",
+    "status": "in_force",
+    "lastChecked": "2026-12-26",
+    "isSample": true
+  },
+  {
+    "id": "licence-medical-age",
+    "version": 1,
+    "plainRule": "Form 1A is needed above age 40.",
+    "officialLine": "SAMPLE LINE: A medical certificate in Form 1A is needed from applicants above 40 years of age.",
+    "officialLang": "en",
+    "url": "/sample-authority",
+    "status": "in_force",
+    "lastChecked": "2026-12-26",
+    "isSample": true
+  },
+  {
+    "id": "licence-medical-age",
+    "version": 2,
+    "plainRule": "Proposed: Form 1A is needed only above age 60.",
+    "officialLine": "SAMPLE LINE: A medical certificate will be needed from applicants above 60 years of age.",
+    "officialLang": "en",
+    "url": "/sample-authority",
+    "status": "proposed",
+    "lastChecked": "2026-12-26",
+    "isSample": true
+  },
+  {
+    "id": "licence-fee",
+    "version": 1,
+    "plainRule": "The renewal fee is 200 rupees.",
+    "officialLine": "SAMPLE LINE: The fee for renewal is 200 rupees.",
+    "officialLang": "en",
+    "url": "/sample-authority",
+    "status": "in_force",
+    "lastChecked": "2026-12-26",
+    "isSample": true
+  },
+  {
+    "id": "licence-window",
+    "version": 1,
+    "plainRule": "Renew from 12 months before the expiry date to 12 months after it.",
+    "officialLine": "SAMPLE LINE: Renewal is open from 12 months before the expiry date to 12 months after it.",
+    "officialLang": "en",
+    "url": "/sample-authority",
+    "status": "in_force",
+    "lastChecked": "2026-12-26",
+    "isSample": true
+  },
+  {
+    "id": "licence-test-late",
+    "version": 1,
+    "plainRule": "The driving test is needed again more than 12 months after the expiry date.",
+    "officialLine": "SAMPLE LINE: A driving test is needed when more than 12 months have passed since the expiry date.",
+    "officialLang": "en",
+    "url": "/sample-authority",
+    "status": "in_force",
+    "lastChecked": "2026-12-26",
+    "isSample": true
+  },
+  {
+    "id": "licence-test-age",
+    "version": 1,
+    "plainRule": "Proposed: the driving test is needed at renewal from age 75.",
+    "officialLine": "SAMPLE LINE: Applicants of 75 years or more will take a driving test at renewal.",
+    "officialLang": "en",
+    "url": "/sample-authority",
+    "status": "proposed",
+    "lastChecked": "2026-12-26",
+    "isSample": true
+  },
+  {
+    "id": "licence-test-challan",
+    "version": 1,
+    "plainRule": "Proposed: the driving test is needed for drivers with past challans.",
+    "officialLine": "SAMPLE LINE: Drivers with a challan history will take a driving test at renewal.",
+    "officialLang": "en",
+    "url": "/sample-authority",
+    "status": "proposed",
+    "lastChecked": "2026-12-26",
+    "isSample": true
+  },
+  {
+    "id": "licence-where-form-1a",
+    "version": 1,
+    "plainRule": "A registered doctor gives Form 1A.",
+    "officialLine": "SAMPLE LINE: Form 1A is given by a registered doctor at the Sample clinic.",
+    "officialLang": "en",
+    "url": "/sample-authority",
+    "status": "in_force",
+    "lastChecked": "2026-12-26",
+    "isSample": true
+  }
+]

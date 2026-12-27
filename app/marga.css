@@ -751,3 +751,49 @@ html.theme-changing {
     opacity: 0.75;
   }
 }
+
+/* ---------- From one page to the next ---------- */
+
+/* The old page fades away on top, while the new one rises in by itself beneath. The header stays where it is. */
+header.shell {
+  view-transition-name: site-header;
+}
+::view-transition-group(.page-swap) {
+  animation: none;
+}
+::view-transition-old(.page-swap) {
+  z-index: 1;
+  mix-blend-mode: normal;
+  animation: page-leave 0.22s var(--ease-out) both;
+}
+::view-transition-new(.page-swap) {
+  mix-blend-mode: normal;
+  animation: none;
+}
+@keyframes page-leave {
+  to {
+    opacity: 0;
+  }
+}
+
+/* ---------- Night and day spread out from their switch ---------- */
+
+html.theme-reveal,
+html.theme-reveal * {
+  transition: none !important;
+}
+/* Everything but the page itself is pictured as one, so that one circle can uncover it all. */
+html.theme-reveal * {
+  view-transition-name: none !important;
+}
+html.theme-reveal::view-transition-old(root),
+html.theme-reveal::view-transition-new(root) {
+  mix-blend-mode: normal;
+  animation: none;
+}
+
+/* ---------- The page behind a dialog steps back ---------- */
+
+.dialog::backdrop {
+  backdrop-filter: blur(5px);
+}

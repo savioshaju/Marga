@@ -83,10 +83,12 @@ export function Says({ about, isReply, keepKeyboard, aloud, busy, children }: Sa
   );
 }
 
-type Look = { tone: "stop" | "good" | "fix" | "plain"; icon: IconName | null };
+type Look = { tone: "stop" | "good" | "fix" | "care" | "plain"; icon: IconName | null };
 
 /** Colour and icon of one sentence. The words always say the same thing as the colour. */
 function lookOf(key: string | null): Look {
+  // Someone in distress is not warned off: the reply is warm, not red.
+  if (key === "refusal.need_help") return { tone: "care", icon: "heart" };
   if (key?.startsWith("refusal.")) return { tone: "stop", icon: "shield" };
   if (key?.startsWith("error.") || key === "form.warning") return { tone: "stop", icon: "alert" };
   if (key?.startsWith("sign.")) return { tone: "plain", icon: "cross" };
@@ -115,7 +117,8 @@ export function Answer({ now, children }: AnswerProps) {
 
   const hintKey = need.kind === "detail" ? need.ask : null;
   const showKey = need.kind === "document" ? (need.docType === "old_licence" ? "show_licence" : "show_notice") : null;
-  const hint = hintKey ?? showKey;
+  const inDistress = lines.some((line) => line.key === "refusal.need_help");
+  const hint = inDistress ? null : (hintKey ?? showKey);
   // The page to apply on, a reminder and a slip belong to the summed-up plan, not to every reply after it.
   const isSummary = /^reply\.(apply_by|too_late|all_ready|have_all)$/.test(lines.at(-1)?.key ?? "");
   const done = need.kind === "done" && journey.plan !== null && headline === lines.at(-1) && isSummary;
@@ -148,7 +151,17 @@ export function Answer({ now, children }: AnswerProps) {
           </p>
         )}
       </div>
-      {children}
+      {!inDistress && children}
+      {inDistress && (
+        <div className="row actions">
+          <a className="btn primary" href="tel:14416">
+            {t("button.call", { number: "14416" })}
+          </a>
+          <a className="btn secondary" href="tel:112">
+            {t("button.call", { number: "112" })}
+          </a>
+        </div>
+      )}
       {done && (
         <div className="row actions">
           <OfficialPage link={official} kind="primary" />

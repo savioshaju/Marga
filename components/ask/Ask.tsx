@@ -11,7 +11,7 @@ import { WhatIf } from "@/components/plan/WhatIf";
 import { show } from "@/components/show";
 import { useWords } from "@/components/words/WordsProvider";
 import type { Journey, Paper, UserMessage } from "@/lib/agent";
-import { shown, tap, typed } from "@/lib/agent/messages";
+import { shown, tap } from "@/lib/agent/messages";
 import type { Need } from "@/lib/agent/nextNeed";
 import { readSample, type DocType, type Reading } from "@/lib/agent/parts";
 import { clearStart, readStart } from "@/lib/agent/start";
@@ -260,16 +260,6 @@ export function Ask() {
             )}
             <div key="dock" className={s.dock}>
               {isStart && <Village />}
-              {/* Questions to tap, for someone who does not know what to ask. */}
-              {!isStart && !waiting && now && now.canAsk.length > 0 && (
-                <div className={s.asks} role="group" aria-label={t("label.you_can_ask")}>
-                  {now.canAsk.map((topic) => (
-                    <button key={topic} className={s.ask} type="button" onClick={() => void send(typed(t(`ask.${topic}`)))}>
-                      {t(`ask.${topic}`)}
-                    </button>
-                  ))}
-                </div>
-              )}
               <TalkBox
                 busy={busy}
                 examples={isStart}
@@ -325,12 +315,12 @@ export function Ask() {
           paper={upload.paper}
           onSample={(id) => void openSample(id, upload.paper)}
           onReading={(reading) => void openReading(reading, upload.paper)}
-          onClose={() => setUpload(null)}
+          onClose={() => void show(() => setUpload(null))}
         />
       )}
       {leaving && (
         <NewPlanDialog
-          onKeep={() => setLeaving(false)}
+          onKeep={() => void show(() => setLeaving(false))}
           onStart={() => {
             setLeaving(false);
             setWaiting(null);

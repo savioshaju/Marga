@@ -1,0 +1,10 @@
+{
+  "form":"income_ta",
+  "formLang":"ta",
+  "fields":[
+    {"name":"title","label":"வருமான சான்றிதழ் விண்ணப்பம்","source":"sample09-title@1"},
+    {"name":"number","label":"படிவம்","source":"sample09-number@1"},
+    {"name":"website","label":"இணையதளம்","source":"sample09-website@1"},
+    {"name":"fee","label":"கட்டணம்","source":"sample09-fee@1"}
+  ]
+}

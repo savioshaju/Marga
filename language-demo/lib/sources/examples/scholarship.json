@@ -1,0 +1,74 @@
+[
+  {
+    "id": "sample-05",
+    "text": "SAMPLE - Sample Merit Scholarship 2027. College verification closes: 15 February 2027. Last date: 22 February 2027. Fee: No fee. Required: Income Certificate.",
+    "docLang": "en",
+    "isSample": true,
+    "details": [
+      {
+        "name": "college_date",
+        "value": "2027-02-15",
+        "original": "College verification closes: 15 February 2027",
+        "lang": "en",
+        "sure": "high",
+        "confirmed": true
+      },
+      {
+        "name": "last_date",
+        "value": "2027-02-22",
+        "original": "Last date: 22 February 2027",
+        "lang": "en",
+        "sure": "high",
+        "confirmed": true
+      }
+    ]
+  },
+  {
+    "id": "sample-06",
+    "text": "SAMPLE - नमूना छात्रवृत्ति योजना 2027. कॉलेज सत्यापन: 15/02/2027 तक. अंतिम तिथि: 22/02/2027. शुल्क: निःशुल्क. दस्तावेज़: आय प्रमाण पत्र.",
+    "docLang": "hi",
+    "isSample": true,
+    "details": [
+      {
+        "name": "college_date",
+        "value": "2027-02-15",
+        "original": "कॉलेज सत्यापन: 15/02/2027 तक",
+        "lang": "hi",
+        "sure": "high",
+        "confirmed": true
+      },
+      {
+        "name": "last_date",
+        "value": "2027-02-22",
+        "original": "अंतिम तिथि: 22/02/2027",
+        "lang": "hi",
+        "sure": "high",
+        "confirmed": true
+      }
+    ]
+  },
+  {
+    "id": "sample-07",
+    "text": "SAMPLE - മാതൃകാ സ്കോളർഷിപ്പ് 2027. കോളേജ് പരിശോധന 15/02/2027 വരെ. അവസാന തീയതി 22/02/2027. ഫീസ് ഇല്ല. വരുമാന സർട്ടിഫിക്കറ്റ്.",
+    "docLang": "ml",
+    "isSample": true,
+    "details": [
+      {
+        "name": "college_date",
+        "value": "2027-02-15",
+        "original": "കോളേജ് പരിശോധന 15/02/2027 വരെ",
+        "lang": "ml",
+        "sure": "high",
+        "confirmed": true
+      },
+      {
+        "name": "last_date",
+        "value": "2027-02-22",
+        "original": "അവസാന തീയതി 22/02/2027",
+        "lang": "ml",
+        "sure": "high",
+        "confirmed": true
+      }
+    ]
+  }
+]

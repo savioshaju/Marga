@@ -3,7 +3,8 @@ import type { Plan } from "@/lib/planner/types";
 import type { DetailName, DocType, DocumentCheck, Paper, RuleRecord } from "./parts/types";
 import { findRuleIn, ruleInWords } from "./ruleInWords";
 import { sayTestLimit } from "./testLimit";
-import { askFreely, type Turn } from "./turn";
+import { isForm } from "./scam";
+import { askFreely, askWarning, type Turn } from "./turn";
 import type { Move } from "./types";
 import { isQuestion } from "./understand";
 import type { Say } from "./write";
@@ -84,6 +85,18 @@ const refuse: DoMove = async (turn) => {
   return true;
 };
 
+/** Stops at a trick: a warning, Marga's own words on why, and whom to call. No form question follows. */
+const warn: DoMove = async (turn) => {
+  turn.written = await askWarning(turn);
+  turn.say = [
+    { key: "scam.warning" },
+    // Without the AI's words, the signs are named one by one.
+    ...(turn.written ? [] : turn.scam!.signs.map((sign): Say => ({ key: `sign.${sign}` }))),
+    { key: "scam.what_now" },
+  ];
+  return true;
+};
+
 const papers: DocType[] = ["income_certificate", "ration_card", "old_licence", "form_2", "form_1", "form_1a", "photo", "fee"];
 const isPaper = (docType: DocType): docType is Paper => papers.includes(docType);
 
@@ -146,12 +159,12 @@ const check: DoMove = async (turn) => {
   turn.unchecked = null;
 
   const { paper, reading } = unchecked;
-  if (["form_1", "form_1a", "form_2", "other_form"].includes(reading.docType)) {
+  if (isForm(reading.docType)) {
     const form = await parts.checkForm(reading);
     turn.say.push({ key: `form.${form.result}`, sources: form.officialRule ? [form.officialRule] : [] });
     turn.say.push(...form.signs.map(({ sign }): Say => ({ key: `sign.${sign}` })));
     if (form.result === "warning") {
-      askNext(turn);
+      turn.say.push({ key: "scam.what_now" });
       return true;
     }
   } else if (!paper) {
@@ -222,6 +235,10 @@ const plan: DoMove = async (turn) => {
     if (answer) turn.say.push(answer);
     else if (unknown) {
       turn.written = await askFreely(turn, unknown);
+      if (turn.written?.warns) {
+        turn.say = [{ key: "scam.warning" }, { key: "scam.what_now" }];
+        return true;
+      }
       if (!turn.written) {
         turn.say.push({ key: isQuestion(unknown) ? "reply.no_line" : "reply.not_understood" }, { key: "reply.you_can_ask" });
       }
@@ -234,4 +251,4 @@ const plan: DoMove = async (turn) => {
   return true;
 };
 
-export const moves: Record<Move, DoMove> = { ask, read, check, plan, refuse };
+export const moves: Record<Move, DoMove> = { ask, read, check, plan, refuse, warn };

@@ -100,7 +100,7 @@ export function DateForm({ suggest = false, onDay }: Props) {
       : [];
 
     return (
-      <div className={s.calendar} role="group" aria-label={`${months[month - 1] ?? ""} ${year}`}>
+      <div className={s.calendar} data-no-tts="true" role="group" aria-label={`${months[month - 1] ?? ""} ${year}`}>
         {quickChoices.length > 0 && (
           <div
             style={{

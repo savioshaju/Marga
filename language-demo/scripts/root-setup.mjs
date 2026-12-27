@@ -17,9 +17,8 @@ writeFileSync("lib/rag/tools.css","@scope (.kishan-tools) {\n"+css+"\n}\n");
 const jobs=[import("./prepare-voices.mjs").catch(error=>{
   console.warn("Voice preparation failed. Saved audio is available.",error.message);
 })];
-if (process.env.RAG_EMBEDDINGS!=="gemini") {
-  jobs.push(import("./prepare-embeddings.mjs").catch(error=>{
-    console.warn("E5 unavailable. Using keyword retrieval until preparation succeeds.",error.message);
-  }));
-}
+// Always prepare E5 for failover, including Gemini deployments.
+jobs.push(import("./prepare-embeddings.mjs").catch(error=>{
+  console.warn("E5 backup unavailable. Keyword retrieval remains available.",error.message);
+}));
 await Promise.all(jobs);

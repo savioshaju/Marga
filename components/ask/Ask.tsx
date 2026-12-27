@@ -10,15 +10,18 @@ import { useRules } from "@/components/plan/useRules";
 import { WhatIf } from "@/components/plan/WhatIf";
 import { show } from "@/components/show";
 import { useWords } from "@/components/words/WordsProvider";
+import { Problem, Working } from "@/components/upload/parts";
 import type { Journey, Paper, UserMessage } from "@/lib/agent";
 import { shown, tap } from "@/lib/agent/messages";
 import type { Need } from "@/lib/agent/nextNeed";
-import { readSample, type DocType, type Reading } from "@/lib/agent/parts";
+import { checkForm, readSample, type DocType, type Reading } from "@/lib/agent/parts";
+import { isForm } from "@/lib/agent/scam";
 import { clearStart, readStart } from "@/lib/agent/start";
 import { todayInIndia } from "@/lib/planner/dates";
 import { papersNeeded } from "@/lib/planner/makePlan";
 import { Answers } from "./Answers";
 import { IsThisRight } from "./IsThisRight";
+import { SlideBar } from "./SlideBar";
 import { Mark } from "./Mark";
 import { NewPlanDialog } from "./NewPlanDialog";
 import { Past } from "./Past";
@@ -38,7 +41,9 @@ function wantedDocument(need: Need): DocType | null {
   return need.kind === "detail" && need.ask === "licence_expiry" ? "old_licence" : null;
 }
 
-type Waiting = { reading: Reading; paper: Paper | null };
+type Waiting = { reading: Reading; paper: Paper | null; again: (() => Promise<Reading>) | null };
+/** "Checking again" stays on the screen at least this long. */
+const CHECK_AGAIN_MS = 1800;
 type Upload = { docType: DocType | null; paper: Paper | null };
 
 /** On a phone the two parts follow one another. Move keyboard focus along with the viewport. */
@@ -54,9 +59,11 @@ export function Ask() {
   const { now, said, past, asking, busy, failed, canUndo, say, undo, startNew } = useMarga();
   const [waiting, setWaiting] = useState<Waiting | null>(null);
   const [upload, setUpload] = useState<Upload | null>(null);
+  const [full, setFull] = useState(false); // the chat is slid over the plan
+  // After "No": the paper is being read again, or could not be read and has to be uploaded once more.
+  const [retry, setRetry] = useState<{ state: "reading" | "lost"; paper: Paper | null } | null>(null);
   const [sampleError, setSampleError] = useState<{ id: string; paper: Paper | null } | null>(null);
   const [leaving, setLeaving] = useState(false);
-  const [planOpen, setPlanOpen] = useState(false);
   const from = useRef<UserMessage["from"] | null>(null); // how the last message came in
 
   const send = useCallback(
@@ -71,11 +78,14 @@ export function Ask() {
   );
 
   const openReading = useCallback(
-    async (reading: Reading, paper: Paper | null) => {
+    async (reading: Reading, paper: Paper | null, again: (() => Promise<Reading>) | null) => {
       setSampleError(null);
       setUpload(null);
+      setRetry(null);
       from.current = "file";
-      if (reading.readable) await show(() => setWaiting({ reading, paper }));
+      // A form with signs of fraud is not read back for a Yes. Nothing on it will be used, so the warning comes at once.
+      const warns = isForm(reading.docType) && (await checkForm(reading)).result === "warning";
+      if (reading.readable && !warns) await show(() => setWaiting({ reading, paper, again }));
       else await send(shown(reading, paper));
     },
     [send],
@@ -87,7 +97,7 @@ export function Ask() {
       setUpload(null);
       try {
         const reading = await readSample(id);
-        await openReading(reading, paper);
+        await openReading(reading, paper, () => readSample(id));
       } catch {
         setSampleError({ id, paper });
       }
@@ -104,6 +114,25 @@ export function Ask() {
     void openSample(start.sample, start.paper);
   }, [idle, openSample]);
 
+  /** The first "No" has the paper read again, with more care. The second asks for a new upload. */
+  async function wrong({ paper, again }: Waiting) {
+    if (!again) {
+      await show(() => {
+        setWaiting(null);
+        setRetry({ state: "lost", paper });
+      });
+      return;
+    }
+    await show(() => {
+      setWaiting(null);
+      setRetry({ state: "reading", paper });
+    });
+    // A sample is read at once. The wait lets the person see that it was checked again.
+    const [reading] = await Promise.all([again().catch(() => null), new Promise((done) => setTimeout(done, CHECK_AGAIN_MS))]);
+    if (reading?.readable) await openReading(reading, paper, null);
+    else await show(() => setRetry({ state: "lost", paper }));
+  }
+
   const journey = now?.journey ?? null;
   const service = journey?.service ?? null;
   const plan = journey?.plan ?? null;
@@ -111,8 +140,6 @@ export function Ask() {
   const paper = now && "paper" in now.need ? now.need.paper : null;
   // The village stays until the first message. Then the page is a chat.
   const isStart = !waiting && !said && !asking && (!now || now.need.kind === "service");
-  const mine = waiting ? { message: shown(waiting.reading, waiting.paper), words: null, need: null } : said;
-  const about = waiting ?? now;
 
   // The road ahead shows from the first answer on, and turns into the plan once a day is known.
   const rules = useRules(service && !plan ? journey : null);
@@ -126,21 +153,20 @@ export function Ask() {
     wasTalking.current = !isStart;
   }, [isStart]);
 
+  // The check of a paper takes the place of the chat, so the keyboard and the screen reader go to its question.
+  const check = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    check.current?.querySelector<HTMLElement>("h2")?.focus();
+  }, [waiting]);
+
   // A message just sent, and the dots under it, are brought into view.
   const dots = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (asking) dots.current?.scrollIntoView({ block: "nearest" });
   }, [asking]);
 
-  // Update browser tab <title> dynamically based on active service
-  useEffect(() => {
-    document.title = service ? `${t(`service.${service}`)} — Marga` : `${t("page.ask_title")} — Marga`;
-  }, [service, t]);
-
   /** At a desk the typing goes on, so the keyboard stays in the box. */
   const isTyping = () => from.current === "typed" && matchMedia("(pointer: fine)").matches;
-
-  const hasPlanPanel = Boolean((journey && ahead.length > 0) || planned);
 
   return (
     <PageFrame>
@@ -148,11 +174,14 @@ export function Ask() {
         className={s.page}
         data-state={isStart ? "start" : "talk"}
         data-scene={isStart}
-        data-plan={hasPlanPanel}
-        data-plan-open={hasPlanPanel && planOpen}
+        data-plan={plan !== null || ahead.length > 0}
       >
-        {!isStart && (
-          <div className={s.top}>
+        <div className={s.top}>
+          {isStart ? (
+            <Button kind="quiet" icon="back" href="/">
+              {t("button.back")}
+            </Button>
+          ) : (
             <Button
               kind="quiet"
               icon="back"
@@ -167,20 +196,53 @@ export function Ask() {
             >
               {t("button.back")}
             </Button>
-            <div className={s.topActions}>
-              {hasPlanPanel && !planOpen && (
-                <Button kind="quiet" icon="sidebar" aria-expanded={planOpen} onClick={() => setPlanOpen(true)}>
-                  {t("label.plan")}
-                </Button>
-              )}
-              <Button kind="quiet" icon="plus" disabled={busy} onClick={() => (plan ? setLeaving(true) : void startNew())}>
-                {t("button.start_new")}
-              </Button>
+          )}
+          {!isStart && (
+            <div className={s.title}>
+              {service && <TopicArt service={service} />}
+              <h1 data-read>{service ? t(`service.${service}`) : t("page.ask_title")}</h1>
             </div>
+          )}
+          {!isStart && service && (
+            <Button kind="quiet" icon="plus" disabled={busy} onClick={() => (plan ? setLeaving(true) : void startNew())}>
+              {t("button.start_new")}
+            </Button>
+          )}
+        </div>
+
+        {/* A paper is checked away from the chat. The chat comes back with "Yes". */}
+        {(waiting || retry) && (
+          <div ref={check} className={s.check}>
+            {waiting ? (
+              <IsThisRight
+                reading={waiting.reading}
+                checked={!waiting.again}
+                onYes={() => void send(shown(waiting.reading, waiting.paper))}
+                onNo={() => void wrong(waiting)}
+              />
+            ) : retry!.state === "reading" ? (
+              <Working status="status.reading_again" />
+            ) : (
+              <>
+                <Problem error="error.cannot_detect" />
+                <div className="row actions">
+                  <Button
+                    kind="primary"
+                    icon="upload"
+                    onClick={() => setUpload({ docType: null, paper: retry!.paper })}
+                  >
+                    {t("button.upload_again")}
+                  </Button>
+                  <Button kind="secondary" icon="cross" onClick={() => void show(() => setRetry(null))}>
+                    {t("button.cancel")}
+                  </Button>
+                </div>
+              </>
+            )}
           </div>
         )}
 
-        <div className={s.columns}>
+        <div className={s.columns} data-full={full} hidden={Boolean(waiting || retry)}>
           <div className={s.left}>
             {isStart && (
               <div key="hello" className={s.hello}>
@@ -190,48 +252,31 @@ export function Ask() {
                 <p data-read>{t("hint.what_do_you_need")}</p>
               </div>
             )}
-            {!isStart && about && (
+            {!isStart && now && (
               <div key="log" className={s.log}>
                 {past.map((turn) => (
                   <Past key={turn.id} turn={turn} />
                 ))}
-                {/* While a document waits to be confirmed, the answer before it stays in the chat. */}
-                {waiting && now && <Past turn={{ id: 0, said, lines: now.lines }} />}
                 <div className={s.thread} id="conversation" tabIndex={-1}>
-                  {mine && <Said said={mine} onChange={waiting || !canUndo || asking ? null : () => void undo()} />}
+                  {said && <Said said={said} onChange={!canUndo || asking ? null : () => void undo()} />}
                   <Says
-                    about={about}
-                    isReply={mine !== null || (from.current === "button" && !plan)}
+                    about={now}
+                    isReply={said !== null || (from.current === "button" && !plan)}
                     keepKeyboard={isTyping()}
                     aloud={from.current === "spoken"}
                     busy={busy}
                   >
-                    {waiting ? (
-                      <IsThisRight
-                        reading={waiting.reading}
-                        onYes={() => void send(shown(waiting.reading, waiting.paper))}
-                        onNo={() => show(() => setWaiting(null))}
+                    <Answer now={now!}>
+                      <Answers
+                        now={now!}
+                        onSay={(message) => void send(message)}
+                        onUpload={() => setUpload({ docType: wantedDocument(now!.need), paper })}
+                        onStartNew={() => void startNew(true)}
                       />
-                    ) : (
-                      <Answer now={now!}>
-                        <Answers
-                          now={now!}
-                          onSay={(message) => void send(message)}
-                          onUpload={() => setUpload({ docType: wantedDocument(now!.need), paper })}
-                          onStartNew={() => void startNew(true)}
-                        />
-                      </Answer>
-                    )}
+                    </Answer>
                   </Says>
-                  {plan && !waiting && (
-                    <button
-                      className={`btn ${s.jump}`}
-                      type="button"
-                      onClick={() => {
-                        setPlanOpen(true);
-                        requestAnimationFrame(() => jumpTo("plan-title"));
-                      }}
-                    >
+                  {plan && (
+                    <button className={`btn ${s.jump}`} type="button" onClick={() => jumpTo("plan-title")}>
                       <span>{t("label.plan")}</span>
                       <span>
                         {t("label.ready_count", {
@@ -282,23 +327,15 @@ export function Ask() {
             </div>
           </div>
 
-          {planOpen && journey && ahead.length > 0 && (
+          {(planned || ahead.length > 0) && <SlideBar full={full} onFull={setFull} />}
+
+          {journey && ahead.length > 0 && (
             <div className={s.right}>
-              <div className={s.rightClose}>
-                <button type="button" className="btn quiet" aria-label={t("button.cancel")} onClick={() => setPlanOpen(false)}>
-                  <Icon name="cross" />
-                </button>
-              </div>
               <PlanOutline papers={ahead} journey={journey} asking={paper} />
             </div>
           )}
-          {planOpen && planned && (
+          {planned && (
             <div className={s.right}>
-              <div className={s.rightClose}>
-                <button type="button" className="btn quiet" aria-label={t("button.cancel")} onClick={() => setPlanOpen(false)}>
-                  <Icon name="cross" />
-                </button>
-              </div>
               <PlanPath
                 journey={planned}
                 asking={paper}
@@ -326,7 +363,7 @@ export function Ask() {
           docType={upload.docType}
           paper={upload.paper}
           onSample={(id) => void openSample(id, upload.paper)}
-          onReading={(reading) => void openReading(reading, upload.paper)}
+          onReading={(reading, again) => void openReading(reading, upload.paper, again)}
           onClose={() => void show(() => setUpload(null))}
         />
       )}

@@ -28,7 +28,8 @@ type Props = {
   docType: DocType | null;
   paper: Paper | null;
   onSample: (id: string) => void;
-  onReading: (reading: AgentReading) => void;
+  /** `again` reads the same file once more, with more care. */
+  onReading: (reading: AgentReading, again: () => Promise<AgentReading>) => void;
   onClose: () => void;
 };
 
@@ -163,7 +164,11 @@ export function UploadDialog({
         return;
       }
 
-      onReading(result as unknown as AgentReading);
+      const file = maskedReadyFile;
+      onReading(result as unknown as AgentReading, async () => {
+        const second = await readDocument(file, { visitorId: "local-visitor", alreadyMasked: isImageMasked, deep: true });
+        return second as unknown as AgentReading;
+      });
     } catch (err) {
       setStatus("");
       setError(explain(err, "error.went_wrong"));

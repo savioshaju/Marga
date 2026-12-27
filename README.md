@@ -8,7 +8,7 @@
 
 ## Run the integrated app
 
-From a fresh clone with Node 22 or later and npm, run `npm run dev` in the repository root. Open [Ask](http://localhost:3000/ask) or [Sources](http://localhost:3000/test/sources). Try “How long does an income certificate take?” and answer the state question.
+From a fresh clone with Node 22 or later and npm, run `npm run dev` in the repository root. Open [Ask](http://localhost:3000/ask). Try “How long does an income certificate take?” and answer the state question.
 
 The first start installs missing dependencies, downloads the E5 model and speech assets, and verifies a pinned Qdrant release before extracting it with system `tar`. It needs internet access. Windows x64, macOS x64/arm64 and Linux x64/arm64 have release entries. No Docker or API keys are needed.
 
@@ -16,7 +16,13 @@ Development starts a private loopback Qdrant instance on a free port and indexes
 
 Use `npm run test:rag -- --qdrant` from a second terminal to require actual Qdrant responses. For supported hybrid answers, `vectorBackend` is `qdrant` or `memory`. Directory, template and live web answers can use other paths.
 
-Production uses the root `.env.local` or host secrets. For hosted Qdrant, set `QDRANT_URL` and a read-only `QDRANT_API_KEY` for an indexed collection. The default encoder is multilingual E5. Gemini requires `RAG_EMBEDDINGS=gemini`, `GEMINI_API_KEY` and a separate index built with the same model. Only the provisioning operator needs `QDRANT_WRITE_KEY`. Never share the entire environment file. Without a URL, production uses in-memory E5 and BM25. Production does not launch a database.
+**Automatic Gemini selection.** Set either `GEMINI_API` or `GEMINI_API_KEY` on the server and restart. The latter takes precedence. Leave `RAG_EMBEDDINGS` unset or set it to `auto`. Eligible queries use Gemini Embedding 001 and Flash-Lite composes verified answers. With no key, multilingual E5 and templates work locally. The optional `SAVIO_AI_URL` is used only without a direct key. Set `RAG_EMBEDDINGS=local` to keep E5 while enabling Flash-Lite. Google receives public passages for indexing, filtered search text for embeddings and approved statements for composition. Requests may incur charges.
+
+Development provisions separate E5 and Gemini Qdrant collections when configured. Gemini timeouts, quota errors and missing collections fall back to E5. Flash-Lite may format claims but must preserve every statement. Invalid responses fall back to templates. Check the running app with `npm run test:rag -- --qdrant --e5` without a key or `npm run test:rag -- --qdrant --gemini --flash-lite` with a key.
+
+For hosted Qdrant, configure `QDRANT_URL` and a read-only `QDRANT_API_KEY` as server secrets. A provisioning operator can run `node language-demo/scripts/index-rag.mjs` from the prepared root with `QDRANT_WRITE_KEY` and the same encoder settings to populate both indexes. Production does not launch a database. Without a URL it uses in-memory vectors.
+
+**Web evidence.** Marga checks supported official pages for missing details and explicit freshness requests. It can extract updated working days and validity for selected Kerala certificates and verify supported district and ITR-1 guidance. It cannot search every government service. If a current value cannot be confirmed, Marga gives an unknown answer with a suggested next step instead of guessing. Extracted updates are queued for review.
 
 ### Host and verify
 

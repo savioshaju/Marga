@@ -31,6 +31,7 @@ function planIsOld({ journey, rules, today }: Turn): boolean {
 
 /** Picks the next move: a refusal first, then documents, then the plan, then the next question. */
 export function chooseMove(turn: Turn): Move {
+  if (turn.scam) return "warn";
   if (turn.refusal) return "refuse";
   if (turn.need.kind === "new_plan") return "ask";
   if (turn.unread) return "read";
@@ -94,6 +95,7 @@ export async function runTurn(
     wish: null,
     askForDocument: journey.questionsAsked === 0,
     refusal: null,
+    scam: null,
     unread: null,
     unchecked: null,
     answer: null,
@@ -137,7 +139,9 @@ export async function runTurn(
       sources: say.sources ?? [],
     })),
   );
-  if (turn.written) lines.unshift({ key: null, text: turn.written.text, sources: [] });
+  // A warning says "stop" first, and only then why.
+  const after = turn.written?.warns ? 1 : 0;
+  if (turn.written?.text) lines.splice(after, 0, { key: null, text: turn.written.text, sources: [] });
   note("write", lang, turn.written?.by);
 
   // 7. `write` keeps every date and amount of a fixed text, and an AI answer is dropped before this if a claim has no line.

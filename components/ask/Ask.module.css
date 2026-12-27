@@ -266,17 +266,17 @@
 .words > :global(.row.actions).yesNo > :global(.btn) {
   flex: 1 1 5rem;
   flex-direction: column;
-  gap: 0.2rem;
+  gap: 0.25rem;
   width: auto;
   min-width: min-content;
   max-width: 100%;
-  min-height: 3.5rem;
-  padding: 0.45rem 0.375rem;
+  min-height: 5.5rem;
+  padding: 0.625rem 0.375rem;
   overflow-wrap: normal;
 }
 .words > .yesNo > :global(.btn .icon) {
-  width: 1.25rem;
-  height: 1.25rem;
+  width: 2rem;
+  height: 2rem;
 }
 .says[data-busy="true"] .words {
   visibility: hidden;
@@ -348,34 +348,33 @@
 
 .days {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.25rem), 1fr));
-  gap: 0.375rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.25rem), 1fr));
+  gap: 0.75rem;
 }
 .days > :global(.btn) {
-  min-height: 0;
-  padding: 0.375rem 0.25rem;
+  padding: 0.625rem 0.5rem;
 }
 /* A leaf of a calendar: the weekday, the date in large figures, then the month. */
 .leaf {
   display: grid;
   justify-items: center;
-  gap: 0.0625rem;
-  line-height: 1.15;
+  gap: 0.125rem;
+  line-height: 1.25;
 }
 .leaf > span {
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 600;
 }
 .leaf b {
-  font-size: 1.25rem;
+  font-size: 2.25rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   line-height: 1.05;
 }
 .leaf :global(.icon) {
-  width: 1.125rem;
-  height: 1.125rem;
-  margin-block: 0.0625rem;
+  width: 2rem;
+  height: 2rem;
+  margin-block: 0.25rem;
 }
 .calendar {
   width: min(100%, 22rem);
@@ -1060,19 +1059,19 @@
     padding-block: 0.25rem 0;
   }
   .page[data-state="talk"] .title h1 {
-    font-size: calc(var(--heading, 1) * 1.375rem);
+    font-size: calc(var(--heading, 1) * 1.75rem);
   }
   .page[data-state="talk"] .title svg {
-    width: 2.5rem;
+    width: 3.25rem;
   }
   .page[data-state="talk"] .columns {
     grid-template-rows: minmax(0, 1fr);
     gap: 1.25rem;
-    height: max(30rem, 100svh - 10rem);
+    height: max(28rem, 100svh - 12.5rem);
     margin-top: 0.5rem;
   }
-  /* The chat takes the larger part, the plan sidebar the rest when opened. */
-  .page[data-plan-open="true"] .columns {
+  /* The chat takes the larger part, the plan the rest. */
+  .page[data-plan="true"] .columns {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   }
   .page[data-state="talk"] .left,
@@ -1083,27 +1082,33 @@
   .page[data-state="talk"] .right {
     overflow-y: auto;
     overscroll-behavior: contain;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-    padding: 0 1rem 1rem;
+    padding: 0 1.25rem 1.25rem;
     border: 1.5px solid var(--line);
     border-radius: 1.5rem;
     background: color-mix(in srgb, var(--field) 45%, var(--paper));
-    font-size: 0.9375rem;
+    font-size: 1.0625rem;
   }
+  /* The scroll bar stops short of the rounded corners. */
   .page[data-state="talk"] .right::-webkit-scrollbar {
-    display: none;
+    width: 0.875rem;
+  }
+  .page[data-state="talk"] .right::-webkit-scrollbar-track {
+    margin-block: 1.25rem;
+  }
+  .page[data-state="talk"] .right::-webkit-scrollbar-thumb {
+    border: 0.25rem solid transparent;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--soft) 55%, transparent) padding-box;
   }
   /* A panel beside the chat is read at a glance, so its words are a size smaller. */
   .page[data-state="talk"] .right h2 {
-    font-size: calc(var(--heading, 1) * 1.25rem);
+    font-size: calc(var(--heading, 1) * 1.5rem);
   }
   .page[data-state="talk"] .right h3 {
-    font-size: calc(var(--heading, 1) * 1.0625rem);
+    font-size: calc(var(--heading, 1) * 1.25rem);
   }
   .page[data-state="talk"] .right :global(.btn) {
-    min-height: 2.5rem;
-    font-size: 0.875rem;
+    min-height: 3rem;
   }
   /* A slimmer road, so the cards keep their width in the narrower panel. */
   .page[data-state="talk"] .right :global([data-narrow="true"]) {
@@ -1114,113 +1119,21 @@
   .page[data-state="talk"] .right :global([data-narrow="true"] > div) {
     gap: 0.625rem;
   }
-  /* Keep top bar full-width outside the chat; center the chat column when sidebar is closed. */
-  .page[data-state="talk"][data-plan-open="false"] .top {
+  /* Before there is a plan the chat stands alone in the middle. */
+  .page[data-state="talk"][data-plan="false"] .top,
+  .page[data-state="talk"][data-plan="false"] .columns {
     width: 100%;
-    max-width: none;
-    margin-inline: 0;
-  }
-  .page[data-state="talk"][data-plan-open="false"] .columns {
-    width: 100%;
-    max-width: 56rem;
+    max-width: 76rem;
     margin-inline: auto;
   }
 }
 
-/* ---------- The chat: who is talking, what was said, and the message bar at the bottom ---------- */
+/* ---------- The chat: what was said, on the open page, and the message bar at the bottom ---------- */
 
 .page[data-state="talk"] .left {
   display: flex;
   flex-direction: column;
-  overflow: clip;
-  background: transparent;
   animation: arrive 0.35s var(--ease-out) backwards;
-}
-.topActions {
-  grid-column: -2 / -1;
-  justify-self: end;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-inline-start: auto;
-}
-.rightClose {
-  display: flex;
-  justify-content: flex-end;
-  padding-top: 0.5rem;
-  margin-bottom: -0.5rem;
-}
-.confirmDialog {
-  width: min(26rem, calc(100vw - 2rem));
-  padding: 1.5rem;
-  border: 1.5px solid var(--line);
-  border-radius: 1.5rem;
-  background: var(--paper);
-  box-shadow: 0 1.5rem 3.5rem -1rem rgb(16 19 33 / 0.25);
-}
-.confirmHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 0.875rem;
-}
-.confirmBadge {
-  display: inline-grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--sun) 20%, var(--paper));
-  color: var(--ink);
-}
-.confirmTitle {
-  font-size: 1.375rem;
-  line-height: 1.3;
-  margin-bottom: 1.25rem;
-}
-.confirmActions {
-  justify-content: flex-end;
-  gap: 0.625rem;
-}
-.confirmActions :global(.btn) {
-  min-height: 2.875rem;
-  font-size: 0.9375rem;
-}
-.chatHead {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.625rem 1rem;
-  border-bottom: 1.5px solid var(--line);
-  background: color-mix(in srgb, var(--mint) 75%, var(--field));
-}
-.chatHead > .mark {
-  width: 2.75rem;
-}
-.chatHead > div {
-  min-width: 0;
-}
-.chatName {
-  font-size: 1.25rem;
-  font-weight: 800;
-  line-height: 1.2;
-}
-.chatStatus {
-  display: flex;
-  align-items: baseline;
-  gap: 0.375rem;
-  max-width: none;
-  color: var(--soft);
-  font-size: 1rem;
-  line-height: 1.35;
-}
-.chatStatus::before {
-  content: "";
-  flex: none;
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  background: var(--teal);
 }
 .log {
   position: relative;
@@ -1229,20 +1142,21 @@
   flex-direction: column;
   gap: 0.875rem;
   min-height: 0;
-  padding: 1rem 0;
-  overflow-x: hidden;
+  padding: 1rem 0.5rem 1rem 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-  background: var(--paper);
-  font-size: 1rem;
-}
-.log::-webkit-scrollbar {
-  display: none;
+  font-size: 1.125rem;
 }
 .log > * {
   flex: none;
+}
+.log::-webkit-scrollbar {
+  width: 0.875rem;
+}
+.log::-webkit-scrollbar-thumb {
+  border: 0.25rem solid transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--soft) 55%, transparent) padding-box;
 }
 /* A short conversation rests just above the message bar, as in any chat. */
 .log > :first-child {
@@ -1274,19 +1188,17 @@
   margin: 0;
 }
 .log .words {
-  width: 100%;
-  max-width: min(100%, 40rem);
-  gap: 0.625rem;
-  padding: 0.75rem 0.875rem;
+  gap: 0.875rem;
+  padding: 0.875rem 1rem;
   border-radius: 0.375rem 1.25rem 1.25rem;
   box-shadow: 0 0.25rem 0.875rem rgb(16 19 33 / 0.07);
 }
 .log .words h2 {
-  font-size: calc(var(--heading, 1) * 1.125rem);
+  font-size: calc(var(--heading, 1) * 1.3125rem);
 }
 .log .words :global(.row.actions > .btn) {
-  min-height: 2.625rem;
-  font-size: 0.9375rem;
+  min-height: 3.25rem;
+  font-size: 1.0625rem;
 }
 /* What was answered stays readable while the next answer is on its way. */
 .log .says[data-busy="true"] .words {
@@ -1362,19 +1274,46 @@
   position: sticky;
   bottom: 0;
   z-index: 2;
-  width: 100%;
-  max-width: 52rem;
-  margin: 0 auto;
-  padding: 0.5rem 0 0.75rem;
-  background: transparent;
+  margin: 0;
+  padding: 0.625rem 0;
+  background: var(--paper);
 }
-.page[data-state="talk"] .dock .bar {
-  box-shadow: 0 0.5rem 1.75rem rgb(16 19 33 / 0.1);
+.quickLinks {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.5rem 1.125rem;
+  padding: 0.25rem 0.25rem 0;
+}
+.quickLinks a,
+.quickLinks button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--teal);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.quickLinks a:hover,
+.quickLinks button:hover {
+  text-decoration: underline;
+}
+.quickLinks :global(.icon) {
+  width: 1rem;
+  height: 1rem;
 }
 
-/* The message bar: show a paper, type, speak, send. The signs have their names for screen readers. */
+/* The message bar: type, speak, send. The signs have their names for screen readers. */
 .talk[data-chat="true"] .bar:not(.listening) {
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: end;
   gap: 0.25rem;
   padding: 0.3125rem;
@@ -1382,7 +1321,8 @@
   box-shadow: none;
 }
 .talk[data-chat="true"] .bar:not(.listening) > .write {
-  grid-area: 1 / 2;
+  grid-area: 1 / 1;
+  padding-inline-start: 0.625rem;
 }
 .talk[data-chat="true"] .bar:not(.listening) > :global(.btn.quiet) {
   flex-direction: row;
@@ -1399,11 +1339,8 @@
 .talk[data-chat="true"] .bar:not(.listening) > :global(.btn.quiet):hover {
   background: var(--mint);
 }
-.talk[data-chat="true"] .bar:not(.listening) > :global(.btn.quiet):nth-of-type(1) {
-  grid-area: 1 / 1;
-}
-.talk[data-chat="true"] .bar:not(.listening) > :global(.btn.quiet):nth-of-type(2) {
-  grid-area: 1 / 3;
+.talk[data-chat="true"] .bar:not(.listening) > :global(.btn.quiet) {
+  grid-area: 1 / 2;
 }
 .talk[data-chat="true"] .bar:not(.listening) > :global(.btn.quiet) > span {
   position: absolute;
@@ -1414,7 +1351,7 @@
   white-space: nowrap;
 }
 .talk[data-chat="true"] .bar:not(.listening) > .go {
-  grid-area: 1 / 4;
+  grid-area: 1 / 3;
   width: 3rem;
   height: 3rem;
   min-height: 3rem;
@@ -1467,14 +1404,11 @@
     grid-area: 1 / 1 / 2 / -1;
     padding-inline: 0.5rem;
   }
-  .talk[data-chat="true"] .bar:not(.listening) > :global(.btn.quiet):nth-of-type(1) {
-    grid-area: 2 / 1;
-  }
-  .talk[data-chat="true"] .bar:not(.listening) > :global(.btn.quiet):nth-of-type(2) {
-    grid-area: 2 / 3;
+  .talk[data-chat="true"] .bar:not(.listening) > :global(.btn.quiet) {
+    grid-area: 2 / 2;
   }
   .talk[data-chat="true"] .bar:not(.listening) > .go {
-    grid-area: 2 / 4;
+    grid-area: 2 / 3;
   }
 }
 /* And Marga's card takes the whole width, without her mark beside it. */
@@ -1491,5 +1425,225 @@
   .log .line {
     flex-direction: column;
     gap: 0.25rem;
+  }
+}
+
+/* A paper being checked, on its own card away from the chat. */
+.check {
+  container: talk / inline-size;
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+  max-width: 60rem;
+  margin: 0.5rem auto 2rem;
+  padding: clamp(1rem, 3cqi, 2rem);
+  border: 1.5px solid var(--line);
+  border-radius: 1.5rem;
+  background: var(--field);
+  box-shadow: var(--shadow);
+}
+.columns[hidden] {
+  display: none;
+}
+
+/* The bar that slides the chat over the plan. It is for two columns only. */
+.slide {
+  display: none;
+}
+@container page (min-width: 58rem) {
+  .page[data-state="talk"][data-plan="true"] .columns {
+    grid-template-columns: minmax(0, 1fr) 1.5rem var(--plan, calc((100% - 1.5rem) * 0.4));
+    column-gap: 0;
+    transition: grid-template-columns 0.3s var(--ease-out);
+  }
+  .page[data-state="talk"][data-plan="true"] .columns[data-full="true"] {
+    --plan: 0px;
+  }
+  .page[data-state="talk"][data-plan="true"] .columns[data-dragging="true"] {
+    transition: none;
+  }
+  .page[data-state="talk"] .left {
+    grid-area: 1 / 1;
+  }
+  .page[data-state="talk"] .right {
+    grid-area: 1 / 3;
+    transition: visibility 0.3s;
+  }
+  .page[data-state="talk"] .columns[data-full="true"]:not([data-dragging="true"]) .right {
+    visibility: hidden;
+    padding-inline: 0;
+    border-width: 0;
+  }
+  .page[data-state="talk"] .slide {
+    display: grid;
+    grid-area: 1 / 2;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: col-resize;
+    touch-action: none;
+    user-select: none;
+  }
+  /* A grip with an arrow that points the way it will go. */
+  .slide span {
+    display: grid;
+    place-items: center;
+    width: 1.25rem;
+    height: 4.5rem;
+    border-radius: 999px;
+    background: var(--teal);
+    box-shadow: 0 0.25rem 0.75rem rgb(16 19 33 / 0.18);
+    transition: scale 0.15s;
+  }
+  .slide span::before {
+    content: "";
+    width: 0.375rem;
+    height: 0.375rem;
+    border: solid var(--on-teal);
+    border-width: 0.125rem 0.125rem 0 0;
+    translate: -0.0625rem 0;
+    rotate: 45deg;
+  }
+  .slide[aria-pressed="true"] span::before {
+    translate: 0.0625rem 0;
+    rotate: -135deg;
+  }
+  .slide:hover span {
+    scale: 1.12;
+  }
+}
+
+/* Give document comparison the width of the thread, independently of short chat replies. */
+.log .words:has(> .reviewHeader) {
+  max-width: 100%;
+  gap: 1rem;
+}
+.reviewBody {
+  container: comparison / inline-size;
+}
+.reviewHeader {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+}
+.words .reviewHeader h2 {
+  font-size: calc(var(--heading, 1) * 1.4rem);
+}
+.reviewHeader .hint {
+  flex-basis: 100%;
+  margin: 0;
+}
+.reviewSteps {
+  display: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.words .reviewSteps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-inline-start: auto;
+}
+.reviewSteps li {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--soft);
+  font-size: 0.9rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.reviewSteps li + li::before {
+  content: "";
+  width: clamp(0.5rem, 3cqi, 1.75rem);
+  height: 2px;
+  background: var(--line);
+}
+.reviewSteps span {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  flex-shrink: 0;
+  background: var(--mint);
+  color: var(--teal);
+  border-radius: 50%;
+}
+.reviewSteps svg { width: 0.875rem; height: 0.875rem; }
+.reviewSteps [aria-current] {
+  color: var(--teal);
+  font-weight: 750;
+}
+.reviewSteps [aria-current] span {
+  background: var(--teal);
+  color: var(--on-teal);
+}
+.reviewActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+}
+.reviewActions > :global(.btn) {
+  flex: 1 1 14rem;
+  min-height: 3.25rem;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+@container talk (max-width: 36rem) {
+  .words .reviewSteps {
+    order: -1;
+    width: 100%;
+    margin: 0 0 0.35rem;
+  }
+  .reviewSteps li { font-size: 0.8125rem; }
+  .reviewSteps li + li::before { width: 0.5rem; }
+}
+
+@container page (max-width: 36rem) {
+  .log .says:has(.reviewHeader) {
+    grid-template: "words" auto / minmax(0, 1fr);
+  }
+  .log .says:has(.reviewHeader) .mark {
+    display: none;
+  }
+}
+@container talk (max-width: 21rem) {
+  .words .reviewSteps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .reviewSteps li {
+    flex-direction: column;
+    text-align: center;
+  }
+  .reviewSteps li + li::before { display: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reviewSteps span {
+    animation: stepIn 340ms 100ms var(--ease-out) backwards;
+  }
+  .reviewSteps li:nth-child(2) span { animation-delay: 260ms; }
+  .reviewSteps [aria-current] span {
+    animation-delay: 430ms;
+    box-shadow: 0 0 0 4px var(--mint);
+  }
+  .reviewSteps li + li::before {
+    transform-origin: left;
+    animation: connectSteps 200ms 170ms ease-out backwards;
+  }
+  .reviewSteps li[aria-current]::before { animation-delay: 330ms; }
+  @keyframes stepIn {
+    from { opacity: 0; transform: scale(0.55); }
+    70% { transform: scale(1.13); }
+  }
+  @keyframes connectSteps {
+    from { transform: scaleX(0); }
   }
 }

@@ -6,35 +6,76 @@
 .counter {
   display: none;
 }
+/* The box that holds the slip: it scrolls inside, with its buttons at its foot. */
+.viewer {
+  display: flex;
+  flex-direction: column;
+  margin-top: 1rem;
+  max-height: 80dvh;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(16 19 33 / 0.14),
+    var(--shadow);
+}
+.box {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.box:focus-visible {
+  outline: 3px solid var(--sun);
+  outline-offset: -3px;
+}
+.viewer .bar {
+  flex: none;
+  gap: 0.75rem;
+  padding: 0.75rem 1.25rem;
+  border-top: 1px solid var(--line);
+  background: var(--field);
+}
 @media screen {
-  .paper {
-    animation: unfold 0.24s var(--ease-out);
-  }
-  @keyframes unfold {
-    from {
-      opacity: 0;
-      transform: translateY(0.75rem);
-    }
-  }
   @container page (min-width: 64rem) {
-    :global(.task):has(> .paper) {
+    :global(.task):has(> .viewer) {
       display: grid;
-      grid-template: repeat(4, auto) 1fr / minmax(0, 5fr) minmax(0, 8fr);
-      column-gap: 4rem;
+      grid-template: repeat(3, auto) 1fr / minmax(0, 5fr) minmax(0, 9fr);
+      column-gap: 2rem;
       justify-items: start;
     }
-    .paper {
+    /* As tall as the screen allows below the top bar. */
+    .viewer {
       grid-area: 1 / 2 / -1 / 3;
       width: 100%;
-      margin-top: 1rem;
+      height: calc(100dvh - 10.5rem);
+      min-height: 30rem;
+      max-height: none;
+      margin-top: 0.5rem;
     }
+    /* An orange stroke of a brush under the title. */
+    :global(.task):has(> .viewer) > h1::after {
+      content: "";
+      display: block;
+      width: 10rem;
+      max-width: 70%;
+      height: 0.875rem;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 16' preserveAspectRatio='none'%3E%3Cpath d='M4 12C52 5 132 3 196 7' fill='none' stroke='%23f58b00' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E")
+        0 0 / 100% 100% no-repeat;
+    }
+    /* The picture fills what is left of the column, out to the edge of the screen. */
     .counter {
       display: block;
-      align-self: start;
-      width: 100%;
+      position: relative;
+      align-self: stretch;
+      width: calc(100% + var(--gutter) + 1rem);
+      min-height: 15rem;
+      margin-inline-start: calc(-1 * var(--gutter));
     }
-    :global([data-theme="dark"]) .counter {
-      filter: brightness(0.86);
+    .counter > div {
+      position: absolute;
+      inset: 0;
     }
   }
 }
@@ -42,15 +83,11 @@
 /* The slip is paper, so it stays light at night. Sizes in em let the whole page follow one font size when it is printed. */
 .paper {
   padding: 2em 2.25em 1.75em;
-  border-radius: 0.25em;
   background: #fff;
   color: #101321;
   font-size: 1rem;
   line-height: 1.4;
   overflow-wrap: anywhere;
-  box-shadow:
-    0 0 0 1px rgb(16 19 33 / 0.14),
-    var(--shadow);
 }
 .paper p {
   max-width: none;
@@ -60,8 +97,8 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75em 2em;
-  padding-bottom: 1em;
+  gap: 0.75em 1.5em;
+  padding-bottom: 0.875em;
   border-bottom: 2px solid #101321;
 }
 .paper header p {
@@ -85,24 +122,42 @@
 .paper span[lang] {
   display: block;
 }
-.office {
-  color: #4a4b55;
-  font-weight: 500;
-}
 
+/* What is wanted and by when, on one green band. */
 .facts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(13em, 100%), 1fr));
-  gap: 1em 2em;
-  margin: 1.25em 0;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(min-content, 1fr);
+  margin: 1em 0 1.25em;
+  padding: 0.875em 1.125em;
+  border-radius: 0.75em;
+  background: #e8f3ec;
+  print-color-adjust: exact;
 }
-.facts dt {
-  font-size: 0.9em;
+.facts > div {
+  min-width: 0;
 }
+.facts > div + div {
+  padding-inline-start: 1.125em;
+  border-inline-start: 1.5px solid #c3d8ca;
+}
+.facts > div:not(:last-child) {
+  padding-inline-end: 1em;
+}
+.facts dt,
 .facts dd {
-  margin: 0.25em 0 0;
-  font-size: 1.1em;
+  margin: 0;
   font-weight: 700;
+}
+.facts > div:first-child dd {
+  margin-top: 0.375em;
+}
+.facts .big {
+  margin-top: 0.25em;
+  color: #0b4a3f;
+  font-size: 1.5em;
+  font-weight: 800;
+  line-height: 1.25;
 }
 
 .paper table {
@@ -111,15 +166,15 @@
 }
 .paper th,
 .paper td {
-  padding: 0.6em 0.75em 0.6em 0;
-  border-bottom: 1px solid #c9c4b9;
+  padding: 0.625em 0.75em 0.625em 0;
+  border-bottom: 1px solid #d9d4c9;
   text-align: start;
-  vertical-align: top;
+  vertical-align: middle;
   overflow-wrap: anywhere;
 }
 .paper thead th {
   border-bottom: 2px solid #101321;
-  font-size: 0.9em;
+  vertical-align: top;
 }
 .paper th:last-child,
 .paper td:last-child {
@@ -127,9 +182,55 @@
 }
 @container page (min-width: 40rem) {
   .paper tbody th {
-    width: 48%;
+    width: 42%;
   }
 }
+.paper td:last-child > span:first-child {
+  font-weight: 700;
+}
+
+/* Where each paper stands, told by its colour and in words. */
+.pill {
+  display: inline-block;
+  min-width: 9em;
+  padding: 0.375em 0.875em;
+  border-radius: 0.625em;
+  background: #eeece6;
+  color: #2b2d38;
+  font-weight: 700;
+  print-color-adjust: exact;
+}
+.pill[data-state="missing"] {
+  background: #e1f1e6;
+  color: #0d4637;
+}
+.pill[data-state="not_checked"] {
+  background: #f8edcf;
+  color: #4d3a06;
+}
+.pill[data-state="ready"] {
+  background: #dcedf8;
+  color: #0b3c5c;
+}
+.pill[data-state="fix"] {
+  background: #fbe3dc;
+  color: #7c1f0a;
+}
+
+/* The official line behind each paper, in small print under the table. */
+.sources {
+  display: grid;
+  gap: 0.25em;
+  margin: 0.875em 0 0;
+  padding: 0;
+  list-style: none;
+  color: #4a4b55;
+  font-size: 0.85em;
+}
+.sources q {
+  quotes: none;
+}
+
 /* On a small phone each paper is a short list instead of a row. The printed page always has the table. */
 @container page (max-width: 24rem) {
   .paper {
@@ -137,15 +238,18 @@
   }
 }
 @media screen {
-  .paper :is(.small, dt, footer, thead th) {
+  .paper :is(.small, .sources, footer, thead th) {
     font-size: 1rem;
   }
   @container page (max-width: 39.99rem) {
     .facts {
-      gap: 1rem;
-      padding: 1rem 0;
-      margin: 0;
-      border-bottom: 2px solid currentColor;
+      grid-auto-flow: row;
+      gap: 0.75rem;
+    }
+    .facts > div + div {
+      padding: 0.75rem 0 0;
+      border-inline-start: 0;
+      border-top: 1.5px solid #c3d8ca;
     }
     .paper td {
       margin-top: 0.5rem;
@@ -207,6 +311,15 @@
   :global(.task):has(.paper) {
     padding: 0;
   }
+  .viewer {
+    display: block;
+    max-height: none;
+    overflow: visible;
+    box-shadow: none;
+  }
+  .box {
+    overflow: visible;
+  }
   .paper tbody th {
     width: 48%;
   }
@@ -220,14 +333,13 @@
   .paper {
     padding: 0;
     font-size: 10.5pt;
-    box-shadow: none;
     break-inside: avoid;
   }
 }
 
 /* The slip is laid on the table. */
 @media screen {
-  .paper {
+  .viewer {
     animation: laid 0.55s 0.1s cubic-bezier(0.2, 0.8, 0.25, 1) backwards;
   }
 }

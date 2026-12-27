@@ -39,6 +39,39 @@ const icons = {
   ),
   home: <path {...line} d="M4 10.8 12 4l8 6.8v8.7a1 1 0 0 1-1 1h-4.5V15h-5v5.5H5a1 1 0 0 1-1-1z" />,
   check: <path {...line} strokeWidth={2.8} d="m5 12.5 4.7 4.7L19.5 7.3" />,
+  cross: <path {...line} strokeWidth={2.8} d="M6 6l12 12M18 6 6 18" />,
+  question: (
+    <>
+      <path {...line} strokeWidth={2.6} d="M8.2 8.6a3.9 3.9 0 1 1 6.3 3.1c-1.5 1.1-2.5 1.8-2.5 3.6" />
+      <circle cx="12" cy="19.4" r="1.7" fill="currentColor" />
+    </>
+  ),
+  alert: (
+    <g {...line} strokeWidth={2.4}>
+      <path d="M12 3.2 22 20.3H2z" />
+      <path d="M12 9.8v4.6M12 17.3v.1" />
+    </g>
+  ),
+  bell: (
+    <g {...line}>
+      <path d="M5.5 17V11a6.5 6.5 0 0 1 13 0v6l1.8 1.8H3.7zM9.8 21.3h4.4" />
+    </g>
+  ),
+  print: (
+    <g {...line}>
+      <path d="M7 8.5V3.2h10v5.3M7 17.5H3.5V8.5h17v9H17" />
+      <path d="M7 14h10v6.8H7z" />
+    </g>
+  ),
+  open: <path {...line} d="M10.5 5H5v14h14v-5.5M14 4h6v6M20 4l-9 9" />,
+  undo: <path {...line} strokeWidth={2.4} d="M8.5 4.5 4 9l4.5 4.5M4 9h10a5.5 5.5 0 0 1 0 11H9" />,
+  plus: <path {...line} strokeWidth={2.6} d="M12 4.5v15M4.5 12h15" />,
+  clock: (
+    <g {...line}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 6.8V12l3.6 2.4" />
+    </g>
+  ),
   file: (
     <g {...line}>
       <path d="M6 2.8h8l4.5 4.5v12.4a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5V4.3A1.5 1.5 0 0 1 6 2.8z" />

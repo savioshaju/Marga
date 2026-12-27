@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { FirstMessage } from "@/components/ask/FirstMessage";
+import { Ask } from "@/components/ask/Ask";
 
 export const metadata: Metadata = { title: "Ask Marga" };
 
 export default function AskPage() {
-  return <FirstMessage />;
+  return <Ask />;
 }

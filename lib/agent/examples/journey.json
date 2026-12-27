@@ -1,0 +1,38 @@
+{
+  "id": "journey-7f3a",
+  "service": "scholarship",
+  "place": "IN-KL",
+  "lang": "hi",
+  "facts": {
+    "holderName": "Anil Kumar",
+    "birthDate": null,
+    "licenceExpiry": null,
+    "vehicleClass": null,
+    "challanHistory": null,
+    "noticeId": "sample-scholarship",
+    "collegeDate": "2027-02-15",
+    "lastDate": "2027-02-22",
+    "certificateFrom": null,
+    "submitOn": null
+  },
+  "papers": [
+    {
+      "paper": "income_certificate",
+      "have": "yes",
+      "check": {
+        "paper": "income_certificate",
+        "result": "fix",
+        "reasons": ["expired"],
+        "expiresOn": "2026-11-30",
+        "checkedFor": "2027-02-15",
+        "nameMatch": { "first": "Anil Kumar", "second": "അനിൽ കുമാർ", "result": "same", "personSaid": null }
+      }
+    }
+  ],
+  "notice": null,
+  "plan": null,
+  "whatIf": [],
+  "questionsAsked": 1,
+  "stopCode": null,
+  "updatedOn": "2027-02-01"
+}

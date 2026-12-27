@@ -1,6 +1,4 @@
 .story {
-  --rail: 4rem;
-  --stone: 3rem;
   --between: 2rem;
   padding-block: 4rem 1rem;
 }
@@ -102,19 +100,8 @@
   transition: background-size 0.5s 0.1s cubic-bezier(0.5, 0, 0.2, 1);
 }
 
-/* ---------- The path ---------- */
+/* ---------- Beside the path ---------- */
 
-.path ol {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.stop {
-  position: relative;
-  display: grid;
-  grid-template-columns: var(--rail) minmax(0, 1fr);
-  gap: 1rem;
-}
 .body {
   padding-bottom: 3.25rem;
 }
@@ -123,92 +110,6 @@
 }
 .body p {
   margin-top: 0.5rem;
-}
-
-.road {
-  position: absolute;
-  z-index: -1;
-  left: 0;
-  top: 2rem;
-  width: var(--rail);
-  height: 100%;
-}
-.road[data-to="sun"] {
-  height: calc(100% - 2rem);
-}
-.road svg {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.path {
-  position: relative;
-  z-index: 0;
-}
-.road path {
-  fill: none;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-}
-.bed {
-  stroke: color-mix(in srgb, var(--line) 55%, var(--paper));
-  stroke-width: 14;
-}
-.road[data-to="sun"] .bed {
-  -webkit-mask: linear-gradient(#000 55%, transparent 88%) center / 200% 100%;
-  mask: linear-gradient(#000 55%, transparent 88%) center / 200% 100%;
-}
-.walked {
-  stroke: var(--sun);
-  stroke-width: 6;
-  clip-path: inset(0 -1rem 100%);
-}
-[data-reached="true"] > .road .walked {
-  clip-path: inset(0 -1rem -4px);
-  transition: clip-path 0.7s 0.15s cubic-bezier(0.4, 0, 0.3, 1);
-}
-
-/* Milestones stand up from the ground as the path reaches them. */
-.stone {
-  width: var(--stone);
-  height: auto;
-  margin-inline-start: calc(var(--rail) * 0.32 - var(--stone) / 2);
-  overflow: visible;
-}
-.stop:nth-child(even) .stone {
-  margin-inline-start: calc(var(--rail) * 0.68 - var(--stone) / 2);
-}
-.ground {
-  fill: color-mix(in srgb, var(--ink) 16%, transparent);
-}
-.slab {
-  transform: scaleY(0);
-  transform-origin: 32px 77px;
-}
-[data-reached="true"] .slab {
-  transform: none;
-  transition: transform 0.4s cubic-bezier(0.25, 1.5, 0.45, 1);
-}
-.face {
-  fill: #fffdf8;
-}
-.cap {
-  fill: var(--sun);
-}
-.rim {
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 2.5;
-  stroke-linejoin: round;
-}
-:global([data-theme="dark"]) .rim {
-  stroke: #fffdf8;
-}
-.stone text {
-  fill: #101321;
-  font-size: 25px;
-  font-weight: 800;
 }
 
 .quote {
@@ -250,13 +151,6 @@
 }
 
 @container page (max-width: 22rem) {
-  .story {
-    --rail: 3rem;
-    --stone: 2.5rem;
-  }
-  .stop {
-    gap: 0.75rem;
-  }
   .notice {
     padding: 1.5rem 1.125rem;
   }
@@ -264,30 +158,9 @@
     font-size: 1.25rem;
   }
 }
-/* A phone with the largest text: the milestones stand above the words, and the road steps aside. */
 @container page (max-width: 17rem) {
-  .stop {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-  }
-  .stop .stone {
-    margin-inline-start: 0;
-  }
-  .road {
-    display: none;
-  }
   .sunrise {
     width: 6rem;
-  }
-}
-
-@container page (min-width: 40rem) {
-  .story {
-    --rail: 8rem;
-    --stone: 4.5rem;
-  }
-  .stop {
-    gap: 1.25rem;
   }
 }
 

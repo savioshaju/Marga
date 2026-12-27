@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/Button";
 import { Logo } from "@/components/Logo";
+import { Milestone, Road } from "@/components/path/Path";
+import p from "@/components/path/Path.module.css";
 import { useWords } from "@/components/words/WordsProvider";
 import { AccountButtons } from "./AccountButtons";
 import { CountBack } from "./CountBack";
@@ -60,9 +62,9 @@ export function Story() {
           </Button>
         </div>
 
-        <div ref={path} className={s.path}>
+        <div ref={path} className={p.path}>
           <ol>
-            <li className={s.stop} data-stop data-reached={reached >= 1}>
+            <li className={p.stop} data-stop data-reached={reached >= 1}>
               <Milestone number={1} />
               <Road to="right" />
               <div className={s.body}>
@@ -73,7 +75,7 @@ export function Story() {
                 <Quote notice={notice} lines={["college", "last"]} />
               </div>
             </li>
-            <li className={s.stop} data-stop data-reached={reached >= 2}>
+            <li className={p.stop} data-stop data-reached={reached >= 2}>
               <Milestone number={2} />
               <Road to="left" />
               <div className={s.body}>
@@ -84,7 +86,7 @@ export function Story() {
                 <Quote notice={notice} lines={["paper"]} />
               </div>
             </li>
-            <li className={s.stop} data-stop data-reached={reached >= 3}>
+            <li className={p.stop} data-stop data-reached={reached >= 3}>
               <Milestone number={3} />
               <Road to="sun" />
               <div className={s.body}>
@@ -96,7 +98,7 @@ export function Story() {
               </div>
             </li>
           </ol>
-          <div className={`${s.stop} ${s.end}`} data-stop data-reached={reached >= 4}>
+          <div className={`${p.stop} ${s.end}`} data-stop data-reached={reached >= 4}>
             <Logo className={s.sunrise} />
             <div className={s.body}>
               <h3 data-read>{t("page.story_end")}</h3>
@@ -153,41 +155,5 @@ function Quote({ notice, lines }: { notice: SampleNotice; lines: (keyof SampleNo
         </q>
       ))}
     </blockquote>
-  );
-}
-
-/** The stones that count the distance along an Indian road. */
-function Milestone({ number }: { number: number }) {
-  return (
-    <svg className={s.stone} viewBox="0 0 64 82" aria-hidden="true" focusable="false">
-      <ellipse className={s.ground} cx="32" cy="77" rx="31" ry="4.5" />
-      <g className={s.slab}>
-        <path className={s.face} d="M7 77V32a25 25 0 0 1 50 0v45z" />
-        <path className={s.cap} d="M7 38v-6a25 25 0 0 1 50 0v6z" />
-        <path className={s.rim} d="M7 77V32a25 25 0 0 1 50 0v45z" />
-        <text x="32" y="67" textAnchor="middle">
-          {number}
-        </text>
-      </g>
-    </svg>
-  );
-}
-
-const bends = {
-  right: "M32 0C32 48 68 52 68 100",
-  left: "M68 0C68 48 32 52 32 100",
-  sun: "M32 0C32 48 50 52 50 100", // the last stretch runs into the middle ray of the sunrise
-};
-
-/** One stretch of the path, from this stop to the next. The orange line is uncovered when the stop is reached. */
-function Road({ to }: { to: keyof typeof bends }) {
-  return (
-    <span className={s.road} data-to={to} aria-hidden="true">
-      {[s.bed, s.walked].map((part) => (
-        <svg key={part} className={part} viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">
-          <path d={bends[to]} />
-        </svg>
-      ))}
-    </span>
   );
 }

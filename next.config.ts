@@ -1,8 +1,22 @@
+import { existsSync, readdirSync } from "node:fs";
 import type { NextConfig } from "next";
+
+/**
+ * The addresses that have a page now. A button to a part that is not built yet stays hidden, see components/hasPage.ts.
+ * Restart the development server after you add a page.
+ */
+function pages(folder = "app", address = ""): string[] {
+  const inside = readdirSync(folder, { withFileTypes: true }).filter((entry) => entry.isDirectory());
+  return [
+    ...(existsSync(`${folder}/page.tsx`) ? [address || "/"] : []),
+    ...inside.flatMap(({ name }) => pages(`${folder}/${name}`, `${address}/${name}`)),
+  ];
+}
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   devIndicators: false, // the round badge in the corner during development
+  env: { MARGA_PAGES: pages().join(" ") },
   // Keep the framework from writing extra files into the project.
   agentRules: false,
   experimental: { agentUpgrade: false },

@@ -59,3 +59,16 @@ export function saveJourney(journey: Journey): void {
     // Storage is full or blocked. Marga still works, it just forgets when the page closes.
   }
 }
+
+/** A random id for the daily AI limit. It says nothing about the person. */
+export function visitorId(): string {
+  try {
+    const saved = localStorage.getItem("marga.visitorId");
+    if (saved) return saved;
+    const made = `visitor-${randomId()}`;
+    localStorage.setItem("marga.visitorId", made);
+    return made;
+  } catch {
+    return "visitor-none";
+  }
+}

@@ -58,7 +58,6 @@
     "button.back_home": "முகப்புப் பக்கத்திற்குத் திரும்பு",
     "button.without_account": "கணக்கு இல்லாமல் தொடரவும்",
     "button.back": "பின்செல்",
-    "label.your_question": "உங்கள் கேள்வி",
     "error.language_failed": "இந்த மொழி ஏற்றப்படவில்லை. இணையத்தைச் சரிபார்த்து மீண்டும் முயலுங்கள்."
   },
   "audio": {}

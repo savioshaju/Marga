@@ -58,7 +58,6 @@
     "button.back_home": "होम पेज पर लौटें",
     "button.without_account": "बिना खाते के आगे बढ़ें",
     "button.back": "वापस",
-    "label.your_question": "आपका सवाल",
     "error.language_failed": "यह भाषा लोड नहीं हुई। इंटरनेट जाँचें और फिर कोशिश करें।"
   },
   "audio": {}

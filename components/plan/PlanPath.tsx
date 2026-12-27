@@ -1,0 +1,227 @@
+"use client";
+
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { Button } from "@/components/Button";
+import { hasPage } from "@/components/hasPage";
+import { Icon } from "@/components/Icon";
+import { Logo } from "@/components/Logo";
+import { Milestone, Road } from "@/components/path/Path";
+import p from "@/components/path/Path.module.css";
+import { useDay } from "@/components/words/useDay";
+import { useWords } from "@/components/words/WordsProvider";
+import type { RuleRecord } from "@/lib/agent/parts";
+import type { Journey, Paper } from "@/lib/agent/types";
+import { countBack } from "@/lib/planner/lastSafeDay";
+import { refOf } from "@/lib/planner/makePlan";
+import type { Plan, PlanItem } from "@/lib/planner/types";
+import { DayStrip } from "./DayStrip";
+import { SourceCards } from "./SourceCards";
+import { StateMark } from "./StateMark";
+import { useRules } from "./useRules";
+import s from "./Plan.module.css";
+
+type Props = {
+  journey: Journey & { plan: Plan };
+  /** They have this paper now, or want it checked. */
+  onHave: (paper: Paper) => void;
+  /** Asks about this paper again. */
+  onChange: (paper: Paper) => void;
+  onChangeDay: () => void;
+};
+
+/** The plan as a path: the paper to start first at the top, and the day everything is needed at the sunrise. */
+export function PlanPath({ journey, onHave, onChange, onChangeDay }: Props) {
+  const { t } = useWords();
+  const day = useDay();
+  const rules = useRules(journey);
+  const { plan, notice, facts } = journey;
+  const done = plan.items.filter((item) => item.state === "ready").length;
+
+  // The stones stand up once the plan is on the screen.
+  const [up, setUp] = useState(false);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setUp(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  const refs = (test: (rule: RuleRecord) => boolean) => rules.filter(test).map(refOf);
+  const testRules = refs((rule) => rule.kind === "test_needed");
+  const dayRules =
+    plan.neededByWhy === "chosen_day"
+      ? refs((rule) => rule.kind === "time_window")
+      : [
+          ...(notice ? [`notice:${plan.neededByWhy}`] : []),
+          ...refs((rule) => rule.kind === "last_date" && rule.value.what === plan.neededByWhy && rule.value.notice === facts.noticeId),
+        ];
+
+  return (
+    <section className={s.plan} aria-labelledby="plan-title">
+      <div className={s.head}>
+        <h2 id="plan-title" data-read>
+          {t("label.plan")}
+        </h2>
+        <p data-read>{t("label.ready_count", { done: String(done), all: String(plan.items.length) })}</p>
+      </div>
+      <progress className={s.progress} value={done} max={plan.items.length} aria-labelledby="plan-title" />
+
+      {plan.whatIf.length > 0 && (
+        <p className={s.warning}>
+          <Icon name="alert" />
+          <span>{t("label.what_if_on")}</span>
+        </p>
+      )}
+      {plan.opensOn && (
+        <p className={s.warning} data-read>
+          <Icon name="clock" />
+          <span>{t("reply.opens_on", { date: day(plan.opensOn) })}</span>
+        </p>
+      )}
+      {plan.service === "licence_renewal" && (
+        <div className={s.test} data-needed={plan.testNeeded}>
+          <p data-read>
+            {t("label.driving_test")}: <b>{t(plan.testNeeded ? "label.test_needed" : "label.test_not_needed")}</b>
+          </p>
+          <SourceCards sources={testRules} journey={journey} />
+        </div>
+      )}
+
+      <div className={p.path} data-narrow="true">
+        <ol>
+          {plan.items.map((item, i) => (
+            <li
+              key={item.paper}
+              className={p.stop}
+              data-reached={up}
+              style={{ viewTransitionName: `paper-${item.paper}` } as CSSProperties}
+            >
+              <Milestone number={i + 1} done={item.state === "ready"} />
+              <Road to={roadFrom(i, plan.items.length)} />
+              <Step item={item} isFirst={i === 0} journey={journey} rules={rules} onHave={onHave} onChange={onChange} />
+            </li>
+          ))}
+        </ol>
+        <div className={p.stop} data-reached={up} style={{ viewTransitionName: "plan-goal" } as CSSProperties}>
+          <Logo className={s.sunrise} />
+          <div className={s.goal}>
+            <h3 data-read>{day(plan.neededBy)}</h3>
+            <p data-read>{t(`needed_by.${plan.neededByWhy}`)}</p>
+            <div className={s.actions}>
+              <SourceCards sources={dayRules} journey={journey} />
+              {plan.neededByWhy === "chosen_day" && (
+                <Button kind="quiet" icon="undo" onClick={onChangeDay}>
+                  {t("button.change")}
+                </Button>
+              )}
+            </div>
+            <p className={s.note}>{t("label.not_submit")}</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** The milestones stand left and right in turn, and the last stretch leads to the sunrise. */
+function roadFrom(i: number, all: number) {
+  const isLast = i === all - 1;
+  if (i % 2 === 0) return isLast ? "sun" : "right";
+  return isLast ? "sunFromRight" : "left";
+}
+
+type StepProps = {
+  item: PlanItem;
+  isFirst: boolean;
+  journey: Journey & { plan: Plan };
+  rules: RuleRecord[];
+  onHave: (paper: Paper) => void;
+  onChange: (paper: Paper) => void;
+};
+
+/** One paper: its state, the last safe day, how to get it and the official lines behind all of that. */
+function Step({ item, isFirst, journey, rules, onHave, onChange }: StepProps) {
+  const { t } = useWords();
+  const day = useDay();
+  const { paper, state, lastSafeDay } = item;
+  const check = journey.papers.find((answer) => answer.paper === paper)?.check;
+  const office = rules.find((rule) => rule.kind === "working_days" && rule.value.paper === paper)?.office ?? null;
+  const isReady = state === "ready";
+  const isNext = isFirst && !isReady && state !== "not_asked";
+
+  const facts: [string, ReactNode][] = isReady
+    ? []
+    : [
+        ...(item.getFrom ? [[t("label.where"), item.getFrom] as [string, ReactNode]] : []),
+        ...(item.workingDays > 0
+          ? [[t("label.how_long"), t("label.working_days", { days: String(item.workingDays) })] as [string, ReactNode]]
+          : []),
+        ...(item.needs.length > 0
+          ? [[t("label.you_need"), item.needs.map((need) => t(`paper.${need}`)).join(", ")] as [string, ReactNode]]
+          : []),
+        ...(item.rupees ? [[t("label.fee"), t("label.rupees", { rupees: String(item.rupees) })] as [string, ReactNode]] : []),
+      ];
+
+  return (
+    <div className={s.step} data-first={isNext} data-ready={isReady}>
+      {isNext && <p className={s.first}>{t("label.do_first")}</p>}
+      <div className={s.name}>
+        <h3 data-read>{t(`paper.${paper}`)}</h3>
+        <StateMark state={state} />
+      </div>
+      {state === "fix" && check && (
+        <p className={s.reason} data-read>
+          {check.reasons
+            .map((reason) =>
+              reason === "expired" && check.expiresOn ? t("reply.ended_on", { date: day(check.expiresOn) }) : t(`fix.${reason}`),
+            )
+            .join(" ")}
+        </p>
+      )}
+      {lastSafeDay && (
+        <p className={s.safe} data-late={item.isLate} data-read>
+          <span>{t("label.last_safe_day")}</span>
+          <b>{day(lastSafeDay)}</b>
+          {item.isLate && <span className={s.late}>{t("label.too_late")}</span>}
+        </p>
+      )}
+      {isFirst && office && item.workingDays > 0 && !isReady && lastSafeDay && (
+        <DayStrip days={countBack(journey.plan.neededBy, item.workingDays, office)} />
+      )}
+      {facts.length > 0 && (
+        <dl className={s.facts}>
+          {facts.map(([name, value]) => (
+            <div key={name} data-read>
+              <dt>{name}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <div className={s.actions}>
+        <SourceCards sources={item.sources} journey={journey} />
+        {!isReady && item.link && (!item.link.startsWith("/") || hasPage(item.link)) && (
+          <Button kind="quiet" icon="open" href={item.link}>
+            {t("button.open_official_page")}
+          </Button>
+        )}
+        {(state === "missing" || state === "fix") && (
+          <Button icon="check" onClick={() => onHave(paper)}>
+            {t("button.have_it_now")}
+            <span className="hidden-text">: {t(`paper.${paper}`)}</span>
+          </Button>
+        )}
+        {state === "not_checked" && (
+          <Button icon="file" onClick={() => onHave(paper)}>
+            {t("button.check_now")}
+            <span className="hidden-text">: {t(`paper.${paper}`)}</span>
+          </Button>
+        )}
+        {isReady && (
+          <Button kind="quiet" icon="undo" onClick={() => onChange(paper)}>
+            {t("button.change")}
+            <span className="hidden-text">: {t(`paper.${paper}`)}</span>
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}

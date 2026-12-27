@@ -1,0 +1,128 @@
+.first {
+  margin-block: 1.25rem 2rem;
+}
+
+/* The slip is paper, so it stays light at night. Sizes in em let the whole page follow one font size when it is printed. */
+.paper {
+  padding: 2em 2.25em 1.75em;
+  border-radius: 0.25em;
+  background: #fff;
+  color: #101321;
+  font-size: clamp(0.8rem, 2.2cqi, 1rem);
+  line-height: 1.4;
+  box-shadow:
+    0 0 0 1px rgb(16 19 33 / 0.14),
+    var(--shadow);
+}
+.paper p {
+  max-width: none;
+}
+.paper header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75em 2em;
+  padding-bottom: 1em;
+  border-bottom: 2px solid #101321;
+}
+.paper header p {
+  font-size: 1.25em;
+  font-weight: 700;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  font-size: 1.75em;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.brand svg {
+  --sun: #f58b00;
+  --teal: #00584f;
+  width: 2.2em;
+  height: auto;
+}
+.paper span[lang] {
+  display: block;
+}
+.office {
+  color: #4a4b55;
+  font-weight: 500;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13em, 1fr));
+  gap: 1em 2em;
+  margin: 1.25em 0;
+}
+.facts dt {
+  font-size: 0.9em;
+}
+.facts dd {
+  margin: 0.25em 0 0;
+  font-size: 1.1em;
+  font-weight: 700;
+}
+
+.paper table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.paper th,
+.paper td {
+  padding: 0.6em 0.75em 0.6em 0;
+  border-bottom: 1px solid #c9c4b9;
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+.paper thead th {
+  border-bottom: 2px solid #101321;
+  font-size: 0.9em;
+}
+.paper th:last-child,
+.paper td:last-child {
+  padding-inline-end: 0;
+}
+@container page (min-width: 40rem) {
+  .paper tbody th {
+    width: 48%;
+  }
+}
+.small {
+  display: block;
+  margin-top: 0.25em;
+  color: #4a4b55;
+  font-size: 0.85em;
+  font-weight: 400;
+  quotes: none;
+}
+.paper footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5em 2em;
+  margin-top: 1.25em;
+  font-size: 0.9em;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  /* The slip carries its own title, so Back and the title of the page stay on the screen. */
+  :global(.task):has(.paper) > :global(.btn),
+  :global(.task):has(.paper) > h1 {
+    display: none;
+  }
+  .paper {
+    padding: 0;
+    font-size: 10.5pt;
+    box-shadow: none;
+    break-inside: avoid;
+  }
+}

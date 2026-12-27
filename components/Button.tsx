@@ -11,7 +11,7 @@ type Look = {
 type AsLink = Look & { href: string } & Omit<ComponentProps<typeof Link>, "href" | "className">;
 type AsButton = Look & { href?: undefined } & Omit<ComponentProps<"button">, "className">;
 
-/** Give it an href and it is a link. Otherwise it is a button. */
+/** Give it an href and it is a link. Otherwise it is a button. Both are at least 56 px high. */
 export function Button({ kind = "plain", icon, children, ...rest }: AsLink | AsButton) {
   const inside = (
     <>

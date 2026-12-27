@@ -58,7 +58,6 @@
     "button.back_home": "হোম পেজে ফিরে যান",
     "button.without_account": "অ্যাকাউন্ট ছাড়াই এগিয়ে যান",
     "button.back": "ফিরে যান",
-    "label.your_question": "আপনার প্রশ্ন",
     "error.language_failed": "এই ভাষাটি লোড হয়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।"
   },
   "audio": {}

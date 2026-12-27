@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { useWords } from "@/components/words/WordsProvider";
-import { setStart, typed } from "@/lib/agent/start";
+import { typed } from "@/lib/agent/messages";
+import { setStart } from "@/lib/agent/start";
 
 /** One question, typed, for the homepage. It is handed to /ask inside the app and never appears in the page address. */
 export function AskBox() {

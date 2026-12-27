@@ -32,6 +32,18 @@ function sentencesOf(text: string): string[] {
   return (text.match(/[^.!?।\n]+[.!?।]*/g) ?? []).map((sentence) => sentence.trim()).filter(Boolean);
 }
 
+const collect = (root: ParentNode): Part[] =>
+  [...root.querySelectorAll<HTMLElement>("[data-read]")]
+    .filter((element) => element.getClientRects().length > 0)
+    .flatMap((element) => sentencesOf(wordsOf(element)).map((text) => ({ element, text })));
+
+const readEvent = "marga:read";
+
+/** Reads only one part of the page. Used for the answer to a question that was spoken. */
+export function readNow(root: HTMLElement): void {
+  window.dispatchEvent(new CustomEvent(readEvent, { detail: root }));
+}
+
 /** Browsers load their voices late, so wait a moment for the list. */
 async function findVoice(lang: string): Promise<{ known: boolean; voice: SpeechSynthesisVoice | null }> {
   let voices = speechSynthesis.getVoices();
@@ -133,12 +145,24 @@ export function ReadAloud() {
     }
     if (state === "idle") {
       at.current = 0;
-      parts.current = [...document.querySelectorAll<HTMLElement>("[data-read]")]
-        .filter((element) => element.getClientRects().length > 0)
-        .flatMap((element) => sentencesOf(wordsOf(element)).map((text) => ({ element, text })));
+      parts.current = collect(document);
     }
     void play();
   }
+
+  const readPart = useRef((_root: HTMLElement) => {});
+  readPart.current = (root) => {
+    if (!("speechSynthesis" in window)) return;
+    stop();
+    at.current = 0;
+    parts.current = collect(root);
+    void play();
+  };
+  useEffect(() => {
+    const onRead = (event: Event) => readPart.current((event as CustomEvent<HTMLElement>).detail);
+    window.addEventListener(readEvent, onRead);
+    return () => window.removeEventListener(readEvent, onRead);
+  }, []);
 
   const { icon, label } = press[state];
 

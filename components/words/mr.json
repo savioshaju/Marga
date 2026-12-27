@@ -58,7 +58,6 @@
     "button.back_home": "होम पेजवर परत जा",
     "button.without_account": "खात्याशिवाय पुढे जा",
     "button.back": "मागे",
-    "label.your_question": "तुमचा प्रश्न",
     "error.language_failed": "ही भाषा लोड झाली नाही. इंटरनेट तपासा आणि पुन्हा प्रयत्न करा."
   },
   "audio": {}

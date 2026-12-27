@@ -31,6 +31,12 @@ const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const { SAMPLE_RULES, getRules, findChanges } = await import(
   "../lib/rules/index.ts"
 );
+const { compareOfficialLine, computeRuleState, checkRuleUrl } = await import(
+  "../lib/rules/watcher.ts"
+);
+const { buildReminderRows, formatReminderMessage } = await import(
+  "../lib/reminders/index.ts"
+);
 const { checkMessage, checkForm } = await import("../lib/checks/index.ts");
 
 const EXPECTED_RULE_KEYS = [
@@ -395,4 +401,144 @@ test("P8: checkForm flags spam forms and passes real Form 2", () => {
   });
   assert.equal(twoMinorSigns.result, "warning");
   assert.equal(twoMinorSigns.signs.length, 2);
+});
+
+test("P4: buildReminderRows schedules 2 days before and on lastSafeDay, respecting consent", () => {
+  const req = readJson("lib/reminders/examples/reminder-request.json");
+  const rows = buildReminderRows(req, "2027-02-01", "stop-abc123");
+  assert.ok(Array.isArray(rows));
+  assert.equal(rows.length, 2);
+  assert.deepEqual(
+    rows.map((r) => r.send_on),
+    ["2027-02-04", "2027-02-06"]
+  );
+  assert.equal(rows[0].stop_code, "stop-abc123");
+  assert.equal(rows[0].channel, "email");
+  assert.equal(rows[0].sent_on, null);
+
+  // Skip send_on day that has already passed (on 2027-02-05, only 2027-02-06 remains)
+  const partial = buildReminderRows(req, "2027-02-05", "stop-abc123");
+  assert.ok(Array.isArray(partial));
+  assert.deepEqual(
+    partial.map((r) => r.send_on),
+    ["2027-02-06"]
+  );
+
+  // Both email and WhatsApp -> 4 rows total
+  const dual = buildReminderRows(
+    { ...req, phone: "+919876543210", phoneBy: "whatsapp" },
+    "2027-02-01",
+    "stop-dual"
+  );
+  assert.ok(Array.isArray(dual));
+  assert.equal(dual.length, 4);
+
+  // Refuse when agreed !== true
+  const unconsented = buildReminderRows(
+    { ...req, agreed: false },
+    "2027-02-01",
+    "stop-no"
+  );
+  assert.deepEqual(unconsented, { error: "bad_request" });
+
+  // Format reminder message with stop link
+  const text = formatReminderMessage(
+    "Apply for {paper} by {date}. Official page: {link}. Stop: {stop_link}",
+    {
+      paperName: "Income certificate",
+      lastSafeDay: "2027-02-06",
+      officialLink: "https://edistrict.kerala.gov.in",
+      baseUrl: "https://marga.example",
+      stopCode: "stop-abc123",
+    }
+  );
+  assert.ok(text.includes("Income certificate"));
+  assert.ok(text.includes("2027-02-06"));
+  assert.ok(text.includes("https://marga.example/reminders?stopCode=stop-abc123"));
+  assert.equal(/\botp|password\b/i.test(text), false);
+});
+
+test("P5: watcher compares lines, computes RuleState, and respects report_only mode", async () => {
+  const rule = SAMPLE_RULES.find((r) => r.id === "income-days" && r.version === 1);
+  assert.ok(rule);
+
+  assert.deepEqual(
+    compareOfficialLine(rule.officialLine, `<p>${rule.officialLine}</p>`),
+    { result: "same", newLine: null }
+  );
+
+  const changed = compareOfficialLine(
+    rule.officialLine,
+    "<p>SAMPLE LINE: Income certificates are issued within 10 working days.</p>"
+  );
+  assert.equal(changed.result, "different");
+  assert.ok(changed.newLine?.includes("10 working days"));
+
+  assert.deepEqual(
+    compareOfficialLine(rule.officialLine, "<p>Completely unrelated text.</p>"),
+    { result: "missing", newLine: null }
+  );
+
+  assert.deepEqual(compareOfficialLine(rule.officialLine, null), {
+    result: "page_closed",
+    newLine: null,
+  });
+
+  // Same line updates lastChecked
+  const stateSame = computeRuleState(
+    rule,
+    [{ rule: "income-days@1", checked_on: "2027-02-01", result: "same", new_line: null }],
+    "2027-02-02",
+    "mark"
+  );
+  assert.deepEqual(stateSame, {
+    rule: "income-days@1",
+    lastChecked: "2027-02-01",
+    beingChecked: false,
+    confirmWithOffice: false,
+  });
+
+  // Different line marks beingChecked in mark mode, stays false in report_only mode
+  const diffChecks = [
+    { rule: "income-days@1", checked_on: "2027-02-01", result: "same", new_line: null },
+    { rule: "income-days@1", checked_on: "2027-02-02", result: "different", new_line: "Changed" },
+  ];
+  assert.equal(
+    computeRuleState(rule, diffChecks, "2027-02-02", "mark").beingChecked,
+    true
+  );
+  assert.equal(
+    computeRuleState(rule, diffChecks, "2027-02-02", "report_only").beingChecked,
+    false
+  );
+
+  // Page closed: <= 7 days is false, > 7 days sets confirmWithOffice: true
+  const closedChecks = [
+    { rule: "income-days@1", checked_on: "2027-02-01", result: "same", new_line: null },
+    { rule: "income-days@1", checked_on: "2027-02-09", result: "page_closed", new_line: null },
+  ];
+  assert.equal(
+    computeRuleState(rule, closedChecks, "2027-02-08", "mark").confirmWithOffice,
+    false
+  );
+  assert.equal(
+    computeRuleState(rule, closedChecks, "2027-02-09", "mark").confirmWithOffice,
+    true
+  );
+
+  // checkRuleUrl handles HTTP 503 as page_closed
+  const rowClosed = await checkRuleUrl(rule, "2027-02-01", {
+    baseUrl: "https://marga.example",
+    fetchImpl: async () => new Response("down", { status: 503 }),
+  });
+  assert.deepEqual(rowClosed, {
+    rule: "income-days@1",
+    checked_on: "2027-02-01",
+    result: "page_closed",
+    new_line: null,
+  });
+
+  // checkRuleUrl returns null for relative URL when no baseUrl is passed
+  const skipped = await checkRuleUrl(rule, "2027-02-01");
+  assert.equal(skipped, null);
 });

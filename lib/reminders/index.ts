@@ -1,0 +1,249 @@
+import type { AnswerLanguage, PhoneChannel, ReminderRequest } from "./types";
+import type { PaperCode } from "../rules/types";
+
+export type ReminderChannel = "email" | PhoneChannel;
+
+export interface ReminderRowDraft {
+  stop_code: string;
+  channel: ReminderChannel;
+  contact: string;
+  lang: AnswerLanguage;
+  paper: PaperCode;
+  last_safe_day: string;
+  send_on: string;
+  sent_on: null;
+}
+
+export interface ValidateReminderResult {
+  ok: true;
+  channels: Array<{ channel: ReminderChannel; contact: string }>;
+}
+
+export interface ValidateReminderError {
+  ok: false;
+  error: "bad_request";
+}
+
+function addDaysUtc(isoDate: string, days: number): string {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + days));
+  const yy = dt.getUTCFullYear();
+  const mm = String(dt.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(dt.getUTCDate()).padStart(2, "0");
+  return `${yy}-${mm}-${dd}`;
+}
+
+function isIsoDate(value: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value);
+}
+
+/**
+ * Generates a random stop code (safe for Node 22 and modern browsers).
+ */
+export function makeStopCode(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID().replace(/-/g, "").slice(0, 16);
+  }
+  return Math.random().toString(36).slice(2, 18);
+}
+
+/**
+ * Validates a `ReminderRequest` per HLT-AG-27_schema.md section 5 & 9.
+ * Never allows saving unless `agreed === true`.
+ */
+export function validateReminderRequest(
+  req: ReminderRequest
+): ValidateReminderResult | ValidateReminderError {
+  if (!req || req.agreed !== true) {
+    return { ok: false, error: "bad_request" };
+  }
+  if (!Array.isArray(req.items) || req.items.length === 0) {
+    return { ok: false, error: "bad_request" };
+  }
+  for (const item of req.items) {
+    if (!item.paper || !isIsoDate(item.lastSafeDay)) {
+      return { ok: false, error: "bad_request" };
+    }
+  }
+
+  const channels: Array<{ channel: ReminderChannel; contact: string }> = [];
+
+  if (req.email !== null) {
+    const email = req.email.trim();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return { ok: false, error: "bad_request" };
+    }
+    channels.push({ channel: "email", contact: email });
+  }
+
+  if (req.phone !== null) {
+    const phone = req.phone.trim();
+    if (!/^\+\d{8,15}$/.test(phone)) {
+      return { ok: false, error: "bad_request" };
+    }
+    if (req.phoneBy !== "sms" && req.phoneBy !== "whatsapp") {
+      return { ok: false, error: "bad_request" };
+    }
+    channels.push({ channel: req.phoneBy, contact: phone });
+  }
+
+  if (channels.length === 0) {
+    return { ok: false, error: "bad_request" };
+  }
+
+  return { ok: true, channels };
+}
+
+/**
+ * Builds `reminders` table rows: two rows per paper per channel
+ * (2 days before `lastSafeDay` and on `lastSafeDay`), skipping days before `today`.
+ * Matches HLT-AG-27_schema.md sections 6 and 9.
+ */
+export function buildReminderRows(
+  req: ReminderRequest,
+  today: string,
+  stopCode: string = makeStopCode()
+): ReminderRowDraft[] | { error: "bad_request" } {
+  const checked = validateReminderRequest(req);
+  if (!checked.ok) {
+    return { error: checked.error };
+  }
+
+  const rows: ReminderRowDraft[] = [];
+
+  for (const item of req.items) {
+    // Do not schedule reminders for deadlines that have already passed
+    if (item.lastSafeDay < today) continue;
+
+    const sendDates = [addDaysUtc(item.lastSafeDay, -2), item.lastSafeDay].filter(
+      (d) => d >= today
+    );
+
+    for (const ch of checked.channels) {
+      for (const sendOn of sendDates) {
+        rows.push({
+          stop_code: stopCode,
+          channel: ch.channel,
+          contact: ch.contact,
+          lang: req.lang,
+          paper: item.paper,
+          last_safe_day: item.lastSafeDay,
+          send_on: sendOn,
+          sent_on: null,
+        });
+      }
+    }
+  }
+
+  return rows;
+}
+
+/**
+ * Fills placeholders in a language-file reminder template.
+ * Always builds a `/reminders?stopCode=...` link (user must tap Stop manually).
+ */
+export function formatReminderMessage(
+  template: string,
+  values: {
+    paperName: string;
+    lastSafeDay: string;
+    officialLink: string;
+    baseUrl: string;
+    stopCode: string;
+  }
+): string {
+  const cleanBase = values.baseUrl.replace(/\/+$/, "");
+  const stopLink = `${cleanBase}/reminders?stopCode=${encodeURIComponent(
+    values.stopCode
+  )}`;
+
+  return template
+    .replaceAll("{paper}", values.paperName)
+    .replaceAll("{date}", values.lastSafeDay)
+    .replaceAll("{link}", values.officialLink)
+    .replaceAll("{stop_link}", stopLink);
+}
+
+/**
+ * Sends a single email through SendGrid's v3 HTTP API (zero extra packages).
+ * Reads `SENDGRID_API_KEY` and `SENDGRID_FROM` from `process.env`.
+ */
+export async function sendEmailViaSendGrid(
+  params: { to: string; subject: string; text: string },
+  fetchImpl: typeof fetch = fetch
+): Promise<{ ok: true } | { ok: false; error: "not_saved" }> {
+  const apiKey = process.env.SENDGRID_API_KEY;
+  const from = process.env.SENDGRID_FROM;
+  if (!apiKey || !from) {
+    return { ok: false, error: "not_saved" };
+  }
+
+  try {
+    const res = await fetchImpl("https://api.sendgrid.com/v3/mail/send", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        personalizations: [{ to: [{ email: params.to }] }],
+        from: { email: from },
+        subject: params.subject,
+        content: [{ type: "text/plain", value: params.text }],
+      }),
+    });
+    return res.ok ? { ok: true } : { ok: false, error: "not_saved" };
+  } catch {
+    return { ok: false, error: "not_saved" };
+  }
+}
+
+/**
+ * Sends an SMS or WhatsApp message through Twilio's REST API (zero extra packages).
+ * Reads `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and `TWILIO_FROM` from `process.env`.
+ */
+export async function sendMessageViaTwilio(
+  params: { to: string; channel: PhoneChannel; body: string },
+  fetchImpl: typeof fetch = fetch
+): Promise<{ ok: true } | { ok: false; error: "not_saved" }> {
+  const sid = process.env.TWILIO_ACCOUNT_SID;
+  const token = process.env.TWILIO_AUTH_TOKEN;
+  const fromRaw = process.env.TWILIO_FROM;
+  if (!sid || !token || !fromRaw) {
+    return { ok: false, error: "not_saved" };
+  }
+
+  const formatAddr = (num: string, ch: PhoneChannel) => {
+    const stripped = num.replace(/^whatsapp:/i, "");
+    return ch === "whatsapp" ? `whatsapp:${stripped}` : stripped;
+  };
+
+  const form = new URLSearchParams({
+    From: formatAddr(fromRaw, params.channel),
+    To: formatAddr(params.to, params.channel),
+    Body: params.body,
+  });
+
+  const auth = Buffer.from(`${sid}:${token}`).toString("base64");
+
+  try {
+    const res = await fetchImpl(
+      `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(
+        sid
+      )}/Messages.json`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Basic ${auth}`,
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+        body: form.toString(),
+      }
+    );
+    return res.ok ? { ok: true } : { ok: false, error: "not_saved" };
+  } catch {
+    return { ok: false, error: "not_saved" };
+  }
+}
+
+export * from "./types";

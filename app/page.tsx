@@ -6,7 +6,8 @@ import { hidePrivate } from "@/lib/privacy";
 import { prepareDocumentPages } from "@/lib/reading/prepare";
 import { maskSensitiveImage } from "@/lib/reading/mask-image";
 import { parseReadingFromText } from "@/lib/reading/parser";
-import { checkDocument } from "@/lib/documents";
+import { checkDocument, shrinkFile } from "@/lib/documents";
+import { getSavedAudioClip } from "@/lib/documents/audio";
 import type { DocType, Reading } from "@/lib/reading/types";
 import type { ExtractedDocumentJson } from "@/app/api/read-document/route";
 
@@ -16,10 +17,16 @@ interface ChatMessage {
   text: string;
   imageUrl?: string;
   meta?: string;
-  kind?: "masked_confirm" | "extracted_confirm";
+  kind?:
+    | "masked_confirm"
+    | "extracted_confirm"
+    | "ask_person"
+    | "shrink_download";
   maskedDataUrl?: string;
   ocrText?: string;
   extracted?: ExtractedDocumentJson;
+  downloadUrl?: string;
+  downloadName?: string;
   resolved?: boolean;
 }
 
@@ -90,19 +97,28 @@ export default function HomePage() {
   const [loading, setLoading] = useState(false);
   const [loadingText, setLoadingText] = useState("Reading…");
   const [listening, setListening] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [pendingPreviewUrl, setPendingPreviewUrl] = useState<string | null>(
     null
   );
 
+  // Inline edit state for extracted details
+  const [editingMsgId, setEditingMsgId] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editExpiry, setEditExpiry] = useState("");
+  const [editDeadline, setEditDeadline] = useState("");
+
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const shrinkInputRef = useRef<HTMLInputElement | null>(null);
 
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: "welcome",
       role: "assistant",
-      text: "Hello! I'm Marga. Ask a question or upload a sample notice, licence, or form (+), and I'll mask private numbers, extract deadlines and expiry dates, and check if it's ready.",
+      text: "Hello! I'm Marga. Ask a question or tap + to upload a document or shrink a file (100 KB/page).",
     },
   ]);
 
@@ -121,6 +137,7 @@ export default function HomePage() {
   function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = "";
+    setMenuOpen(false);
     if (!file) return;
 
     setInputError("");
@@ -135,6 +152,56 @@ export default function HomePage() {
     }
   }
 
+  async function handleShrinkSelect(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    setMenuOpen(false);
+    if (!file || loading) return;
+
+    setInputError("");
+    setMessages((prev) => [
+      ...prev,
+      { id: `u-${Date.now()}`, role: "user", text: `Shrink file: ${file.name}` },
+    ]);
+    setLoadingText("Shrinking file to 100 KB/page limit…");
+    setLoading(true);
+
+    try {
+      const { result, blob } = await shrinkFile(file);
+      const url = URL.createObjectURL(blob);
+      const downloadName =
+        file.type === "application/pdf" ? "marga-shrunk.pdf" : "marga-shrunk.jpg";
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `a-${Date.now()}`,
+          role: "assistant",
+          text: [
+            `Pages: ${result.pages} (max 10)`,
+            `Size per page: ${result.kbPerPage.join(", ")} KB (max 100 KB/page)`,
+            `Fits e-District limit: ${result.fits ? "Yes" : "No"}`,
+          ].join("\n"),
+          kind: "shrink_download",
+          downloadUrl: url,
+          downloadName,
+        },
+      ]);
+    } catch (err) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `a-${Date.now()}`,
+          role: "assistant",
+          text:
+            err instanceof Error ? err.message : "Could not shrink that file.",
+        },
+      ]);
+    } finally {
+      setLoading(false);
+    }
+  }
+
   function markMessageResolved(id: string) {
     setMessages((prev) =>
       prev.map((m) => (m.id === id ? { ...m, resolved: true } : m))
@@ -144,7 +211,7 @@ export default function HomePage() {
   async function handleConfirmMaskedAndSend(msg: ChatMessage) {
     if (!msg.maskedDataUrl || loading) return;
     markMessageResolved(msg.id);
-    setLoadingText("Reading masked image with AI…");
+    setLoadingText("Reading masked image…");
     setLoading(true);
 
     try {
@@ -156,7 +223,6 @@ export default function HomePage() {
 
       const data = await res.json();
       if (!res.ok) {
-        // Fallback to local OCR parser if server AI key is missing or rate-limited
         if (msg.ocrText && msg.ocrText.trim().length >= 15) {
           const local = parseReadingFromText(msg.ocrText, "phone", 1, true);
           const getVal = (k: string) =>
@@ -237,7 +303,9 @@ export default function HomePage() {
           ...(ext.missingFields.length > 0
             ? ["To be filled:", ...ext.missingFields.map((f) => `• ${f}`)]
             : []),
-          ...(ext.deadline ? [`Last date / Submission date: ${ext.deadline}`] : []),
+          ...(ext.deadline
+            ? [`Last date / Submission date: ${ext.deadline}`]
+            : []),
           ...(ext.expiry ? [`Valid till / Expiry date: ${ext.expiry}`] : []),
           ...(ext.fee !== null ? [`Fee: Rs ${ext.fee}`] : []),
           ...(ext.documents.length > 0
@@ -259,14 +327,12 @@ export default function HomePage() {
           "Is this right?",
         ];
 
-    const text = lines.join("\n");
-
     setMessages((prev) => [
       ...prev,
       {
         id: `a-${Date.now()}`,
         role: "assistant",
-        text,
+        text: lines.join("\n"),
         kind: "extracted_confirm",
         extracted: ext,
         ocrText,
@@ -274,26 +340,42 @@ export default function HomePage() {
     ]);
   }
 
-  function handleConfirmExtracted(msg: ChatMessage, isRight: boolean) {
-    markMessageResolved(msg.id);
-    if (!isRight) {
+  function runPlainDocumentCheck(
+    ext: ExtractedDocumentJson,
+    ocrText: string,
+    personSaid: boolean | null = null
+  ) {
+    const reading = extractedToReading(ext, ocrText);
+    const paper =
+      reading.docType === "unknown" ? "other_form" : reading.docType;
+    const today = new Date().toISOString().slice(0, 10);
+    const check = checkDocument(paper, reading, {
+      checkedFor: today,
+      nameMatch:
+        personSaid !== null
+          ? {
+              first: ext.name ?? "Applicant",
+              second: ext.name ?? "Holder",
+              result: "unsure",
+              personSaid,
+            }
+          : null,
+    });
+
+    if (check.result === "ask_person") {
       setMessages((prev) => [
         ...prev,
         {
           id: `a-${Date.now()}`,
           role: "assistant",
-          text: "Please upload a clearer photo or type the corrected details.",
+          text: "Are these the same person?",
+          kind: "ask_person",
+          extracted: ext,
+          ocrText,
         },
       ]);
       return;
     }
-
-    if (!msg.extracted) return;
-    const reading = extractedToReading(msg.extracted, msg.ocrText ?? "");
-    const paper =
-      reading.docType === "unknown" ? "other_form" : reading.docType;
-    const today = new Date().toISOString().slice(0, 10);
-    const check = checkDocument(paper, reading, { checkedFor: today });
 
     const statusText =
       check.result === "ready"
@@ -308,6 +390,46 @@ export default function HomePage() {
         text: statusText,
       },
     ]);
+  }
+
+  function handleConfirmExtracted(msg: ChatMessage, isRight: boolean) {
+    markMessageResolved(msg.id);
+    setEditingMsgId(null);
+
+    if (!isRight) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `a-${Date.now()}`,
+          role: "assistant",
+          text: "Please upload a clearer photo or tap + to try again.",
+        },
+      ]);
+      return;
+    }
+
+    if (!msg.extracted) return;
+    runPlainDocumentCheck(msg.extracted, msg.ocrText ?? "");
+  }
+
+  function handleSaveEditsAndConfirm(msg: ChatMessage) {
+    if (!msg.extracted) return;
+    const updated: ExtractedDocumentJson = {
+      ...msg.extracted,
+      name: editName.trim() || null,
+      expiry: editExpiry.trim() || null,
+      deadline: editDeadline.trim() || null,
+    };
+    markMessageResolved(msg.id);
+    setEditingMsgId(null);
+    runPlainDocumentCheck(updated, msg.ocrText ?? "");
+  }
+
+  function handlePlayIsThisRightAudio() {
+    const clip = getSavedAudioClip("question.is_this_right", "en");
+    if (!clip) return;
+    const audio = new Audio(clip.file);
+    void audio.play().catch(() => {});
   }
 
   async function submitQuestion() {
@@ -364,6 +486,7 @@ export default function HomePage() {
                 Array.isArray(d.value) ? d.value.join(", ") : String(d.value)
               }`
           );
+
         const parts: string[] = [];
         if (maskedImg.maskedItems.length > 0) {
           parts.push(`Masked: ${maskedImg.maskedItems.join(", ")}`);
@@ -373,15 +496,13 @@ export default function HomePage() {
         }
         parts.push("Please confirm nothing private is visible before sending.");
 
-        const intermediateBlock = parts.join("\n");
-
         setMessages((prev) => [
           ...prev,
           {
             id: `a-${Date.now()}`,
             role: "assistant",
             imageUrl: maskedImg.maskedDataUrl,
-            text: intermediateBlock,
+            text: parts.join("\n"),
             kind: "masked_confirm",
             maskedDataUrl: maskedImg.maskedDataUrl,
             ocrText: maskedImg.ocrText,
@@ -605,7 +726,7 @@ export default function HomePage() {
                       disabled={loading}
                       onClick={() => void handleConfirmMaskedAndSend(m)}
                     >
-                      Send
+                      Nothing private visible — Send
                     </button>
                     <button
                       type="button"
@@ -629,21 +750,135 @@ export default function HomePage() {
                 )}
 
                 {m.kind === "extracted_confirm" && !m.resolved && (
+                  <div style={{ marginTop: "0.75rem" }}>
+                    {editingMsgId === m.id ? (
+                      <div
+                        style={{
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: "0.5rem",
+                          marginBottom: "0.75rem",
+                        }}
+                      >
+                        <input
+                          type="text"
+                          aria-label="Edit name"
+                          placeholder="Name"
+                          value={editName}
+                          onChange={(e) => setEditName(e.target.value)}
+                          style={{ padding: "0.5rem", borderRadius: 8, border: "1px solid var(--edge)" }}
+                        />
+                        <input
+                          type="text"
+                          aria-label="Edit expiry date"
+                          placeholder="Expiry (YYYY-MM-DD)"
+                          value={editExpiry}
+                          onChange={(e) => setEditExpiry(e.target.value)}
+                          style={{ padding: "0.5rem", borderRadius: 8, border: "1px solid var(--edge)" }}
+                        />
+                        <input
+                          type="text"
+                          aria-label="Edit deadline"
+                          placeholder="Deadline (YYYY-MM-DD)"
+                          value={editDeadline}
+                          onChange={(e) => setEditDeadline(e.target.value)}
+                          style={{ padding: "0.5rem", borderRadius: 8, border: "1px solid var(--edge)" }}
+                        />
+                        <div className="row actions">
+                          <button
+                            type="button"
+                            className="btn primary"
+                            onClick={() => handleSaveEditsAndConfirm(m)}
+                          >
+                            Save &amp; confirm
+                          </button>
+                          <button
+                            type="button"
+                            className="btn secondary"
+                            onClick={() => setEditingMsgId(null)}
+                          >
+                            Cancel edit
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="row actions">
+                        <button
+                          type="button"
+                          className="btn primary"
+                          onClick={() => handleConfirmExtracted(m, true)}
+                        >
+                          Yes, this is right
+                        </button>
+                        <button
+                          type="button"
+                          className="btn secondary"
+                          onClick={() => {
+                            setEditingMsgId(m.id);
+                            setEditName(m.extracted?.name ?? "");
+                            setEditExpiry(m.extracted?.expiry ?? "");
+                            setEditDeadline(m.extracted?.deadline ?? "");
+                          }}
+                        >
+                          Edit details
+                        </button>
+                        <button
+                          type="button"
+                          className="btn secondary"
+                          onClick={handlePlayIsThisRightAudio}
+                        >
+                          Listen
+                        </button>
+                        <button
+                          type="button"
+                          className="btn secondary"
+                          onClick={() => handleConfirmExtracted(m, false)}
+                        >
+                          No, retake
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {m.kind === "ask_person" && !m.resolved && (
                   <div className="row actions" style={{ marginTop: "0.75rem" }}>
                     <button
                       type="button"
                       className="btn primary"
-                      onClick={() => handleConfirmExtracted(m, true)}
+                      onClick={() => {
+                        markMessageResolved(m.id);
+                        if (m.extracted) {
+                          runPlainDocumentCheck(m.extracted, m.ocrText ?? "", true);
+                        }
+                      }}
                     >
-                      Yes, this is right
+                      Yes, same person
                     </button>
                     <button
                       type="button"
                       className="btn secondary"
-                      onClick={() => handleConfirmExtracted(m, false)}
+                      onClick={() => {
+                        markMessageResolved(m.id);
+                        if (m.extracted) {
+                          runPlainDocumentCheck(m.extracted, m.ocrText ?? "", false);
+                        }
+                      }}
                     >
-                      No, retake
+                      No, different person
                     </button>
+                  </div>
+                )}
+
+                {m.kind === "shrink_download" && m.downloadUrl && (
+                  <div className="row actions" style={{ marginTop: "0.75rem" }}>
+                    <a
+                      href={m.downloadUrl}
+                      download={m.downloadName ?? "marga-shrunk.jpg"}
+                      className="btn primary"
+                    >
+                      Download ({m.downloadName})
+                    </a>
                   </div>
                 )}
 
@@ -669,7 +904,7 @@ export default function HomePage() {
           </div>
 
           {/* Pinned composer box */}
-          <form onSubmit={handleSend} style={{ flexShrink: 0 }}>
+          <form onSubmit={handleSend} style={{ flexShrink: 0, position: "relative" }}>
             <input
               ref={fileInputRef}
               type="file"
@@ -677,6 +912,49 @@ export default function HomePage() {
               onChange={handleFileSelect}
               style={{ display: "none" }}
             />
+            <input
+              ref={shrinkInputRef}
+              type="file"
+              accept="image/*,application/pdf"
+              onChange={(e) => void handleShrinkSelect(e)}
+              style={{ display: "none" }}
+            />
+
+            {/* + Action Menu */}
+            {menuOpen && (
+              <div
+                style={{
+                  position: "absolute",
+                  bottom: "100%",
+                  left: 0,
+                  marginBottom: "0.5rem",
+                  background: "var(--white)",
+                  border: "2px solid var(--edge)",
+                  borderRadius: 16,
+                  padding: "0.4rem",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "0.25rem",
+                  zIndex: 10,
+                  boxShadow: "0 6px 20px rgba(0,0,0,0.12)",
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  style={menuItemStyle}
+                >
+                  Upload document (JPG, PNG, PDF)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => shrinkInputRef.current?.click()}
+                  style={menuItemStyle}
+                >
+                  Shrink file (100 KB/page, max 10 pages)
+                </button>
+              </div>
+            )}
 
             {inputError && (
               <p
@@ -797,16 +1075,16 @@ export default function HomePage() {
               >
                 <button
                   type="button"
-                  aria-label="Upload document or photo"
-                  title="Upload sample PDF or image"
+                  aria-label="More options"
+                  title="Upload, shrink file, or try a sample"
                   disabled={loading}
-                  onClick={() => fileInputRef.current?.click()}
+                  onClick={() => setMenuOpen((o) => !o)}
                   style={{
                     width: 44,
                     height: 44,
                     borderRadius: "9999px",
                     border: "none",
-                    background: "transparent",
+                    background: menuOpen ? "var(--sand)" : "transparent",
                     color: "var(--ink)",
                     display: "inline-flex",
                     alignItems: "center",
@@ -913,3 +1191,15 @@ export default function HomePage() {
     </div>
   );
 }
+
+const menuItemStyle: React.CSSProperties = {
+  textAlign: "left",
+  padding: "0.65rem 1rem",
+  borderRadius: 10,
+  border: "none",
+  background: "transparent",
+  color: "var(--ink)",
+  fontSize: "1rem",
+  fontWeight: 700,
+  cursor: "pointer",
+};

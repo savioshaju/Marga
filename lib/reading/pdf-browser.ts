@@ -1,6 +1,6 @@
 /**
  * Browser-only PDF page renderer using pdfjs-dist.
- * Converts PDF pages into JPEG File objects for Tesseract OCR, AI fallback, and file shrinking.
+ * Loaded from /pdfjs/pdf.min.mjs to avoid Next.js webpack ESM bundling issues.
  */
 export async function renderPdfPagesToImages(
   file: File,
@@ -10,12 +10,13 @@ export async function renderPdfPagesToImages(
     return [];
   }
 
-  const pdfjs = await import("pdfjs-dist");
+  const pdfJsUrl = "/pdfjs/pdf.min.mjs";
+  const pdfjs = (await import(
+    /* webpackIgnore: true */ pdfJsUrl
+  )) as typeof import("pdfjs-dist");
+
   if (!pdfjs.GlobalWorkerOptions.workerSrc) {
-    pdfjs.GlobalWorkerOptions.workerSrc = new URL(
-      "pdfjs-dist/build/pdf.worker.min.mjs",
-      import.meta.url
-    ).toString();
+    pdfjs.GlobalWorkerOptions.workerSrc = "/pdfjs/pdf.worker.min.mjs";
   }
 
   const data = new Uint8Array(await file.arrayBuffer());
@@ -39,9 +40,7 @@ export async function renderPdfPagesToImages(
       canvas.toBlob((b) => resolve(b), "image/jpeg", 0.85)
     );
     if (blob) {
-      pages.push(
-        new File([blob], `page-${i}.jpg`, { type: "image/jpeg" })
-      );
+      pages.push(new File([blob], `page-${i}.jpg`, { type: "image/jpeg" }));
     }
   }
 

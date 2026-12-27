@@ -1,3 +1,4 @@
+import nodemailer from "nodemailer";
 import type { AnswerLanguage, PhoneChannel, ReminderRequest } from "./types";
 import type { PaperCode } from "../rules/types";
 
@@ -199,8 +200,56 @@ export async function sendEmailViaSendGrid(
 }
 
 /**
+ * Sends a single email via Gmail SMTP using `nodemailer` and a 16-letter App Password.
+ * Strips spaces from `GMAIL_APP_PASSWORD` automatically.
+ */
+export async function sendEmailViaGmail(params: {
+  to: string;
+  subject: string;
+  text: string;
+}): Promise<{ ok: true } | { ok: false; error: "not_saved" }> {
+  const user = process.env.GMAIL_USER?.trim();
+  const rawPass = process.env.GMAIL_APP_PASSWORD;
+  const pass = rawPass ? rawPass.replace(/\s+/g, "") : "";
+  if (!user || !pass) {
+    return { ok: false, error: "not_saved" };
+  }
+
+  try {
+    const transporter = nodemailer.createTransport({
+      service: "gmail",
+      auth: { user, pass },
+    });
+    await transporter.sendMail({
+      from: `Marga <${user}>`,
+      to: params.to,
+      subject: params.subject,
+      text: params.text,
+    });
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "not_saved" };
+  }
+}
+
+/**
+ * Sends a reminder email using Gmail SMTP if configured, otherwise SendGrid.
+ */
+export async function sendEmail(params: {
+  to: string;
+  subject: string;
+  text: string;
+}): Promise<{ ok: true } | { ok: false; error: "not_saved" }> {
+  if (process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD) {
+    return sendEmailViaGmail(params);
+  }
+  return sendEmailViaSendGrid(params);
+}
+
+/**
  * Sends an SMS or WhatsApp message through Twilio's REST API (zero extra packages).
- * Reads `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and `TWILIO_FROM` from `process.env`.
+ * Reads `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`, and optional
+ * `TWILIO_WHATSAPP_FROM` (e.g. `whatsapp:+14155238886` for the Twilio WhatsApp Sandbox).
  */
 export async function sendMessageViaTwilio(
   params: { to: string; channel: PhoneChannel; body: string },
@@ -208,7 +257,10 @@ export async function sendMessageViaTwilio(
 ): Promise<{ ok: true } | { ok: false; error: "not_saved" }> {
   const sid = process.env.TWILIO_ACCOUNT_SID;
   const token = process.env.TWILIO_AUTH_TOKEN;
-  const fromRaw = process.env.TWILIO_FROM;
+  const fromRaw =
+    params.channel === "whatsapp"
+      ? process.env.TWILIO_WHATSAPP_FROM || process.env.TWILIO_FROM
+      : process.env.TWILIO_FROM;
   if (!sid || !token || !fromRaw) {
     return { ok: false, error: "not_saved" };
   }

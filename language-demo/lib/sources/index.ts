@@ -7,7 +7,7 @@ import licence from "../form-help/form_2.json";
 import tamil from "../form-help/income_ta.json";
 
 type Status = "in_force" | "sources_differ" | "proposed";
-type Evidence = { officialLine: string; officialLang: string; isSample: boolean };
+type Evidence = { additionalEvidence?: string; officialLine: string; officialLang: string; isSample: boolean };
 type Rule = Evidence & {
   id: string; version: number; plainRule: string; url: string;
   status: Status; lastChecked: string;
@@ -75,7 +75,7 @@ export function createSources(
     const rule = records.get(source);
     if (!rule?.officialLine.trim() || !rule.url.trim()) return null;
     const state = checks.get(source);
-    return {source,officialLine:rule.officialLine,officialLang:rule.officialLang,isSample:rule.isSample,
+    return {source,additionalEvidence:rule.additionalEvidence,officialLine:rule.officialLine,officialLang:rule.officialLang,isSample:rule.isSample,
       url:rule.url, status:rule.status,translation:null,
       lastChecked:state && state.lastChecked>rule.lastChecked ? state.lastChecked : rule.lastChecked,
       beingChecked:state?.beingChecked ?? false, confirmWithOffice:state?.confirmWithOffice ?? false};

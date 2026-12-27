@@ -26,7 +26,12 @@ export async function answerQuestion(input:RagInput,signal=AbortSignal.timeout(1
   let embeddingModel:string|undefined;
   const encoderChoice=preferredEncoder();
   // Do not send disputed guidance to an external model, even for vector search.
-  const disputed=encoderChoice==="gemini" && (await localAnswer(input)).status==="confirm";
+  const preview=await localAnswer(input);
+  const disputed=preview.status==="confirm";
+  const refs=preview.cards.map(card=>card.source);
+  const intent=disputed && refs.length===1 && refs[0]==="gov-licence-fee@1" ? "fee"
+    : disputed && refs.length===2 && refs.includes("gov-licence-medical-age@1") &&
+      refs.includes("gov-licence-medical-portal@1") ? "medical" : undefined;
   const search:SemanticSearch=async(text,service,place)=>{
     if(!maskedQuery(question)) return new Map();
     const safe=maskedQuery(text);
@@ -37,7 +42,7 @@ export async function answerQuestion(input:RagInput,signal=AbortSignal.timeout(1
       try {
         const timeout=encoder==="gemini"?3500:embeddingReady()?3000:7500;
         const scores=await vectorStore(records,false,null,encoder).search(safe,service,place,
-          AbortSignal.any([signal,AbortSignal.timeout(timeout)]));
+          AbortSignal.any([signal,AbortSignal.timeout(timeout)]),intent);
         embeddingModel=encoder;
         retrieval="hybrid";
         return scores;

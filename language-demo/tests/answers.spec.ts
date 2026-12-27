@@ -5,11 +5,11 @@ import {languages,type Lang} from "../lib/language";
 
 const prompts=[
   ["income certificate time","6"],["income certificate validity","1"],
-  ["income certificate documents",""],["income certificate ration card upload",""],
+  ["income certificate documents","16"],["income certificate ration card upload",""],
   ["where to apply for income certificate",""],["licence renewal before expiry",""],
   ["old licence",""],["form 2","2"],["form 2 option",""],["form 1","1"],
   ["download form 1a","1"],["who can sign Form 1A",""],["licence expired retest",""],
-  ["license renewal fee","200 60"],["age for form 1A","40 40"],
+  ["license renewal fee","200 60 7 200"],["age for form 1A","40 40"],
 ];
 const scripts:Record<Lang,RegExp>={en:/[a-z]/i,ml:/\p{Script=Malayalam}/u,hi:/\p{Script=Devanagari}/u,
   mr:/\p{Script=Devanagari}/u,ta:/\p{Script=Tamil}/u,te:/\p{Script=Telugu}/u,kn:/\p{Script=Kannada}/u,
@@ -24,7 +24,7 @@ test("all localized statements preserve amounts, warnings and citations",async()
       expect(reply.text).not.toMatch(/[{}]/);
       expect((reply.text.match(/\d+/g)??[]).join(" "),q).toBe(numbers);
       expect(reply.claims.flatMap(c=>c.sources)).toEqual(hit.cards.map(c=>c.source));
-      expect(reply.status).toBe(["40 40","200 60"].includes(numbers)?"confirm":"found");
+      expect(reply.status).toBe(["40 40","200 60 7 200"].includes(numbers)?"confirm":"found");
       for(const c of hit.cards) refs.add(c.source);
     }
   }

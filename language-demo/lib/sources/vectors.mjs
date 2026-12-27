@@ -1,6 +1,7 @@
 // Node only. Both the indexer and the query path must use the same model,
 // dimensionality and corpus. Do not accept text or URLs from vector payloads.
 import {createHash} from "node:crypto";
+import intents from "./e5-intents.json" with {type:"json"};
 import {localEmbedding,revision} from "./e5.mjs";
 
 const hash=value=>createHash("sha256").update(value).digest("hex");
@@ -84,8 +85,14 @@ export function vectorStore(records,write=false,managed=null,encoder=preferredEn
     return {collection,count};
   }
 
-  async function search(text,service,place,signal) {
-    const query=await embed(text,"RETRIEVAL_QUERY",signal);
+  /** @param {"fee"|"medical"} [intent] */
+  async function search(text,service,place,signal,intent) {
+    // Only use a fixed vector for a single unambiguous, locally identified intent.
+    // All candidates still go through jurisdiction filtering and reference checks.
+    const cached = !gemini && url && service==="licence_renewal" && intents.revision===revision &&
+      (intent==="fee" || intent==="medical") ? intents.queries[intent].vector : undefined;
+    const query=cached?.length===dimensions && cached.every(Number.isFinite)
+      ? cached : await embed(text,"RETRIEVAL_QUERY",signal);
     const places=place==="IN"?["IN"]:["IN","IN-KL"];
     if(!url) {
       // Keep the two encoders in separate caches. Normalize both before cosine scoring.

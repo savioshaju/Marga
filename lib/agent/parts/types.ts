@@ -91,6 +91,7 @@ export type Translation = {
   review: "checked" | "beta";
 };
 export type SourceCard = {
+  additionalEvidence?: string;
   source: string;
   officialLine: string;
   officialLang: string;

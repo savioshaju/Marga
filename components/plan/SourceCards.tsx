@@ -62,6 +62,7 @@ export function Source({ card }: { card: SourceCard }) {
           {officialLine}
         </q>
       </p>
+      {card.additionalEvidence && <p lang={officialLang}>{card.additionalEvidence}</p>}
       {translation && <p className={s.translation}>{translation.numbersKept ? translation.text : null}</p>}
       <p className={s.about}>
         <span data-status={status ?? "notice"}>{status ? t(`rule_status.${status}`) : t("label.your_notice")}</span>

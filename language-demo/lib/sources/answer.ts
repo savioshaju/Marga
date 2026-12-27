@@ -23,7 +23,7 @@ export function generateAnswer(result:Retrieval,lang:Lang):GroundedAnswer {
   for(const card of result.cards) {
     const rule=api.records.find(r=>r.id+"@1"===card.source && r.version===1);
     if(!rule || card.isSample || rule.isSample || card.beingChecked ||
-      card.officialLine!==rule.officialLine || card.url!==rule.url || card.status!==rule.status ||
+      card.additionalEvidence!==rule.additionalEvidence || card.officialLine!==rule.officialLine || card.url!==rule.url || card.status!==rule.status ||
       card.lastChecked!==rule.lastChecked || card.officialLang!==rule.officialLang ||
       card.section!==rule.section || card.notes!==rule.notes) return empty;
     const warning=[age,portal,fee].includes(card.source);
@@ -47,6 +47,13 @@ export function generateAnswer(result:Retrieval,lang:Lang):GroundedAnswer {
       // Skip the historical fee. Never calculate a payable total.
       values.fee=digits[1];
       values.charge=digits[2];
+      const form=rule.additionalEvidence?.match(/^Driving License in Form (\d+) \d+\/- (\d+)\/-$/);
+      if (!form) return empty;
+      values.form=form[1];
+      values.cardFee=form[2];
+    } else if(card.source==="gov-income-documents@1") {
+      if (!rule.additionalEvidence?.includes("Form Sixteen")) return empty;
+      values.form="16";
     } else if(digits.length===1) values.n=digits[0];
     if(Object.keys(values).some(name=>!template.includes("{"+name+"}"))) return empty;
     const text=template.replace(/\{(\w+)\}/g,(token,name)=>values[name]??token);

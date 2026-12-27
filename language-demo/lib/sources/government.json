@@ -147,7 +147,8 @@
     "lastChecked": "2026-12-27",
     "status": "in_force",
     "isSample": false,
-    "notes": "This is one row only. Do not present it as the total. Other rows and late fees may apply."
+    "additionalEvidence": "Driving License in Form 7 200/- 200/-",
+    "notes": "The Form 7 row is separate. Confirm the applicable items with the office before paying."
   },
   {
     "id": "gov-income-where",
@@ -207,7 +208,8 @@
     "lastChecked": "2026-12-27",
     "status": "in_force",
     "isSample": false,
-    "notes": "The row also lists an affidavit, tax records, Form 16, a ration card and a salary certificate. This is a list of evidence types. Verify which apply."
+    "additionalEvidence": "Affidavit | Basic Tax Receipt | Form Sixteen | IT Return | Land tax receipt | Ration card | Salary Certificate | Tax Receipt from concerned local authority",
+    "notes": "Examples of supporting documents from row 9. Confirm which apply."
   },
   {
     "id": "gov-income-ration-upload",

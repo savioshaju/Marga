@@ -45,7 +45,9 @@ export async function POST(request: Request) {
     if (siteCount >= SITE_REMINDER_LIMIT) {
       return NextResponse.json({ error: "daily_limit" }, { status: 429 });
     }
-    if (visitorCount >= VISITOR_REMINDER_LIMIT) {
+    // Allow extra demo saves only on the test day in India.
+    const visitorLimit = today === "2026-12-27" ? 15 : VISITOR_REMINDER_LIMIT;
+    if (visitorCount >= visitorLimit) {
       return NextResponse.json({ error: "visitor_limit" }, { status: 429 });
     }
 

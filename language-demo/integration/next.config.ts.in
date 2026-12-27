@@ -1,0 +1,31 @@
+import base from "./team-config";
+import type {NextConfig} from "next";
+import path from "node:path";
+
+const config:NextConfig={
+  ...base,
+  outputFileTracingRoot:path.resolve("../.."),
+  outputFileTracingIncludes:{...base.outputFileTracingIncludes,"/api/rag":["./.language-data/e5/**/*"]},
+  serverExternalPackages:[...(base.serverExternalPackages??[]),"onnxruntime-node","@huggingface/tokenizers"],
+  webpack(cfg,{webpack}) {
+    // The proof page imports ./tests. Prefer the app's TS suite to its Node CLI runner.
+    cfg.resolve.extensions=[".ts",".tsx",...cfg.resolve.extensions];
+    // Only bind the four shared interfaces at the planner's designated seam.
+    const parts:Record<string,string>={
+      "./language":"lib/language/index.ts", "./refusals":"lib/refusals/index.ts",
+      "./voice":"lib/voice/index.ts","./sources":"Cards.ts"
+    };
+    cfg.plugins.push(new webpack.NormalModuleReplacementPlugin(
+      /^(\.\/(language|refusals|voice|sources)|@\/lib\/agent|@\/components\/plan\/SourceCards)$/,
+      (mod:{request:string;contextInfo?:{issuer?:string}})=>{
+        const issuer=mod.contextInfo?.issuer?.replaceAll("\\","/")??"";
+        let file:string|undefined;
+        if(issuer.endsWith("/lib/agent/parts/index.ts")) file=parts[mod.request];
+        if(issuer.endsWith("/components/ask/useMarga.ts") && mod.request==="@/lib/agent") file="Ask.ts";
+        if(issuer.endsWith("/components/ask/Says.tsx") && mod.request==="@/components/plan/SourceCards") file="Links.tsx";
+        if(file) mod.request=path.resolve(file);
+      }));
+    return cfg;
+  }
+};
+export default config;

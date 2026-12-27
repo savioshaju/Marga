@@ -1,0 +1,78 @@
+import {searchGovernment} from "./web";
+import {localAnswer,type Question} from "./local";
+import {localize} from "./localize";
+import {readJson} from "./bounded";
+import {vectorStore} from "./vectors.mjs";
+import {embeddingReady} from "./e5.mjs";
+import type {SemanticSearch} from "./hybrid";
+import records from "./government.json";
+
+export type RagInput = Question & {visitorId:string};
+
+// Sensitive turns stay local. Strip other numbers before embedding, preserving
+// exact form identifiers for BM25. No visitor ID goes to the embedding API.
+function maskedQuery(text:string) {
+  if(/@|https?:|www\.|\b(?:otp|password|pan|phone|mobile|aadhaar|aadhar|account|reference|name is|address|registration number)\b|(?:\p{Nd}[\s()./-]*){4,}|[a-z]{2,}\d{2}/iu.test(text)) return;
+  return text.replace(/\bform\s*[-:]?\s*(?:1\s*-?\s*a\b|[12]\b)|\p{Nd}+/gu,
+    match=>match.startsWith("form")?match:" ");
+}
+
+export async function answerQuestion(input:RagInput,signal=AbortSignal.timeout(14000)) {
+  const {question,visitorId}=input;
+  let retrieval:"local"|"hybrid"|"degraded"="local";
+  const search:SemanticSearch=async(text,service,place)=>{
+    if(!process.env.QDRANT_URL || !maskedQuery(question)) return new Map();
+    const safe=maskedQuery(text);
+    if(!safe) return new Map();
+    try {
+      // Loading the local ONNX session is a one-time cost shared by cold queries.
+      const cold=process.env.RAG_EMBEDDINGS!=="gemini" && !embeddingReady();
+      const scores=await vectorStore(records).search(safe,service,place,
+        AbortSignal.any([signal,AbortSignal.timeout(cold?7500:3000)]));
+      retrieval="hybrid";
+      return scores;
+    } catch {
+      retrieval="degraded";
+      return new Map();
+    }
+  };
+  const answer=await localAnswer(input,search);
+  const local={...answer,retrieval:retrieval as "local"|"hybrid"|"degraded"};
+  if(answer.cards.some(c=>c.source.startsWith("national-"))) return local;
+  if(answer.answeredBy==="directory" || ("refusal" in answer && answer.refusal) || signal.aborted) return local;
+  if(answer.status==="unavailable" && question.length<=512 && (!input.place || /\b(?:itr[ -]?1|income tax return)\b/i.test(question))) {
+    const web=await searchGovernment(question,signal);
+    if(!web) return local;
+    const localized=localize(web,answer.lang);
+    if(!localized.claims.length) return local;
+    return {...web,...localized,detectedLang:answer.detectedLang,retrieval:"local" as const};
+  }
+  const url = process.env.SAVIO_AI_URL;
+  if (!url || answer.status !== "found" || !answer.claims.length) return local;
+
+  // Keep the raw question local. Savio's keyword shortcuts inspect text, not rules.
+  const request = {
+    job: "write", lang: answer.lang, visitorId, options: [], image: null,
+    disabledModels: ["gemma", "groq", "sarvam"],
+    rules: answer.claims.map(c => JSON.stringify(c)),
+    text: "Compose the reply using every supplied text field verbatim in order. Separate fields with spaces or newlines. Output only the reply, without IDs or commentary.",
+  };
+  try {
+    const response = await fetch(url, {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(request), signal: AbortSignal.any([signal,AbortSignal.timeout(5500)]),
+      redirect: "error", cache: "no-store",
+    });
+    if (!response.ok) return local;
+    const data = await readJson(response,32768);
+    if (!["flash_lite", "saved"].includes(data?.answeredBy) ||
+        typeof data.text !== "string") return local;
+    const text = data.text.trim();
+    // Spoken government guidance must keep every verified claim and citation.
+    const normalize = (s: string) => s.replace(/\s+/gu, " ");
+    if (normalize(text) !== normalize(answer.text)) return local;
+    return {...local, text, answeredBy: data.answeredBy as "flash_lite" | "saved"};
+  } catch {
+    return local;
+  }
+}

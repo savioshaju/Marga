@@ -1,0 +1,49 @@
+{
+  "name": "marga-language-demo",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "integrated:build": "node scripts/join-main.mjs build",
+    "integrated:start": "node scripts/join-main.mjs start",
+    "integrated:test": "node scripts/test-joined.mjs",
+    "render:fixed": "node scripts/render-samples.mjs --fixed",
+    "render:questions": "node scripts/render-samples.mjs --questions",
+    "check:ocr": "node scripts/check-ocr.mjs",
+    "rag:index": "node scripts/index-rag.mjs",
+    "rag:prepare": "node scripts/prepare-embeddings.mjs",
+    "prepare:voices": "node scripts/prepare-voices.mjs",
+    "benchmark:language": "node scripts/benchmark.mjs",
+    "benchmark:xlit": "node scripts/benchmark-xlit.mjs",
+    "render:samples": "node scripts/render-samples.mjs",
+    "predev": "npm run prepare:voices",
+    "prebuild": "npm run prepare:voices",
+    "dev": "next dev --hostname 127.0.0.1",
+    "build": "next build",
+    "start": "next start --hostname 127.0.0.1",
+    "test": "playwright test"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^6.0.0",
+    "@fontsource-variable/noto-sans-bengali": "^6.0.0",
+    "@fontsource-variable/noto-sans-devanagari": "^6.0.0",
+    "@fontsource-variable/noto-sans-gujarati": "^6.0.0",
+    "@fontsource-variable/noto-sans-gurmukhi": "^6.0.0",
+    "@fontsource-variable/noto-sans-kannada": "^6.0.0",
+    "@fontsource-variable/noto-sans-malayalam": "^6.0.0",
+    "@fontsource-variable/noto-sans-oriya": "^6.0.0",
+    "@fontsource-variable/noto-sans-tamil": "^6.0.0",
+    "@fontsource-variable/noto-sans-telugu": "^6.0.0",
+    "@huggingface/tokenizers": "0.2.0",
+    "next": "^16.5.3",
+    "onnxruntime-node": "1.30.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^5.9.3"
+  }
+}

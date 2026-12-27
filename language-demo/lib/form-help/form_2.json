@@ -1,0 +1,222 @@
+{
+  "form": "form_2",
+  "formLang": "en",
+  "fields": [
+    {
+      "name": "service",
+      "label": "Renewal of Driving Licence",
+      "source": "gov-licence-form-2-option@1",
+      "page": 1
+    },
+    {
+      "name": "authority",
+      "page": 1,
+      "label": "The Licencing Authority",
+      "source": "form2-authority@1"
+    },
+    {
+      "name": "photo",
+      "page": 1,
+      "label": "Recent passport size photograph",
+      "source": "form2-photo@1"
+    },
+    {
+      "name": "full_name",
+      "label": "First Name",
+      "source": "form2-name@1",
+      "page": 2
+    },
+    {
+      "name": "birth_date",
+      "label": "Date of Birth",
+      "source": "form2-birth@1",
+      "page": 2
+    },
+    {
+      "name": "address",
+      "label": "Present Address",
+      "source": "form2-address@1",
+      "page": 2
+    },
+    {
+      "name": "middle_name",
+      "page": 2,
+      "label": "Middle Name",
+      "source": "form2-middle_name@1"
+    },
+    {
+      "name": "last_name",
+      "page": 2,
+      "label": "Last Name",
+      "source": "form2-last_name@1"
+    },
+    {
+      "name": "gender",
+      "page": 2,
+      "label": "Gender",
+      "source": "form2-gender@1"
+    },
+    {
+      "name": "education",
+      "page": 2,
+      "label": "Educational Qualification",
+      "source": "form2-education@1"
+    },
+    {
+      "name": "blood",
+      "page": 2,
+      "label": "Blood Group",
+      "source": "form2-blood@1"
+    },
+    {
+      "name": "mobile",
+      "page": 2,
+      "label": "Mobile number",
+      "source": "form2-mobile@1"
+    },
+    {
+      "name": "email",
+      "page": 2,
+      "label": "Email",
+      "source": "form2-email@1"
+    },
+    {
+      "name": "landline",
+      "page": 2,
+      "label": "Landline Number",
+      "source": "form2-landline@1"
+    },
+    {
+      "name": "identity",
+      "page": 2,
+      "label": "Aadhar Card number",
+      "source": "form2-identity@1"
+    },
+    {
+      "name": "application_number",
+      "page": 2,
+      "label": "Aadhar Card application number",
+      "source": "form2-application_number@1"
+    },
+    {
+      "name": "relative",
+      "page": 2,
+      "label": "Father Mother Husband Guardian",
+      "source": "form2-relative@1"
+    },
+    {
+      "name": "permanent",
+      "page": 2,
+      "label": "Permanent Address",
+      "source": "form2-permanent@1"
+    },
+    {
+      "name": "house",
+      "page": 2,
+      "label": "House/Door/Flat No",
+      "source": "form2-house@1"
+    },
+    {
+      "name": "street",
+      "page": 2,
+      "label": "Street/Locality/Police Station",
+      "source": "form2-street@1"
+    },
+    {
+      "name": "landmark",
+      "page": 2,
+      "label": "Location/Landmark",
+      "source": "form2-landmark@1"
+    },
+    {
+      "name": "village",
+      "page": 2,
+      "label": "Village/Town",
+      "source": "form2-village@1"
+    },
+    {
+      "name": "taluk",
+      "page": 2,
+      "label": "SubDist/Taluk/Mandal",
+      "source": "form2-taluk@1"
+    },
+    {
+      "name": "district",
+      "page": 2,
+      "label": "District",
+      "source": "form2-district@1"
+    },
+    {
+      "name": "state",
+      "page": 2,
+      "label": "State",
+      "source": "form2-state@1"
+    },
+    {
+      "name": "pin",
+      "page": 2,
+      "label": "Pin code",
+      "source": "form2-pin@1"
+    },
+    {
+      "name": "licence",
+      "label": "Licence Number",
+      "source": "form2-number@1",
+      "page": 3
+    },
+    {
+      "name": "class",
+      "label": "Class of Vehicle(s)",
+      "source": "form2-class@1",
+      "page": 3
+    },
+    {
+      "name": "period",
+      "label": "Validity Period",
+      "source": "form2-period@1",
+      "page": 3
+    },
+    {
+      "name": "documents",
+      "label": "List of Documents attached",
+      "source": "form2-documents@1",
+      "page": 3
+    },
+    {
+      "name": "signature",
+      "label": "Signature of the Applicant",
+      "source": "form2-signature@1",
+      "page": 3
+    },
+    {
+      "name": "issuer",
+      "page": 3,
+      "label": "Name of the Licencing Authority which issued the Licence",
+      "source": "form2-issuer@1"
+    },
+    {
+      "name": "donor",
+      "page": 3,
+      "label": "I am willing to donate my organ/tissue in case of death",
+      "source": "form2-donor@1"
+    },
+    {
+      "name": "date",
+      "page": 3,
+      "label": "Date:",
+      "source": "form2-date@1"
+    },
+    {
+      "name": "proof",
+      "page": 5,
+      "label": "Proof of Address and Age",
+      "source": "form2-proof@1"
+    },
+    {
+      "name": "attachments",
+      "page": 5,
+      "label": "Other documents to be enclosed or uploaded if applicable",
+      "source": "form2-attachments@1"
+    }
+  ]
+}

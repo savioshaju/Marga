@@ -1,0 +1,10 @@
+import type {ReactNode} from "react";
+import {LanguageProvider} from "@/components/LanguageProvider";
+import "./tools.css";
+
+export default function Tools({children}:{children:ReactNode}) {
+  return <div className="kishan-tools"><LanguageProvider>
+    <a href="/ask" style={{padding:"1rem",display:"inline-block"}}>← Marga</a>
+    {children}
+  </LanguageProvider></div>;
+}

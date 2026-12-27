@@ -43,7 +43,7 @@ export function LanguagePicker() {
             {t("question.language")}
           </p>
           <ul className={s.languages}>
-            {languages.map(({ code, ownName, review }) => (
+            {languages.map(({ code, ownName }) => (
               <li key={code}>
                 <button
                   type="button"
@@ -54,7 +54,6 @@ export function LanguagePicker() {
                   onClick={() => choose(code)}
                 >
                   <span lang={code}>{ownName}</span>
-                  {review === "beta" && <small>{t("label.beta")}</small>}
                   {code === lang && <Icon name="check" />}
                 </button>
               </li>

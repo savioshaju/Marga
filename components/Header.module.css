@@ -291,14 +291,8 @@
   border-color: var(--teal);
   background: var(--mint);
 }
-.languages small {
-  grid-column: 1;
-  color: var(--soft);
-  font-size: 1rem;
-  font-weight: 500;
-}
 .languages svg {
-  grid-area: 1 / 2 / 3;
+  grid-area: 1 / 2;
   margin-inline-start: auto;
   color: var(--teal);
 }

@@ -3,8 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "integrated:build": "node scripts/join-main.mjs build",
-    "integrated:start": "node scripts/join-main.mjs start",
+    "test:root": "node scripts/test-joined.mjs --root",
+    "integrated:build": "npm --prefix .. run build",
+    "integrated:start": "npm --prefix .. start -- --hostname 127.0.0.1 --port 3220",
     "integrated:test": "node scripts/test-joined.mjs",
     "render:fixed": "node scripts/render-samples.mjs --fixed",
     "render:questions": "node scripts/render-samples.mjs --questions",

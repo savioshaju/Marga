@@ -19,3 +19,12 @@ next-env.d.ts
 *.log
 .DS_Store
 Thumbs.db
+
+# Prepared RAG model and voice assets
+/.language-data/
+/public/audio/*.wav
+/public/mithi/
+/public/dictionaries/
+/public/transliterate.mjs
+/public/spelling-rank.mjs
+/lib/rag/tools.css

@@ -6,10 +6,10 @@
  *     export { hidePrivate } from "@/lib/privacy";
  * and delete the example file. Nothing else has to change.
  */
-export { findLanguage, getText, matchNames, toDate } from "./language"; // lib/language, Kishan
-export { checkAnswer, getSource } from "./sources"; // lib/sources, Kishan
-export { findRefusal } from "./refusals"; // lib/refusals, Kishan
-export { listen } from "./voice"; // lib/voice, Kishan
+export { findLanguage, getText, matchNames, toDate } from "@/language-demo/lib/language"; // lib/language, Kishan
+export { checkAnswer, getSource } from "@/lib/rag/Cards"; // lib/sources, Kishan
+export { findRefusal } from "@/lib/rag/Safety"; // lib/refusals, Kishan
+export { listen } from "@/language-demo/lib/voice"; // lib/voice, Kishan
 export { askAi } from "./ai"; // lib/ai, Savio
 export { hidePrivate } from "./privacy"; // lib/privacy, Savio
 export { checkDocument, pictureOf, readSample, samples } from "./documents"; // lib/documents, Savio

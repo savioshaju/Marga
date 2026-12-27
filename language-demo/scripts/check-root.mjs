@@ -1,0 +1,33 @@
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+
+const base=new URL(process.argv[2] || "http://localhost:3000");
+const suggestions=JSON.parse(await readFile(new URL("../app/test/sources/suggestions.json",import.meta.url),"utf8"));
+async function ask(question,lang="en") {
+  const response=await fetch(new URL("/api/rag",base),{
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({question,lang,visitorId:"root-check"}),
+    signal:AbortSignal.timeout(30000),redirect:"error"
+  });
+  assert.equal(response.status,200,lang+" "+question);
+  const answer=await response.json();
+  assert.equal(answer.lang,lang);
+  assert.ok(answer.text?.trim());
+  return answer;
+}
+
+assert.equal((await ask("How long does an income certificate take?")).status,"clarify");
+let count=0;
+for(const [lang,{questions}] of Object.entries(suggestions)) {
+  for(const question of questions) {
+    const answer=await ask(question,lang);
+    assert.equal(answer.retrieval,"hybrid",lang+" "+question+" returned "+answer.retrieval);
+    assert.ok(answer.claims.length && answer.claims.every(claim=>claim.sources.length &&
+      claim.sources.every(id=>answer.cards.some(c=>c.source===id && c.url?.startsWith("https://")))));
+    count++;
+  }
+  const unknown=await ask("What is the price of a ticket to Mars?",lang);
+  assert.equal(unknown.status,"unavailable");
+  assert.ok(!unknown.cards.length && !unknown.claims.length);
+}
+console.log("Passed state clarification,",count,"cited hybrid answers and unknowns in",Object.keys(suggestions).length,"languages.");

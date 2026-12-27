@@ -21,7 +21,7 @@ export async function answerQuestion(input:RagInput,signal=AbortSignal.timeout(1
   const {question,visitorId}=input;
   let retrieval:"local"|"hybrid"|"degraded"="local";
   const search:SemanticSearch=async(text,service,place)=>{
-    if(!process.env.QDRANT_URL || !maskedQuery(question)) return new Map();
+    if(!maskedQuery(question) || (!process.env.QDRANT_URL && process.env.RAG_EMBEDDINGS==="gemini")) return new Map();
     const safe=maskedQuery(text);
     if(!safe) return new Map();
     try {

@@ -14,6 +14,8 @@ function pages(folder = "app", address = ""): string[] {
 }
 
 const nextConfig: NextConfig = {
+  serverExternalPackages: ["onnxruntime-node", "@huggingface/tokenizers"],
+  outputFileTracingIncludes: { "/api/rag": ["./.language-data/e5/**/*"] },
   poweredByHeader: false,
   devIndicators: false, // the round badge in the corner during development
   env: { MARGA_PAGES: pages().join(" ") },

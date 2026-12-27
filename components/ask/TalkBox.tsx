@@ -31,6 +31,9 @@ export function TalkBox({ busy, examples, chat, onSay, onUpload }: Props) {
   const wasSpoken = useRef(false);
   const [heard, setHeard] = useState<string | null>(null); // null while the microphone is off
   const [problem, setProblem] = useState<TextKey | null>(null);
+  // A native form submission before hydration reloads Ask and loses the question.
+  const [ready, setReady] = useState(false);
+  useEffect(() => { setReady(true); }, []);
   const [writing, setWriting] = useState(false);
 
   const start = useCallback(async () => {
@@ -152,7 +155,7 @@ export function TalkBox({ busy, examples, chat, onSay, onUpload }: Props) {
     </Button>
   );
   const submit = (
-    <button key="send" type="submit" className={`btn primary ${s.go}`} disabled={busy} aria-label={t("button.send_question")}>
+    <button key="send" type="submit" className={`btn primary ${s.go}`} disabled={!ready || busy} aria-label={t("button.send_question")}>
       <span>{t("button.send")}</span>
       <Icon name="send" />
     </button>

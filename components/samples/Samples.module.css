@@ -131,7 +131,16 @@
 .page {
   display: grid;
   justify-items: center;
+  align-items: start;
+  max-height: min(26rem, 52dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   font-size: min(1rem, 3.5cqi);
+}
+.page::-webkit-scrollbar {
+  display: none;
 }
 .details {
   display: grid;

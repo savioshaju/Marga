@@ -56,6 +56,7 @@ export function Ask() {
   const [upload, setUpload] = useState<Upload | null>(null);
   const [sampleError, setSampleError] = useState<{ id: string; paper: Paper | null } | null>(null);
   const [leaving, setLeaving] = useState(false);
+  const [planOpen, setPlanOpen] = useState(false);
   const from = useRef<UserMessage["from"] | null>(null); // how the last message came in
 
   const send = useCallback(
@@ -131,8 +132,15 @@ export function Ask() {
     if (asking) dots.current?.scrollIntoView({ block: "nearest" });
   }, [asking]);
 
+  // Update browser tab <title> dynamically based on active service
+  useEffect(() => {
+    document.title = service ? `${t(`service.${service}`)} — Marga` : `${t("page.ask_title")} — Marga`;
+  }, [service, t]);
+
   /** At a desk the typing goes on, so the keyboard stays in the box. */
   const isTyping = () => from.current === "typed" && matchMedia("(pointer: fine)").matches;
+
+  const hasPlanPanel = Boolean((journey && ahead.length > 0) || planned);
 
   return (
     <PageFrame>
@@ -140,60 +148,33 @@ export function Ask() {
         className={s.page}
         data-state={isStart ? "start" : "talk"}
         data-scene={isStart}
-        data-plan={plan !== null || ahead.length > 0}
+        data-plan={hasPlanPanel}
+        data-plan-open={hasPlanPanel && planOpen}
       >
-        <div className={s.top}>
-          {isStart ? (
-            <Button kind="quiet" icon="back" href="/">
-              {t("button.back")}
-            </Button>
-          ) : (
-            <Button
-              kind="quiet"
-              icon="back"
-              disabled={busy}
-              onClick={() => {
-                setWaiting(null);
-                setUpload(null);
-                setSampleError(null);
-                setLeaving(false);
-                void startNew();
-              }}
-            >
-              {t("button.back")}
-            </Button>
-          )}
-          {!isStart && (
-            <div className={s.title}>
-              {service && <TopicArt service={service} />}
-              <h1 data-read>{service ? t(`service.${service}`) : t("page.ask_title")}</h1>
+        {!isStart && (
+          <div className={s.top}>
+            <div className={s.topActions}>
+              {hasPlanPanel && !planOpen && (
+                <Button kind="quiet" icon="sidebar" aria-expanded={planOpen} onClick={() => setPlanOpen(true)}>
+                  {t("label.plan")}
+                </Button>
+              )}
+              <Button kind="quiet" icon="plus" disabled={busy} onClick={() => (plan ? setLeaving(true) : void startNew())}>
+                {t("button.start_new")}
+              </Button>
             </div>
-          )}
-          {!isStart && service && (
-            <Button kind="quiet" icon="plus" disabled={busy} onClick={() => (plan ? setLeaving(true) : void startNew())}>
-              {t("button.start_new")}
-            </Button>
-          )}
-        </div>
+          </div>
+        )}
 
         <div className={s.columns}>
           <div className={s.left}>
-            {isStart ? (
+            {isStart && (
               <div key="hello" className={s.hello}>
                 <h1 ref={hello} tabIndex={-1} data-read>
                   {t("question.what_do_you_need")}
                 </h1>
                 <p data-read>{t("hint.what_do_you_need")}</p>
               </div>
-            ) : (
-              // The head of the chat window says who is talking.
-              <header key="head" className={s.chatHead}>
-                <Mark busy={busy} />
-                <div>
-                  <p className={s.chatName}>Marga</p>
-                  <p className={s.chatStatus}>{t(busy ? "label.thinking" : "hint.what_do_you_need")}</p>
-                </div>
-              </header>
             )}
             {!isStart && about && (
               <div key="log" className={s.log}>
@@ -229,7 +210,14 @@ export function Ask() {
                     )}
                   </Says>
                   {plan && !waiting && (
-                    <button className={`btn ${s.jump}`} type="button" onClick={() => jumpTo("plan-title")}>
+                    <button
+                      className={`btn ${s.jump}`}
+                      type="button"
+                      onClick={() => {
+                        setPlanOpen(true);
+                        requestAnimationFrame(() => jumpTo("plan-title"));
+                      }}
+                    >
                       <span>{t("label.plan")}</span>
                       <span>
                         {t("label.ready_count", {
@@ -280,13 +268,23 @@ export function Ask() {
             </div>
           </div>
 
-          {journey && ahead.length > 0 && (
+          {planOpen && journey && ahead.length > 0 && (
             <div className={s.right}>
+              <div className={s.rightClose}>
+                <button type="button" className="btn quiet" aria-label={t("button.cancel")} onClick={() => setPlanOpen(false)}>
+                  <Icon name="cross" />
+                </button>
+              </div>
               <PlanOutline papers={ahead} journey={journey} asking={paper} />
             </div>
           )}
-          {planned && (
+          {planOpen && planned && (
             <div className={s.right}>
+              <div className={s.rightClose}>
+                <button type="button" className="btn quiet" aria-label={t("button.cancel")} onClick={() => setPlanOpen(false)}>
+                  <Icon name="cross" />
+                </button>
+              </div>
               <PlanPath
                 journey={planned}
                 asking={paper}

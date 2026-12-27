@@ -210,6 +210,7 @@ type StepProps = {
 function Step({ item, isFirst, isAsked, journey, rules, onHave, onChange }: StepProps) {
   const { t } = useWords();
   const day = useDay();
+  const [expanded, setExpanded] = useState(false);
   const { paper, state, lastSafeDay } = item;
   const check = journey.papers.find((answer) => answer.paper === paper)?.check;
   const office = rules.find((rule) => rule.kind === "working_days" && rule.value.paper === paper)?.office ?? null;
@@ -233,88 +234,98 @@ function Step({ item, isFirst, isAsked, journey, rules, onHave, onChange }: Step
   return (
     <div className={s.step} data-first={isNext} data-asked={isAsked} data-ready={isReady}>
       {isNext && <p className={s.first} data-read>{t("label.do_first")}</p>}
-      <div className={s.name}>
+      <button
+        type="button"
+        className={`${s.name} ${s.stepToggle}`}
+        aria-expanded={expanded}
+        onClick={() => setExpanded((open) => !open)}
+      >
         <h3 data-read>{t(`paper.${paper}`)}</h3>
         <StateMark state={state} />
-      </div>
-      {state === "fix" && check && (
-        <p className={s.reason} data-read>
-          {check.reasons
-            .map((reason) =>
-              reason === "expired" && check.expiresOn ? t("reply.ended_on", { date: day(check.expiresOn) }) : t(`fix.${reason}`),
-            )
-            .join(" ")}
-        </p>
+        <Icon name="down" className={s.stepChevron} />
+      </button>
+      {expanded && (
+        <>
+          {state === "fix" && check && (
+            <p className={s.reason} data-read>
+              {check.reasons
+                .map((reason) =>
+                  reason === "expired" && check.expiresOn ? t("reply.ended_on", { date: day(check.expiresOn) }) : t(`fix.${reason}`),
+                )
+                .join(" ")}
+            </p>
+          )}
+          {lastSafeDay && (
+            <p className={s.safe} data-late={item.isLate} data-read>
+              <span>{t("label.last_safe_day")}</span>
+              <b key={lastSafeDay}><time dateTime={lastSafeDay}>{day(lastSafeDay)}</time></b>
+              {item.isLate && <span className={s.late}>{t("label.too_late")}</span>}
+            </p>
+          )}
+          {isFirst && office && item.workingDays > 0 && !isReady && lastSafeDay && (
+            <DayStrip days={countBack(journey.plan.neededBy, item.workingDays, office)} />
+          )}
+          {facts.length > 0 && (
+            <dl className={s.facts}>
+              {facts.map(([icon, name, value]) => (
+                <div key={name} data-read>
+                  <dt>
+                    <Icon name={icon} />
+                    <span>{name}</span>
+                  </dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          <div className={s.actions}>
+            <SourceCards sources={item.sources} journey={journey} />
+            {!isReady && <OfficialPage link={item.link} kind="quiet" />}
+            {!isReady && lastSafeDay && (
+              <AddToCalendar
+                event={{
+                  uid: `paper-${journey.plan.service}-${paper}-${lastSafeDay}`,
+                  title: `Apply: ${t(`paper.${paper}`)} (Marga)`,
+                  date: lastSafeDay,
+                  description: [
+                    item.getFrom ? `Where: ${item.getFrom}` : null,
+                    item.link ? `Official page: ${item.link}` : null,
+                    item.needs.length > 0
+                      ? `Carry: ${item.needs.map((n) => t(`paper.${n}`)).join(", ")}`
+                      : null,
+                    item.rupees ? `Fee: Rs. ${item.rupees}` : null,
+                    t("page.safety"),
+                  ]
+                    .filter(Boolean)
+                    .join("\n"),
+                  location: item.getFrom,
+                  alarmDaysBefore: 2,
+                }}
+                label="Calendar"
+                filename={`marga-${paper}.ics`}
+              />
+            )}
+            {(state === "missing" || state === "fix") && (
+              <Button kind="outline" icon="check" onClick={() => onHave(paper)}>
+                {t("button.have_it_now")}
+                <span className="hidden-text">: {t(`paper.${paper}`)}</span>
+              </Button>
+            )}
+            {state === "not_checked" && (
+              <Button kind="outline" icon="file" onClick={() => onHave(paper)}>
+                {t("button.check_now")}
+                <span className="hidden-text">: {t(`paper.${paper}`)}</span>
+              </Button>
+            )}
+            {isReady && (
+              <Button kind="quiet" icon="undo" onClick={() => onChange(paper)}>
+                {t("button.change")}
+                <span className="hidden-text">: {t(`paper.${paper}`)}</span>
+              </Button>
+            )}
+          </div>
+        </>
       )}
-      {lastSafeDay && (
-        <p className={s.safe} data-late={item.isLate} data-read>
-          <span>{t("label.last_safe_day")}</span>
-          <b key={lastSafeDay}><time dateTime={lastSafeDay}>{day(lastSafeDay)}</time></b>
-          {item.isLate && <span className={s.late}>{t("label.too_late")}</span>}
-        </p>
-      )}
-      {isFirst && office && item.workingDays > 0 && !isReady && lastSafeDay && (
-        <DayStrip days={countBack(journey.plan.neededBy, item.workingDays, office)} />
-      )}
-      {facts.length > 0 && (
-        <dl className={s.facts}>
-          {facts.map(([icon, name, value]) => (
-            <div key={name} data-read>
-              <dt>
-                <Icon name={icon} />
-                <span>{name}</span>
-              </dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-      <div className={s.actions}>
-        <SourceCards sources={item.sources} journey={journey} />
-        {!isReady && <OfficialPage link={item.link} kind="quiet" />}
-        {!isReady && lastSafeDay && (
-          <AddToCalendar
-            event={{
-              uid: `paper-${journey.plan.service}-${paper}-${lastSafeDay}`,
-              title: `Apply: ${t(`paper.${paper}`)} (Marga)`,
-              date: lastSafeDay,
-              description: [
-                item.getFrom ? `Where: ${item.getFrom}` : null,
-                item.link ? `Official page: ${item.link}` : null,
-                item.needs.length > 0
-                  ? `Carry: ${item.needs.map((n) => t(`paper.${n}`)).join(", ")}`
-                  : null,
-                item.rupees ? `Fee: Rs. ${item.rupees}` : null,
-                t("page.safety"),
-              ]
-                .filter(Boolean)
-                .join("\n"),
-              location: item.getFrom,
-              alarmDaysBefore: 2,
-            }}
-            label="Calendar"
-            filename={`marga-${paper}.ics`}
-          />
-        )}
-        {(state === "missing" || state === "fix") && (
-          <Button kind="outline" icon="check" onClick={() => onHave(paper)}>
-            {t("button.have_it_now")}
-            <span className="hidden-text">: {t(`paper.${paper}`)}</span>
-          </Button>
-        )}
-        {state === "not_checked" && (
-          <Button kind="outline" icon="file" onClick={() => onHave(paper)}>
-            {t("button.check_now")}
-            <span className="hidden-text">: {t(`paper.${paper}`)}</span>
-          </Button>
-        )}
-        {isReady && (
-          <Button kind="quiet" icon="undo" onClick={() => onChange(paper)}>
-            {t("button.change")}
-            <span className="hidden-text">: {t(`paper.${paper}`)}</span>
-          </Button>
-        )}
-      </div>
     </div>
   );
 }

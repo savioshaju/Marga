@@ -41,6 +41,12 @@ const icons = {
   home: <path {...line} d="M4 10.8 12 4l8 6.8v8.7a1 1 0 0 1-1 1h-4.5V15h-5v5.5H5a1 1 0 0 1-1-1z" />,
   check: <path {...line} strokeWidth={2.8} d="m5 12.5 4.7 4.7L19.5 7.3" />,
   cross: <path {...line} strokeWidth={2.8} d="M6 6l12 12M18 6 6 18" />,
+  sidebar: (
+    <g {...line}>
+      <rect x="3" y="4" width="18" height="16" rx="2.5" />
+      <path d="M15 4v16" />
+    </g>
+  ),
   question: (
     <>
       <path {...line} strokeWidth={2.6} d="M8.2 8.6a3.9 3.9 0 1 1 6.3 3.1c-1.5 1.1-2.5 1.8-2.5 3.6" />

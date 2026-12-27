@@ -448,5 +448,16 @@
   "instead.fake_paper": "I can show you how to get the real one.",
   "refusal.bribe": "Do not pay a bribe. Pay only the official fee, at the office or on the official website.",
   "instead.bribe": "I can show you the official steps and the official fee.",
-  "button.call": "Call {number}"
+  "button.call": "Call {number}",
+  "button.download_form": "Download form",
+  "hint.chat": "Type it in your own words, or say it.",
+  "status.reading_again": "Checking again…",
+  "hint.checked_again": "I checked it again. Please look once more.",
+  "error.cannot_detect": "I cannot read this paper. Please upload it again, flat and in good light.",
+  "button.upload_again": "Upload again",
+  "sign.asks_money": "It asks you to send money.",
+  "sign.promises_money": "It says you have won or been chosen, so that you will trust it.",
+  "scam.warning": "Stop. This message has signs of fraud. Do not pay, do not open its link, and do not share any code.",
+  "scam.what_now": "If you have already paid or shared a code, call 1930, the cyber crime helpline, and tell your bank at once.",
+  "move.warn": "Warn about fraud"
 }

@@ -48,10 +48,7 @@
 /* ---------- The start: the question in the sky, our village below it, and one box at the bottom ---------- */
 
 .page[data-state="start"] {
-  --person: 46cqi; /* how tall the people behind the box are */
-  --behind: 2.25rem; /* how much of them the box hides */
-  --from-left: 2cqi;
-  --sky: calc(40cqi + 2.75rem); /* the height of the village above the box */
+  --sky: calc(40cqi + 2.75rem); /* how high the palms stand above the box */
   display: flex;
   flex-direction: column;
   min-height: calc(100dvh - 16.5rem);
@@ -64,6 +61,11 @@
 .page[data-state="start"] .left {
   display: flex;
   flex-direction: column;
+}
+/* On a tall screen a third of the free space goes above the question, the rest is sky. */
+.page[data-state="start"] .left::before {
+  content: "";
+  flex: 0.35 0 0;
 }
 .hello {
   display: grid;
@@ -81,6 +83,7 @@
 .hello p {
   display: none; /* on a phone the box says the same, and the space is better used for the box */
   margin-top: 0.5rem;
+  max-width: none;
   color: var(--soft);
   font-size: clamp(1.25rem, 1.05rem + 0.6cqi, 1.625rem);
   text-wrap: balance;
@@ -752,17 +755,12 @@
 /* The same steps as the pictures of the village, which follow the screen and not the container. */
 @media (min-width: 48rem) {
   .page[data-state="start"] {
-    --person: 30cqi;
-    --behind: 3.4cqi;
-    --from-left: 3cqi;
-    --sky: calc(26.6cqi + 1.5rem);
+    --sky: calc(23.5cqi + 2rem);
   }
 }
 @media (min-width: 72rem) {
   .page[data-state="start"] {
-    --person: min(19.5cqi, 38dvh);
-    --from-left: 9cqi;
-    --sky: max(13.4cqi + 2.25rem, var(--person) - 2.4cqi);
+    --sky: calc(13.4cqi + 2.25rem); /* only the sun stands below the words, the palms are beside them */
   }
 }
 
@@ -782,9 +780,6 @@
     position: absolute;
     top: 1rem;
     left: 0;
-  }
-  .hello {
-    padding-top: clamp(0.25rem, (100dvh - 46rem) * 0.35, 5rem);
   }
   .hello h1 {
     max-width: calc(100% - 19rem);

@@ -14,7 +14,6 @@
   translate: -50%;
   overflow-x: clip;
   pointer-events: none;
-  view-transition-name: village;
 }
 .world {
   position: relative;
@@ -70,71 +69,83 @@
   position: absolute;
   top: -1.5cqi;
   left: calc(var(--from) / 2880 * 100%);
-  color: #2d5a4f;
-  animation: fly 34s 0.6s linear infinite backwards;
+  animation: fly 29s 0.4s linear infinite backwards;
   transition: opacity 0.4s;
 }
 .flock[data-far="true"] {
   top: -4cqi;
   opacity: 0.55;
-  animation: fly-back 47s 9s linear infinite backwards;
+  animation: fly-back 37s 6s linear infinite backwards;
 }
+/* A flock is 14rem long. It waits for its next flight outside the picture, so no bird ever hangs in the air. */
 @keyframes fly {
   from {
-    transform: translate(-10rem, 5cqi);
+    transform: translate(-15rem, 5cqi);
   }
-  75%,
+  80%,
   to {
-    transform: translate(101cqi, 0);
+    transform: translate(102cqi, 0);
   }
 }
 @keyframes fly-back {
   from {
-    transform: translate(101cqi, 4cqi) scale(-0.7, 0.7);
+    transform: translate(calc(102cqi + 15rem), 4cqi) scale(-0.7, 0.7);
   }
-  75%,
+  80%,
   to {
-    transform: translate(-10rem, 0) scale(-0.7, 0.7);
+    transform: translate(-2rem, 0) scale(-0.7, 0.7);
   }
 }
-.flock svg {
+/* A person who asked the device for less movement sees an open sky, never birds that hang still. */
+@media (prefers-reduced-motion: reduce) {
+  .flock {
+    display: none;
+  }
+}
+.bird {
   position: absolute;
-  overflow: visible;
-  fill: currentcolor;
-  animation: float 2.6s ease-in-out infinite alternate;
+  aspect-ratio: 20 / 17;
+  overflow: hidden;
+  animation: float 3.1s var(--late) ease-in-out infinite alternate;
 }
 @keyframes float {
   to {
-    transform: translateY(0.5rem);
+    transform: translateY(0.625rem);
   }
 }
-/* A few beats, then a glide. */
-.flock path:not(:last-child) {
-  transform-origin: 0 1.6px;
-  animation: beat 3.4s ease-in-out infinite;
+/* The drawings stand side by side, and only one of them shows. Five beats, then a short glide. */
+.bird img {
+  width: 2500%;
+  max-width: none;
+  height: 100%;
+  animation: beat 5.4s var(--late) infinite;
 }
 @keyframes beat {
   0%,
-  16%,
-  32%,
-  48% {
+  17.01%,
+  34.01%,
+  51.01%,
+  68.01% {
     transform: none;
+    animation-timing-function: steps(24);
   }
-  8%,
-  24%,
-  40% {
-    transform: scaleY(-0.6);
-  }
-  58%,
-  88% {
-    transform: scaleY(0.4);
+  17%,
+  34%,
+  51%,
+  68%,
+  85%,
+  to {
+    transform: translateX(-96%);
   }
 }
 .fireflies {
   position: absolute;
   inset: 0;
   opacity: 0;
-  transition: opacity 0.6s 0.4s;
+  visibility: hidden; /* what nobody sees must not cost a phone any work */
+  transition:
+    opacity 0.6s 0.4s,
+    visibility 0s 1s;
 }
 .fireflies i {
   position: absolute;
@@ -168,9 +179,15 @@
 }
 :global([data-theme="dark"]) .flock {
   opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.4s,
+    visibility 0s 0.4s;
 }
 :global([data-theme="dark"]) .fireflies {
   opacity: 1;
+  visibility: visible;
+  transition: opacity 0.6s 0.4s;
 }
 
 /* The light of the sun or the moon, up into the page and down onto the water. */
@@ -251,26 +268,8 @@
 :global([data-theme="dark"]) .land {
   filter: brightness(0.78) saturate(0.85);
 }
-.palm {
-  transform-origin: 50% 48%;
-  animation: sway 4.6s ease-in-out infinite alternate;
-}
 .palm[data-turned="true"] {
   scale: -1 1;
-  animation-duration: 5.4s;
-  animation-delay: -3s;
-}
-.palm:nth-of-type(2n) {
-  animation-duration: 3.9s;
-  animation-delay: -1.7s;
-}
-@keyframes sway {
-  from {
-    transform: rotate(-1.6deg) skewX(-0.6deg);
-  }
-  to {
-    transform: rotate(2deg) skewX(0.8deg);
-  }
 }
 
 /* Someone is home at night. */
@@ -315,77 +314,23 @@
   transition-delay: 0.5s;
 }
 
-/* ---------- People: they stand behind the box, and the box hides the painted edge below them ---------- */
-
-.people {
-  position: absolute;
-  z-index: -1;
-  bottom: calc(100% - var(--behind));
-  left: calc(50% - 50cqi + var(--from-left));
-  width: calc(var(--person) * 1.6);
-  height: calc(var(--person) + 1.5rem);
-  overflow: hidden;
-  pointer-events: none;
-  view-transition-name: people;
-}
-.people picture {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  transform: translateY(102%);
-  visibility: hidden;
-  transition:
-    transform 0.4s cubic-bezier(0.5, 0, 0.9, 0.6),
-    visibility 0s 0.4s;
-}
-.people picture[data-here="true"] {
-  transform: none;
-  visibility: visible;
-  transition:
-    transform 0.8s 0.35s cubic-bezier(0.2, 1.25, 0.35, 1),
-    visibility 0s 0.35s;
-}
-.people picture:first-child {
-  animation: stand 0.9s 0.3s cubic-bezier(0.2, 1.2, 0.35, 1) backwards;
-}
-@keyframes stand {
-  from {
-    transform: translateY(102%);
-  }
-}
-.people img {
-  display: block;
-  width: auto;
-  height: var(--person);
-  transform-origin: 50% 100%;
-  animation: alive 3.6s ease-in-out infinite alternate;
-  transition: filter 0.4s;
-}
-@keyframes alive {
-  to {
-    transform: translateY(0.1875rem) rotate(0.35deg);
-  }
-}
-:global([data-theme="dark"]) .people img {
-  filter: brightness(0.84) saturate(0.92);
-}
-
-/* ---------- Smaller screens show less of the village ---------- */
+/* ---------- Smaller screens stand closer to the house ---------- */
 
 @media (max-width: 71.99rem) {
   .village {
-    --from: 500;
+    --from: 860;
     --wide: 1960;
   }
 }
 @media (max-width: 47.99rem) {
   .village {
-    --from: 760;
+    --from: 1440;
     --wide: 1140;
+    --sun-at: 1668;
     --field: 2.25rem;
   }
   .land {
-    left: calc(760 / 2880 * 100%);
+    left: 50%;
     width: calc(1140 / 2880 * 100%);
   }
   .glow {

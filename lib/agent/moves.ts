@@ -194,8 +194,10 @@ function saySummary(turn: Turn, plan: Plan): Say[] {
   }
   if (plan.testNeeded) say.push({ key: "reply.test_needed", sources: sourcesOf("test_needed") });
 
-  const first = plan.items.find(({ state }) => state === "fix" || state === "missing" || state === "not_asked");
-  if (first?.lastSafeDay) {
+  // The plan beside this answer marks its first paper with "Do this first", so the answer names the same one.
+  const first = plan.items[0];
+  const isAllInHand = plan.items.every(({ state }) => state === "ready" || state === "not_checked");
+  if (!isAllInHand && first.lastSafeDay) {
     say.push({
       key: first.isLate ? "reply.too_late" : "reply.apply_by",
       values: { paper: { paper: first.paper }, date: { date: first.lastSafeDay } },

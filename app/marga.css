@@ -120,6 +120,9 @@ html[data-text-size="largest"] {
   margin-inline: auto;
   padding-block: 2rem 4rem;
 }
+.task[data-wide="true"] {
+  max-width: none;
+}
 .task > .btn.quiet:first-child {
   margin-inline-start: -1rem;
 }
@@ -524,6 +527,16 @@ html.theme-changing {
   animation-duration: 0.4s;
   animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
 }
+/* With the first question the village sinks away behind the box, and the box moves up to the answer. */
+::view-transition-old(village):only-child {
+  animation: 0.45s cubic-bezier(0.5, 0, 0.8, 0.5) both sink;
+}
+@keyframes sink {
+  to {
+    opacity: 0;
+    transform: translateY(35%);
+  }
+}
 /* Nobody has to wait for a movement to end before the next tap. */
 ::view-transition {
   pointer-events: none;
@@ -533,8 +546,8 @@ html.theme-changing {
   *,
   *::before,
   *::after,
-  ::view-transition-old(root),
-  ::view-transition-new(root),
+  ::view-transition-old(*),
+  ::view-transition-new(*),
   ::view-transition-group(*) {
     animation-duration: 0.01ms !important;
     animation-delay: 0s !important;

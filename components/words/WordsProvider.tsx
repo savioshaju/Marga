@@ -38,7 +38,7 @@ export function WordsProvider({ first, children }: { first: LanguageFile; childr
       flushSync(() => setFile(found));
     };
     if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      document.startViewTransition(show);
+      document.startViewTransition(show).ready.catch(() => {}); // given up when another change comes first
     } else {
       show();
     }

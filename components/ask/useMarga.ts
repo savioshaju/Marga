@@ -41,6 +41,7 @@ export function useMarga(): Marga {
   const steps = useRef<Step[]>([]);
   const running = useRef(false);
   const choseLanguage = useRef(true);
+  const isShown = useRef(false); // the first question is already on the page, so it does not have to glide in
 
   const answer = useCallback(
     async (step: Step, firstWords = false) => {
@@ -51,10 +52,13 @@ export function useMarga(): Marga {
       // The opening question does not count until the person has said something.
       const journey = result.journey.service || step.message !== goOn ? result.journey : step.before;
       if (journey !== step.before) saveJourney(journey);
-      show(() => {
+      const change = () => {
         setSaid(step.said);
         setNow({ ...result, journey });
-      });
+      };
+      if (isShown.current) show(change);
+      else change();
+      isShown.current = true;
       if (result.reply.lang !== lang) await setLang(result.reply.lang).catch(() => {});
     },
     [lang, setLang],

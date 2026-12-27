@@ -21,7 +21,7 @@ export function Proof() {
   const { t } = useWords();
   const router = useRouter();
   return (
-    <PageFrame title={t("page.proof_title")}>
+    <PageFrame title={t("page.proof_title")} wide>
       <p data-read>{t("page.proof_text")}</p>
 
       <section className={s.part} aria-labelledby="samples-title">

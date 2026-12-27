@@ -46,8 +46,6 @@ export function Ask() {
   const [waiting, setWaiting] = useState<Waiting | null>(null);
   const [upload, setUpload] = useState<Upload | null>(null);
   const [leaving, setLeaving] = useState(false);
-  const [round, setRound] = useState(0); // the example in the box, and the person who says it
-  const nextRound = useCallback(() => setRound((now) => now + 1), []);
   const from = useRef<UserMessage["from"] | null>(null); // how the last message came in
 
   const send = useCallback(
@@ -190,10 +188,10 @@ export function Ask() {
               </p>
             )}
             <div className={s.dock}>
-              {isStart && <Village round={round} />}
+              {isStart && <Village />}
               <TalkBox
                 busy={busy}
-                examples={isStart ? { round, onNext: nextRound } : null}
+                examples={isStart}
                 onSay={(message) => void send(message)}
                 onUpload={() => setUpload({ docType: null, paper: null })}
               />

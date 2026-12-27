@@ -44,7 +44,7 @@ export function Slip() {
   }, []);
 
   return (
-    <PageFrame title={t("page.slip_title")} back="/ask">
+    <PageFrame title={t("page.slip_title")} back="/ask" wide={ready !== "none"}>
       {ready === "none" && (
         <>
           <p data-read>{t("page.slip_none")}</p>
@@ -65,6 +65,10 @@ export function Slip() {
               {t("button.print")}
             </Button>
           </div>
+          <picture className={`no-print ${s.printer}`}>
+            <source type="image/avif" srcSet="/art/printer.avif" />
+            <img src="/art/printer.webp" alt="" width={824} height={620} loading="lazy" />
+          </picture>
           <Paper {...ready} lang={lang} t={t} />
         </>
       )}

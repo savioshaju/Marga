@@ -14,8 +14,8 @@ import s from "./Ask.module.css";
 
 type Props = {
   busy: boolean;
-  /** Only on the opening page, where the empty box shows what someone could ask. */
-  examples: { round: number; onNext: () => void } | null;
+  /** True on the opening page, where the empty box shows what someone could ask. */
+  examples: boolean;
   onSay: (message: UserMessage) => void;
   onUpload: () => void;
 };
@@ -125,7 +125,7 @@ export function TalkBox({ busy, examples, onSay, onUpload }: Props) {
           send();
         }}
       >
-        <div className={s.write} data-examples={examples !== null} data-read={t("label.type_question")}>
+        <div className={s.write} data-examples={examples} data-read={t("label.type_question")}>
           <textarea
             ref={input}
             id={id}
@@ -142,7 +142,7 @@ export function TalkBox({ busy, examples, onSay, onUpload }: Props) {
             onKeyDown={onKeyDown}
           />
           <label htmlFor={id}>{t("label.type_question")}</label>
-          {examples && <Example key={lang} {...examples} paused={writing || listening} />}
+          {examples && <Example key={lang} paused={writing || listening} />}
         </div>
         <Button kind="quiet" icon="upload" onClick={onUpload} data-read>
           {t("button.upload")}

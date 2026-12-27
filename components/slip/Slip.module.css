@@ -2,6 +2,37 @@
   margin-block: 1.25rem 2rem;
 }
 
+/* Only a large screen has room for a picture. Everywhere else the slip comes right after the button. */
+.printer {
+  display: none;
+}
+@media screen {
+  @container page (min-width: 64rem) {
+    :global(.task):has(> .paper) {
+      display: grid;
+      grid-template: repeat(4, auto) 1fr / minmax(0, 5fr) minmax(0, 8fr);
+      column-gap: 4rem;
+      justify-items: start;
+    }
+    .paper {
+      grid-area: 1 / 2 / -1 / 3;
+      width: 100%;
+      margin-top: 1rem;
+    }
+    .printer {
+      display: block;
+    }
+    .printer img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    :global([data-theme="dark"]) .printer img {
+      filter: brightness(0.86);
+    }
+  }
+}
+
 /* The slip is paper, so it stays light at night. Sizes in em let the whole page follow one font size when it is printed. */
 .paper {
   padding: 2em 2.25em 1.75em;

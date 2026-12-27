@@ -94,3 +94,16 @@
 .trial b {
   flex: none;
 }
+
+/* A large screen shows the samples in bigger tiles and the results side by side. */
+@container talk (min-width: 64rem) {
+  .part > ul:not(.results) {
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: 1.25rem;
+  }
+  .results {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 4rem;
+  }
+}

@@ -146,8 +146,10 @@ export function makePlan(journey: Journey, rules: RuleRecord[], today: string): 
   const items = papersNeeded(journey, rules, submitOn).map((paper) =>
     makeItem(paper, journey, rules, needed.day, today),
   );
-  // Sorting keeps the order of equal papers. "~" comes after every date, so ready papers go to the end.
-  items.sort((a, b) => ((a.lastSafeDay ?? "~") < (b.lastSafeDay ?? "~") ? -1 : a.lastSafeDay === b.lastSafeDay ? 0 : 1));
+  // On the same day, a paper that is already in hand comes after the ones still to get. Ready papers go to the end,
+  // because "~" comes after every date. Sorting keeps the order of papers that are equal in both.
+  const order = ({ lastSafeDay, state }: PlanItem) => `${lastSafeDay ?? "~"} ${state === "not_checked" ? 1 : 0}`;
+  items.sort((a, b) => (order(a) < order(b) ? -1 : order(a) === order(b) ? 0 : 1));
 
   let opensOn: string | null = null;
   for (const rule of rules) {

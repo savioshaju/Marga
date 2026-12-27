@@ -6,6 +6,20 @@
 - **Team Members:** Kishan Jayaprakash, Pranav Suresh, Savio Shaju, Vishakh M V
 - **Live Link:** _TBD (Stage 1 — published by Savio on Vercel, Mumbai region)_
 
+## Run the integrated app
+
+From a fresh clone with Node 22 or later and npm, run `npm run dev` in the repository root. Open [Ask](http://localhost:3000/ask) or [Sources](http://localhost:3000/test/sources). Try “How long does an income certificate take?” and answer the state question.
+
+The first run installs locked dependencies if Next is missing and downloads E5 and speech assets. Internet access is required for setup. Subsequent starts reuse the files. No API key or Docker is required. BM25 runs alongside local E5 vector search. If E5 cannot load, the app still uses keyword retrieval and reports degraded retrieval on affected searches.
+
+For an existing indexed Qdrant collection, put `QDRANT_URL` and a read-only `QDRANT_API_KEY` in the **root** `.env.local` and restart. Keep write credentials out of the app. Startup never provisions or modifies Qdrant. See [RAG setup](language-demo/KISHAN.md) for indexing and tests.
+
+### Host and verify
+
+Use a Node 22 host with the repository root as the working directory. Install with `npm ci`, build with `npm run build`, and start with `npm start`. Next listens on the host’s `PORT`. Keep the installed dependencies, `.next`, `.language-data/e5` and `public` together on the same platform. The first build needs internet access for model files. The live government fallback also needs outbound HTTPS. A static export cannot serve the API.
+
+Run `npm run test:rag` against the local app, or `npm run test:rag -- https://your-host.example` against your deployment. It sends 45 public sample queries and checks that all 11 languages have cited hybrid answers and can decline unsupported questions. For shared hosting, set rate limits and keep any Qdrant credentials in the host’s secret settings.
+
 ## Problem & Solution
 
 Citizens in India often receive government notices or forms in a language they do not read, with rules and deadlines split across separate pages. Translation alone explains words, not what to prepare first or whether a rule is still in force.

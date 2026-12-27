@@ -1,6 +1,14 @@
 # Kishan’s modules
 
-## Run and deploy
+## Run the integrated app
+
+From a fresh clone with Node 22 or later and npm, run `npm run dev` in the repository root. Open [Ask](http://localhost:3000/ask) or [Sources](http://localhost:3000/test/sources). Try “How long does an income certificate take?” and answer the state question.
+
+The first run installs locked dependencies if Next is missing and downloads E5 and speech assets. Internet access is required for setup. Subsequent starts reuse the files. No API key or Docker is required. BM25 runs alongside local E5 vector search. If E5 cannot load, the app still uses keyword retrieval and reports degraded retrieval on affected searches.
+
+For an existing indexed Qdrant collection, put `QDRANT_URL` and a read-only `QDRANT_API_KEY` in the **root** `.env.local` and restart. Keep write credentials out of the app. Startup never provisions or modifies Qdrant. See [RAG setup](KISHAN.md) for indexing and tests.
+
+## Standalone demo and Qdrant provisioning
 
 Use a recent Node 22 or later and Chrome. Run the commands from `language-demo`. The speech and transliteration assets download on first build or start. Deploy on a Node server with enough space for the browser assets, tokenizer and ONNX runtime.
 
@@ -24,11 +32,9 @@ Before public release, use platform rate limits for the API, restrict Qdrant wri
 
 ## Team handoff
 
-The local joined build uses a separate clean checkout of `origin/main`. This integration was tested against `723628b`. The build copies the app into a fresh ignored directory under `.language-data`, refuses file collisions, and connects the four shared interfaces in `lib/agent/parts/index.ts` through the build configuration. It also connects the Ask page to the retrieval API. It preserves the original planner for documents, plan steps and protected requests. Neither source checkout is rewritten. The checkout and the demo dependencies must remain installed while the server runs.
+The root app imports the RAG API, Ask adapters and language tools directly. Run `npm run build` then `npm start` from the root for a production check. The shared picker has ten choices. The language and source tools also support Odia.
 
-The prepared checkout lives at `.language-data/team-checkout`. On a new machine set `MARGA_MAIN_DIR` to a separate clean checkout at the fetched main revision and run `npm ci` there. In this directory run `npm ci`, `npm run prepare:voices` and `npm run rag:prepare`. Use the existing matching collection or provision it with the indexer. The server reads the demo's ignored environment file at startup. Never copy credentials into the staged app.
-
-Run `npm run integrated:build` once per revision, then `npm run integrated:start`. In another terminal run `npm run integrated:test` against the local [Ask page](http://127.0.0.1:3220/ask). The test requires live hybrid search. The [source browser](http://127.0.0.1:3220/test/sources), [speech page](http://127.0.0.1:3220/test/language) and [form help](http://127.0.0.1:3220/form-help) include Odia alongside the ten shared navigation languages. The shared picker retains its original ten choices. The [trial recorder](http://127.0.0.1:3220/test/trials) opens separately. Each build creates its own directory and updates `.language-data/integrated.json` only after a successful build.
+To test a running root server on port 3000, install the standalone test dependencies with `npm ci` in language-demo and run `npm run test:root` there with Chrome installed. This checks hybrid retrieval, state clarification, citations, refusals, supported documents and saved audio. The government fallback needs internet access.
 
 - K1 through K5 use [sources](lib/sources/index.ts), [language helpers](lib/language/index.ts) and [date, number and name checks](lib/language/normalize.ts). Supplements include the ten shared dictionaries at 723628b. Odia has localized questions, help and refusal text with English fallback for some shared labels. Unrecognized names require confirmation. A phonetic match alone cannot verify identity.
 - K6 uses browser recognition when available and Mithi for reading on Kishan’s pages. Browser recognition may use an online service. Keep private information out of dictation. Use the [language page](http://127.0.0.1:3210/test/language) for voice comparison. Run `npm run render:questions` with the standalone server on port 3210 to refresh the eleven confirmation clips. Run `npm run render:fixed` to refresh the 209 fixed prompts, including one per paper in each language. The Mithi player checks the exact text, voice and speed before playing a saved file. The shared page reader uses browser speech.
@@ -47,5 +53,3 @@ From the separate checkout of main with its locked dependencies installed, run `
 The source browser and joined Ask page can explain the basic documents for a first Indian passport, ITR-1, instant e-PAN, Aadhaar enrolment, new licences and scholarship registration. See [the question guide](FAQ.md). These are reviewed reference entries with beta translations. [Passport Seva](https://passportindia.gov.in/AppOnlineProject/pdf/ApplicationformInstructionBooklet-V3.0.pdf#page=6) and [the Income Tax Department](https://www.incometax.gov.in/iec/foportal/help/all-topics/e-filing-services/ITR1-FAQ) provide the underlying requirements. Fees, personal tax calculations and special passport cases require separate evidence.
 
 The server checks allowlisted official sites for supported unanswered district queries and ITR-1 attachment questions. A live answer requires matching evidence. A failed check leaves the question unanswered. Public evidence is queued under the running server's `.language-data/review` directory. Each distinct extracted version has a separate filename. A reviewer can compare the dated evidence with the linked page and update the district records in `lib/sources/approved-web.json`. Reviewed district entries expire after 30 days. Update national entries in `lib/sources/national.json` along with tests and translations. Rebuild after review. Only changes to the vector catalogue or embedding model require `npm run rag:index`. No web result can publish itself into that collection.
-
-For the local merged checkout install dependencies at the root and inside `language-demo`. Run the integrated commands from `language-demo` to enable Kishan’s adapters. The default root app uses the team’s original imports.

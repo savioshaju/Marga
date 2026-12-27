@@ -8,7 +8,10 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
-    "test:plan": "vitest run lib/agent/plan.test.ts"
+    "test:plan": "vitest run lib/agent/plan.test.ts",
+    "predev": "node language-demo/scripts/root-setup.mjs",
+    "prebuild": "node language-demo/scripts/root-setup.mjs",
+    "test:rag": "node language-demo/scripts/check-root.mjs"
   },
   "engines": {
     "node": ">=20.9.0"
@@ -24,7 +27,19 @@
     "pdfjs-dist": "^5.0.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "tesseract.js": "^6.0.0"
+    "tesseract.js": "^6.0.0",
+    "@fontsource-variable/dm-sans": "^6.0.0",
+    "@fontsource-variable/noto-sans-bengali": "^6.0.0",
+    "@fontsource-variable/noto-sans-devanagari": "^6.0.0",
+    "@fontsource-variable/noto-sans-gujarati": "^6.0.0",
+    "@fontsource-variable/noto-sans-gurmukhi": "^6.0.0",
+    "@fontsource-variable/noto-sans-kannada": "^6.0.0",
+    "@fontsource-variable/noto-sans-malayalam": "^6.0.0",
+    "@fontsource-variable/noto-sans-oriya": "^6.0.0",
+    "@fontsource-variable/noto-sans-tamil": "^6.0.0",
+    "@fontsource-variable/noto-sans-telugu": "^6.0.0",
+    "@huggingface/tokenizers": "0.2.0",
+    "onnxruntime-node": "1.30.0"
   },
   "devDependencies": {
     "@types/node": "22.20.8",

@@ -5,10 +5,21 @@ import {localEmbedding,revision} from "./e5.mjs";
 
 const hash=value=>createHash("sha256").update(value).digest("hex");
 
+// The default demo catalogue fits in memory. Share passage embeddings across requests.
+const passages=new Map();
+function passageVector(text) {
+  if(!passages.has(text)) {
+    passages.set(text,localEmbedding(text,false,AbortSignal.timeout(15000))
+      .catch(error=>{passages.delete(text);throw error}));
+  }
+  return passages.get(text);
+}
+
 export function vectorStore(records,write=false) {
-  const url=new URL(process.env.QDRANT_URL);
-  if(url.username || url.password || url.search || url.hash ||
-      (url.protocol!=="https:" && !(url.protocol==="http:" && ["localhost","127.0.0.1","[::1]"].includes(url.hostname))))
+  const url=process.env.QDRANT_URL ? new URL(process.env.QDRANT_URL) : null;
+  if(!url && (write || process.env.RAG_EMBEDDINGS==="gemini")) throw Error("Configure QDRANT_URL");
+  if(url && (url.username || url.password || url.search || url.hash ||
+      (url.protocol!=="https:" && !(url.protocol==="http:" && ["localhost","127.0.0.1","[::1]"].includes(url.hostname)))))
     throw Error("Use HTTPS or a loopback Qdrant URL");
   const apiKey=process.env.GEMINI_API_KEY;
   const gemini=process.env.RAG_EMBEDDINGS==="gemini";
@@ -23,7 +34,7 @@ export function vectorStore(records,write=false) {
     })).sort((a,b)=>a.ref.localeCompare(b.ref,"en"));
   const digest=hash(JSON.stringify([model,dimensions,documents])).slice(0,20);
   const collection="marga_rules_"+digest;
-  const endpoint=url.href.replace(/\/$/,"")+"/collections/"+collection;
+  const endpoint=url?.href.replace(/\/$/,"")+"/collections/"+collection;
 
   async function qdrant(path,method,body,signal) {
     const response=await fetch(endpoint+path,{method,signal,redirect:"error",cache:"no-store",
@@ -74,6 +85,19 @@ export function vectorStore(records,write=false) {
   async function search(text,service,place,signal) {
     const query=await embed(text,"RETRIEVAL_QUERY",signal);
     const places=place==="IN"?["IN"]:["IN","IN-KL"];
+    if(!url) {
+      // E5 vectors are unit normalized, so the dot product is cosine similarity.
+      const matches=[];
+      for(const doc of documents) {
+        if(doc.service!==service || !places.includes(doc.place)) continue;
+        signal.throwIfAborted();
+        const vec=await passageVector(doc.passage);
+        signal.throwIfAborted();
+        const score=vec.reduce((sum,n,i)=>sum+n*query[i],0);
+        if(score>=0.55) matches.push([doc.ref.split("@")[0],Math.min(1,score)]);
+      }
+      return new Map(matches.sort((a,b)=>b[1]-a[1]).slice(0,8));
+    }
     const {points}=await qdrant("/points/query","POST",{
       query,filter:{must:[{key:"service",match:{value:service}},{key:"place",match:{any:places}}]},
       limit:8,score_threshold:0.55,with_payload:["ref","service","place"],with_vector:false,

@@ -5,7 +5,7 @@ import { Button } from "@/components/Button";
 import { hasPage } from "@/components/hasPage";
 import { Icon, type IconName } from "@/components/Icon";
 import { OfficialPage } from "@/components/plan/OfficialPage";
-import { SourceCards } from "@/components/plan/SourceCards";
+import { SourceCards } from "@/lib/rag/Links";
 import { readNow } from "@/components/ReadAloud";
 import type { TextKey } from "@/components/words/files";
 import { useWords } from "@/components/words/WordsProvider";

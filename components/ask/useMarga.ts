@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { hasPage } from "@/components/hasPage";
 import { show } from "@/components/show";
 import { useWords } from "@/components/words/WordsProvider";
-import { loadJourney, newJourney, runTurn, saveJourney, type Journey, type TurnResult, type UserMessage } from "@/lib/agent";
+import { loadJourney, newJourney, runTurn, saveJourney, type Journey, type TurnResult, type UserMessage } from "@/lib/rag/Ask";
 import { tap } from "@/lib/agent/messages";
 import { hidePrivate } from "@/lib/agent/parts";
 import { clearStart, readStart } from "@/lib/agent/start";

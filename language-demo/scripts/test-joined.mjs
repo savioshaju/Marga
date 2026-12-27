@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {chromium} from "playwright";
 
-const baseURL="http://127.0.0.1:3220";
+const baseURL=process.argv.includes("--root")?"http://localhost:3000":"http://127.0.0.1:3220";
 const read=async file=>JSON.parse(await readFile(file,"utf8"));
 const suggestions=await read("app/test/sources/suggestions.json");
 const clips=await read("lib/voice/questions.json");
@@ -13,7 +13,7 @@ page.on("pageerror",error=>errors.push(error.message));
 const ask=async text=>{
   const field=page.locator("textarea:visible").first();
   await field.fill(text,{timeout:7000});
-  await field.locator("xpath=ancestor::form").locator('button[type="submit"]').click({timeout:5000});
+  await field.locator("xpath=ancestor::form").locator('button[type="submit"]').click({timeout:20000});
 };
 try {
   await page.goto("/ask");

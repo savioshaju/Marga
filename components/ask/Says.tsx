@@ -17,8 +17,10 @@ import s from "./Ask.module.css";
 type SaysProps = {
   /** What it is about. When this changes, the keyboard, the screen reader and the page go on from here. */
   about: object;
-  /** False when the page has just opened, or when someone is still typing at a desk. */
-  moveFocus: boolean;
+  /** True after a message. Then the page goes to the new answer. False when the page has just opened. */
+  isReply: boolean;
+  /** True while someone types at a desk. Then the keyboard stays in the box. */
+  keepKeyboard: boolean;
   /** True when the person spoke. Then Marga also answers aloud. */
   aloud: boolean;
   busy: boolean;
@@ -26,7 +28,7 @@ type SaysProps = {
 };
 
 /** Marga's side. There is only one answer at a time, so nobody has to search a long chat for the next step. */
-export function Says({ about, moveFocus, aloud, busy, children }: SaysProps) {
+export function Says({ about, isReply, keepKeyboard, aloud, busy, children }: SaysProps) {
   const { t } = useWords();
   const box = useRef<HTMLDivElement>(null);
   const seen = useRef<object | null>(null);
@@ -34,10 +36,15 @@ export function Says({ about, moveFocus, aloud, busy, children }: SaysProps) {
   useEffect(() => {
     if (seen.current === about) return;
     seen.current = about;
-    if (moveFocus) box.current!.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
-    box.current!.parentElement!.scrollIntoView({ block: "nearest" });
+    if (!isReply) return;
+    if (!keepKeyboard) box.current!.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+    // The person's own words go to the top, with the answer below them.
+    const thread = box.current!.closest<HTMLElement>(`.${s.thread}`)!;
+    thread.scrollTop = 0;
+    const { top, bottom } = thread.getBoundingClientRect();
+    if (top < 0 || bottom > innerHeight) thread.scrollIntoView();
     if (aloud) readNow(box.current!);
-  }, [about, moveFocus, aloud]);
+  }, [about, isReply, keepKeyboard, aloud]);
 
   return (
     <section className={s.says} data-busy={busy}>

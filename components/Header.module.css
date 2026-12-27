@@ -111,6 +111,7 @@
   font-weight: 700;
   line-height: 1.4;
   box-shadow: var(--shadow);
+  pointer-events: none; /* what lies below can still be pressed */
 }
 .note:empty {
   display: none;

@@ -227,16 +227,28 @@ export async function agentTests(): Promise<Check[]> {
   const loop = await play("en", [tap("button.go_on")], { choose: () => "plan" }, long.journey);
   const first = await play("en", [typed(testWords.hi.licence)], { firstWords: true });
   const second = await play("en", [typed(testWords.hi.licence)]);
+  const shared: string[] = [];
+  for (const lang of ["mr", "hi"] as const) shared.push((await play(lang, [typed("पासपोर्ट")], { firstWords: true })).last.lang);
+  const fromEnglish = await play("en", [typed("पासपोर्ट")], { firstWords: true });
   const wrongDay = await play("en", [tap("service.income_certificate"), tap("place.IN-KL"), date("2027-01-15")]);
   const state = await play("en", [tap("service.income_certificate"), tap("place.other")]);
   const hidden = await play("en", [typed("my password is Kerala@123")]);
+  const mask = async (text: string) => (await parts.hidePrivate(text)).text;
+  const codes = await Promise.all(languages.map(({ code }) => mask(testWords[code].otp_or_password)));
   checks.push(
     check("Marga stops after eight moves", `8 reply.stopped`, `${loop.last.movesUsed} ${loop.last.textKey}`),
     check("The first message chooses the language", "hi", first.last.lang),
     check("Later messages do not", "en", second.last.lang),
+    check("A word that Hindi and Marathi share keeps the language", ["mr", "hi"], shared),
+    check("The same word brings someone from English to their letters", "hi", fromEnglish.last.lang),
     check("A day in the past is not taken", null, wrongDay.journey.facts.submitOn),
     check("Another state: says that it is not covered, and asks again", "question.which_state", state.last.textKey),
     check("The hidden password is nowhere in the answer", false, JSON.stringify(hidden).includes("Kerala@123")),
+    check("No digit of an OTP is left, in any language", [], codes.filter((text) => /\d/.test(text))),
+    check("Only the OTP is hidden", "My OTP is [OTP], I submit on 20/02/2027", await mask("My OTP is 482 913, I submit on 20/02/2027")),
+    check("An OTP before its name", "[OTP] is my OTP", await mask("482913 is my OTP")),
+    check("A password without 'is'", "password [PASSWORD]", await mask("password Kerala@123")),
+    check("An Aadhaar number", "Aadhaar [AADHAAR] ok", await mask("Aadhaar 2345 6789 0123 ok")),
   );
   return checks;
 }

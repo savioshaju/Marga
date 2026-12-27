@@ -127,7 +127,13 @@ export function Ask() {
             ) : (
               <div className={s.thread}>
                 {mine && <Said said={mine} onChange={waiting || !canUndo ? null : () => void undo()} />}
-                <Says about={about} moveFocus={mine !== null && !isTyping()} aloud={from.current === "spoken"} busy={busy}>
+                <Says
+                  about={about}
+                  isReply={mine !== null}
+                  keepKeyboard={isTyping()}
+                  aloud={from.current === "spoken"}
+                  busy={busy}
+                >
                   {waiting ? (
                     <IsThisRight
                       reading={waiting.reading}

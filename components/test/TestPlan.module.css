@@ -86,9 +86,25 @@
   font-weight: 800;
 }
 
+/* On a small phone with large text, each row is a short list. */
 @container page (max-width: 18.9rem) {
-  .part table {
+  .part thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .part :is(tbody, tr, th, td) {
     display: block;
-    overflow-x: auto;
+  }
+  .part tr {
+    padding-block: 0.75rem;
+    border-bottom: 1.5px solid var(--line);
+  }
+  .part tbody :is(th, td) {
+    padding: 0;
+    border: 0;
+  }
+  .part td::before {
+    content: attr(data-label) ": ";
+    color: var(--soft);
   }
 }

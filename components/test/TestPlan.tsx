@@ -102,8 +102,8 @@ function Calculator() {
                 {one.office}
                 <small>Needed by {one.neededBy}</small>
               </th>
-              <td>{one.answer}</td>
-              <td>{lastSafeDay(one.neededBy, 6, { ...office, closedDates: one.closed })}</td>
+              <td data-label="Right answer">{one.answer}</td>
+              <td data-label="Our answer">{lastSafeDay(one.neededBy, 6, { ...office, closedDates: one.closed })}</td>
             </tr>
           ))}
         </tbody>

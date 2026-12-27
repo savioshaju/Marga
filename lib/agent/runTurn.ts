@@ -4,7 +4,7 @@ import { findNeededBy, makePlan } from "@/lib/planner/makePlan";
 import { hear } from "./hear";
 import { moves } from "./moves";
 import * as joinedParts from "./parts";
-import type { WhoAnswered } from "./parts/types";
+import type { LanguageFound, WhoAnswered } from "./parts/types";
 import type { Need } from "./nextNeed";
 import { refresh, type Parts, type Turn } from "./turn";
 import type { Journey, Move, Reply, UserMessage } from "./types";
@@ -41,6 +41,13 @@ export function chooseMove(turn: Turn): Move {
   return turn.need.kind === "done" ? "plan" : "ask";
 }
 
+/** Hindi and Marathi share their letters, so a word or two may be both. Then the person's language stays as it is. */
+function isClear({ lang, englishLetters, sure }: LanguageFound, now: string): boolean {
+  if (sure === "high") return true;
+  const isShared = [lang, now].every((one) => one === "hi" || one === "mr");
+  return lang !== "en" && !englishLetters && !isShared;
+}
+
 /** One sentence of a reply, for the screen. `key` is null when the AI wrote it. */
 export type Line = { key: string | null; text: string; sources: string[] };
 
@@ -70,7 +77,7 @@ export async function runTurn(
   // 2. Find the language. Only the very first message may choose the language of the answers.
   const journey = structuredClone(before);
   const found = masked.text.trim() && message.from !== "button" ? await parts.findLanguage(masked.text) : null;
-  if (firstWords && !message.reading && found?.sure === "high" && isLang(found.lang)) journey.lang = found.lang;
+  if (firstWords && !message.reading && found && isLang(found.lang) && isClear(found, journey.lang)) journey.lang = found.lang;
   note("language", !found ? journey.lang : found.englishLetters ? `${found.lang}-Latn` : found.lang);
 
   // 3. Pick the service, and take in the rest of the message.

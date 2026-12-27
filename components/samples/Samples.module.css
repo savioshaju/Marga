@@ -121,6 +121,10 @@
     padding-top: 0.625rem;
     font-size: min(0.3rem, 1.05cqi);
   }
+  /* These lines lie below the tile. */
+  .picture p:nth-of-type(n + 6) {
+    visibility: hidden;
+  }
 }
 @container (min-width: 30rem) {
   .list {

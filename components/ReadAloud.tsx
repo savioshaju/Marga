@@ -72,6 +72,7 @@ export function ReadAloud() {
   const parts = useRef<Part[]>([]);
   const at = useRef(0);
   const opener = useRef<HTMLButtonElement>(null);
+  const asked = useRef(false); // false when Marga reads by itself, and then a missing voice is no news
   const run = useRef(0); // each start, pause or stop gets a new number, so an old voice cannot carry on
 
   const quiet = useCallback(() => {
@@ -132,11 +133,19 @@ export function ReadAloud() {
 
   function fail() {
     stop();
-    setFailed(true);
+    setFailed(asked.current);
   }
+
+  // The note has been read by then, and it must not stay in the way.
+  useEffect(() => {
+    if (!failed) return;
+    const later = setTimeout(() => setFailed(false), 8000);
+    return () => clearTimeout(later);
+  }, [failed]);
 
   function toggle() {
     setFailed(false);
+    asked.current = true;
     if (!("speechSynthesis" in window)) return fail();
     if (state === "reading") {
       quiet();
@@ -154,6 +163,7 @@ export function ReadAloud() {
   readPart.current = (root) => {
     if (!("speechSynthesis" in window)) return;
     stop();
+    asked.current = false;
     at.current = 0;
     parts.current = collect(root);
     void play();

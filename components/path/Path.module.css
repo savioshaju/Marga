@@ -57,7 +57,7 @@
   transition: clip-path 0.7s 0.15s cubic-bezier(0.4, 0, 0.3, 1);
 }
 
-/* Milestones stand up from the ground as the path reaches them. */
+/* Milestones stand up from the ground as the path reaches them. With data-ahead they stand on a road that nobody has walked yet. */
 .stone {
   width: var(--stone);
   height: auto;
@@ -74,6 +74,7 @@
   transform: scaleY(0);
   transform-origin: 32px 77px;
 }
+[data-ahead="true"] .slab,
 [data-reached="true"] .slab {
   transform: none;
   transition: transform 0.4s cubic-bezier(0.25, 1.5, 0.45, 1);

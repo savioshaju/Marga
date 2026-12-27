@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/Button";
 import { PageFrame } from "@/components/PageFrame";
+import { PlanOutline } from "@/components/plan/PlanOutline";
 import { PlanPath } from "@/components/plan/PlanPath";
+import { useRules } from "@/components/plan/useRules";
 import { WhatIf } from "@/components/plan/WhatIf";
 import { SampleDocument } from "@/components/samples/SampleDocument";
 import { useWords } from "@/components/words/WordsProvider";
@@ -12,9 +14,10 @@ import { shown, tap } from "@/lib/agent/messages";
 import type { Need } from "@/lib/agent/nextNeed";
 import { pictureOf, readSample, type DocType, type Reading } from "@/lib/agent/parts";
 import { clearStart, readStart } from "@/lib/agent/start";
+import { todayInIndia } from "@/lib/planner/dates";
+import { papersNeeded } from "@/lib/planner/makePlan";
 import { Answers } from "./Answers";
 import { IsThisRight } from "./IsThisRight";
-import { Mark } from "./Mark";
 import { NewPlanDialog } from "./NewPlanDialog";
 import { Said } from "./Said";
 import { Answer, Says } from "./Says";
@@ -23,6 +26,7 @@ import { TalkBox } from "./TalkBox";
 import { TopicArt } from "./TopicArt";
 import { UploadDialog } from "./UploadDialog";
 import { useMarga } from "./useMarga";
+import { Village } from "./Village";
 import s from "./Ask.module.css";
 
 /** The kind of document that would answer the open question. */
@@ -35,13 +39,15 @@ function wantedDocument(need: Need): DocType | null {
 type Waiting = { reading: Reading; paper: Paper | null };
 type Upload = { docType: DocType | null; paper: Paper | null };
 
-/** The ask page. It opens with one box and nothing else. Then one question at a time, beside the plan it builds. */
+/** The ask page. It opens with one box in front of our village. Then one question at a time, beside the plan it builds. */
 export function Ask() {
   const { t } = useWords();
   const { now, said, busy, failed, canUndo, say, undo, startNew } = useMarga();
   const [waiting, setWaiting] = useState<Waiting | null>(null);
   const [upload, setUpload] = useState<Upload | null>(null);
   const [leaving, setLeaving] = useState(false);
+  const [round, setRound] = useState(0); // the example in the box, and the person who says it
+  const nextRound = useCallback(() => setRound((now) => now + 1), []);
   const from = useRef<UserMessage["from"] | null>(null); // how the last message came in
 
   const send = useCallback(
@@ -83,6 +89,10 @@ export function Ask() {
   const mine = waiting ? { message: shown(waiting.reading, waiting.paper), words: null, need: null } : said;
   const about = waiting ?? now;
 
+  // The road ahead shows from the first answer on, and turns into the plan once a day is known.
+  const rules = useRules(service && !plan ? journey : null);
+  const ahead = journey && service && !plan ? papersNeeded(journey, rules, todayInIndia()) : [];
+
   // After "Start a new plan" the button is gone, so the keyboard and the screen reader go to the first question.
   const hello = useRef<HTMLHeadingElement>(null);
   const wasTalking = useRef(false);
@@ -91,12 +101,25 @@ export function Ask() {
     wasTalking.current = !isStart;
   }, [isStart]);
 
+  // On a laptop the conversation stays in view beside a long plan. To stop at the right place, the page must know its height.
+  const left = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const side = left.current!;
+    const watch = new ResizeObserver(() => side.style.setProperty("--tall", `${side.offsetHeight}px`));
+    watch.observe(side);
+    return () => watch.disconnect();
+  }, []);
+
   /** At a desk the typing goes on, so the keyboard stays in the box. */
   const isTyping = () => from.current === "typed" && matchMedia("(pointer: fine)").matches;
 
   return (
     <PageFrame>
-      <div className={s.page} data-state={isStart ? "start" : "talk"} data-plan={plan !== null}>
+      <div
+        className={s.page}
+        data-state={isStart ? "start" : "talk"}
+        data-plan={plan !== null || ahead.length > 0}
+      >
         <div className={s.top}>
           <Button kind="quiet" icon="back" href="/">
             {t("button.back")}
@@ -115,10 +138,9 @@ export function Ask() {
         </div>
 
         <div className={s.columns}>
-          <div className={s.left}>
+          <div ref={left} className={s.left}>
             {isStart || !about ? (
               <div className={s.hello}>
-                <Mark />
                 <h1 ref={hello} tabIndex={-1} data-read>
                   {t("question.what_do_you_need")}
                 </h1>
@@ -167,9 +189,18 @@ export function Ask() {
                 {t("error.went_wrong")}
               </p>
             )}
-            <TalkBox busy={busy} onSay={(message) => void send(message)} onUpload={() => setUpload({ docType: null, paper: null })} />
+            <div className={s.dock}>
+              {isStart && <Village round={round} />}
+              <TalkBox
+                busy={busy}
+                examples={isStart ? { round, onNext: nextRound } : null}
+                onSay={(message) => void send(message)}
+                onUpload={() => setUpload({ docType: null, paper: null })}
+              />
+            </div>
           </div>
 
+          {journey && ahead.length > 0 && <PlanOutline papers={ahead} journey={journey} />}
           {journey && plan && (
             <div className={s.right}>
               <PlanPath

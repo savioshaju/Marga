@@ -40,7 +40,6 @@ export function Says({ about, isReply, keepKeyboard, aloud, busy, children }: Sa
     if (!keepKeyboard) box.current!.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
     // The person's own words go to the top, with the answer below them.
     const thread = box.current!.closest<HTMLElement>(`.${s.thread}`)!;
-    thread.scrollTop = 0;
     const { top, bottom } = thread.getBoundingClientRect();
     if (top < 0 || bottom > innerHeight) thread.scrollIntoView();
     if (aloud) readNow(box.current!);

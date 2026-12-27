@@ -9,12 +9,19 @@ import { spoken, typed } from "@/lib/agent/messages";
 import { listen } from "@/lib/agent/parts";
 import { clearStart, readStart } from "@/lib/agent/start";
 import type { UserMessage } from "@/lib/agent/types";
+import { Example } from "./Example";
 import s from "./Ask.module.css";
 
-type Props = { busy: boolean; onSay: (message: UserMessage) => void; onUpload: () => void };
+type Props = {
+  busy: boolean;
+  /** Only on the opening page, where the empty box shows what someone could ask. */
+  examples: { round: number; onNext: () => void } | null;
+  onSay: (message: UserMessage) => void;
+  onUpload: () => void;
+};
 
 /** One box for everything: type it, say it or show a paper. Spoken words land in it first, so they can be corrected. */
-export function TalkBox({ busy, onSay, onUpload }: Props) {
+export function TalkBox({ busy, examples, onSay, onUpload }: Props) {
   const { t, lang } = useWords();
   const id = useId();
   const input = useRef<HTMLTextAreaElement>(null);
@@ -22,6 +29,7 @@ export function TalkBox({ busy, onSay, onUpload }: Props) {
   const wasSpoken = useRef(false);
   const [heard, setHeard] = useState<string | null>(null); // null while the microphone is off
   const [problem, setProblem] = useState<TextKey | null>(null);
+  const [writing, setWriting] = useState(false);
 
   const start = useCallback(async () => {
     setProblem(null);
@@ -117,7 +125,7 @@ export function TalkBox({ busy, onSay, onUpload }: Props) {
           send();
         }}
       >
-        <div className={s.write} data-read={t("label.type_question")}>
+        <div className={s.write} data-examples={examples !== null} data-read={t("label.type_question")}>
           <textarea
             ref={input}
             id={id}
@@ -129,9 +137,12 @@ export function TalkBox({ busy, onSay, onUpload }: Props) {
             aria-invalid={problem === "error.empty_question"}
             aria-describedby={problem ? `${id}-error` : undefined}
             onInput={() => setProblem(null)}
+            onFocus={() => setWriting(true)}
+            onBlur={(event) => setWriting(event.target.value !== "")}
             onKeyDown={onKeyDown}
           />
           <label htmlFor={id}>{t("label.type_question")}</label>
+          {examples && <Example key={lang} {...examples} paused={writing || listening} />}
         </div>
         <Button kind="quiet" icon="upload" onClick={onUpload} data-read>
           {t("button.upload")}
@@ -140,6 +151,7 @@ export function TalkBox({ busy, onSay, onUpload }: Props) {
           {t("button.speak")}
         </Button>
         <button type="submit" className={`btn primary ${s.go}`} aria-label={t("button.send_question")}>
+          <span>{t("button.send")}</span>
           <Icon name="send" />
         </button>
       </form>

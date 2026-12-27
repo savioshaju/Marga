@@ -9,6 +9,18 @@
   color: var(--soft);
   font-weight: 700;
 }
+.outline {
+  animation: outline 0.6s 0.1s backwards;
+}
+@keyframes outline {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+}
+.outline .step {
+  padding-bottom: 2.25rem;
+}
 .progress {
   display: block;
   width: 100%;

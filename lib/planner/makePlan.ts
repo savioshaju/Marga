@@ -78,7 +78,8 @@ export function papersNeeded(journey: Journey, rules: RuleRecord[], submitOn: st
   return paperOrder.filter((paper) => needed.has(paper));
 }
 
-function stateOf(answer: Journey["papers"][number] | undefined): PlanItem["state"] {
+/** What is known about a paper, from the person's own answer and from its check. */
+export function stateOf(answer: Journey["papers"][number] | undefined): PlanItem["state"] {
   if (answer?.have === "no") return "missing";
   if (answer?.have !== "yes") return "not_asked";
   if (answer.check?.result === "ready") return "ready";

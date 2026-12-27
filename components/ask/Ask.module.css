@@ -1,13 +1,9 @@
-/* The ask page opens with one box and nothing else. After that it shows one answer at a time, beside the plan. */
+/* The ask page opens with one box in front of our village. After that it shows one answer at a time, beside the plan. */
 
 .page {
   position: relative;
   z-index: 0;
   padding-block: 1rem 3rem;
-}
-.page[data-plan="false"] {
-  max-width: 47.5rem;
-  margin-inline: auto;
 }
 
 .top {
@@ -49,53 +45,56 @@
   margin-top: 1.5rem;
 }
 
-/* ---------- The start: a sunrise, one question and one box ---------- */
+/* ---------- The start: the question in the sky, our village below it, and one box at the bottom ---------- */
 
 .page[data-state="start"] {
-  display: grid;
-  grid-template-rows: auto 1fr;
-  min-height: calc(100dvh - 17rem);
+  --person: 46cqi; /* how tall the people behind the box are */
+  --behind: 2.25rem; /* how much of them the box hides */
+  --from-left: 2cqi;
+  --sky: calc(40cqi + 2.75rem); /* the height of the village above the box */
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 16.5rem);
+  padding-bottom: 0;
 }
 .page[data-state="start"] .columns {
-  align-content: center;
+  flex: 1;
   margin-top: 0;
 }
+.page[data-state="start"] .left {
+  display: flex;
+  flex-direction: column;
+}
 .hello {
-  position: relative;
   display: grid;
   justify-items: center;
+  margin-bottom: var(--sky);
   text-align: center;
 }
-.hello::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  bottom: 45%;
-  width: min(44rem, 100% + 2 * var(--gutter)); /* never wider than the screen */
-  aspect-ratio: 2;
-  background: radial-gradient(50% 100% at 50% 100%, color-mix(in srgb, var(--sun) 22%, transparent), transparent);
-  mask: linear-gradient(#000 80%, transparent);
-  animation: dawn 1.4s ease-out backwards;
-}
-@keyframes dawn {
-  from {
-    opacity: 0;
-    transform: scale(0.7);
-    transform-origin: 50% 100%;
-  }
-}
-.hello .mark {
-  width: clamp(7rem, 26cqi, 10.5rem);
-}
 .hello h1 {
-  margin-top: 1rem;
+  font-size: calc(var(--heading, 1) * clamp(2.375rem, 1.5rem + 4cqi, 4.75rem));
+  text-wrap: balance;
   outline: 0;
   box-shadow: none;
+  animation: arrive 0.6s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
 }
 .hello p {
-  margin-top: 0.75rem;
+  display: none; /* on a phone the box says the same, and the space is better used for the box */
+  margin-top: 0.5rem;
   color: var(--soft);
+  font-size: clamp(1.25rem, 1.05rem + 0.6cqi, 1.625rem);
   text-wrap: balance;
+  animation: arrive 0.6s 0.08s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+.dock {
+  position: relative;
+  margin-top: 2rem;
+}
+.page[data-state="start"] .dock {
+  margin-top: auto;
+}
+.page[data-state="start"] .talk {
+  animation: arrive 0.6s 0.16s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
 }
 
 /* Our sun comes up behind its hills. While Marga works, the rays take turns. */
@@ -196,6 +195,12 @@
   outline: 0;
   box-shadow: none;
 }
+.words > :global(.row.actions) {
+  gap: 0.75rem;
+}
+.words > :global(.row.actions > .btn) {
+  padding-inline: 1.5rem;
+}
 .says[data-busy="true"] .words {
   visibility: hidden;
   transition: visibility 0s 0.25s;
@@ -213,6 +218,7 @@
 
 .line {
   display: flex;
+  max-width: 56rem;
   gap: 0.625rem;
   margin-bottom: 0.625rem;
 }
@@ -247,7 +253,7 @@
   padding: min(5cqi, 1.5rem) min(3cqi, 1rem);
   border-radius: var(--corner);
   background: var(--sand);
-  font-size: min(1rem, 3.5cqi); /* the whole paper fits, on any phone and with the largest text */
+  font-size: min(1rem, 3.5cqi, 1.7dvh); /* the whole paper fits, and the answer buttons stay in view below it */
 }
 
 /* The official lines and the steps behind an answer. Always there, never in the way. */
@@ -368,8 +374,6 @@
 
 .talk {
   container: talk / inline-size;
-  flex: none;
-  margin-top: 2rem;
 }
 .bar {
   display: grid;
@@ -437,6 +441,44 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+/* In the opening box the label stays on top, and below it an example types itself. */
+.write[data-examples="true"] textarea {
+  min-height: 5.25rem;
+}
+.write[data-examples="true"] label {
+  align-self: start;
+  margin-top: 0.25rem;
+  font-size: 1rem;
+}
+.example {
+  grid-area: 1 / 1;
+  align-self: start;
+  padding: 1.625rem 0.75rem 0.25rem;
+  color: var(--soft);
+  line-height: 1.4;
+  pointer-events: none;
+}
+.example span {
+  visibility: hidden; /* the letters to come keep their place */
+}
+.example i {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  margin-inline: 1px -3px;
+  background: var(--teal);
+  vertical-align: -0.2em;
+  animation: blink 1.1s steps(2, jump-none) infinite;
+}
+@keyframes blink {
+  to {
+    opacity: 0;
+  }
+}
+.write textarea:focus ~ .example,
+.write textarea:not(:placeholder-shown) ~ .example {
+  visibility: hidden;
+}
 .bar > :global(.btn) {
   margin-bottom: 0.25rem;
 }
@@ -460,8 +502,11 @@
     background-color 0.2s,
     color 0.2s;
 }
-/* Nothing to send yet, so the button waits quietly. */
-.bar:has(textarea:placeholder-shown) > .go:not(:hover) {
+.go span {
+  display: none;
+}
+/* Nothing to send yet, so the button waits quietly. On the opening page it is the one thing to press. */
+.page[data-state="talk"] .bar:has(textarea:placeholder-shown) > .go:not(:hover) {
   border-color: transparent;
   background: var(--mint);
   color: var(--teal);
@@ -582,6 +627,54 @@
     margin-bottom: 0;
   }
 }
+/* On a wide screen it is one slim row, and every button says what it does. */
+@container talk (min-width: 60rem) {
+  .bar:not(.listening) {
+    gap: 0.625rem;
+    padding: 0.75rem;
+    border-radius: 2rem;
+  }
+  .write textarea,
+  .example {
+    padding-inline: 1.25rem;
+    font-size: 1.5rem;
+  }
+  .write label {
+    padding-inline: 1.25rem;
+  }
+  .write textarea {
+    min-height: 4rem;
+    padding-top: 1.5rem;
+    padding-bottom: 0.25rem;
+  }
+  .example {
+    padding-top: 1.5rem;
+  }
+  /* These languages need more room for the same words. */
+  :global(html:is(:lang(ml), :lang(ta), :lang(te), :lang(kn))) :is(.write textarea, .example) {
+    font-size: 1.25rem;
+  }
+  .bar:not(.listening) > :global(.btn) {
+    min-height: 4rem;
+    margin-bottom: 0;
+    border-radius: 1.25rem;
+  }
+  .bar:not(.listening) > :global(.btn.quiet) {
+    padding-inline: 1.25rem;
+    background: var(--mint);
+  }
+  .bar:not(.listening) > :global(.btn.quiet):hover {
+    border-color: var(--teal);
+  }
+  .bar > .go {
+    width: auto;
+    height: auto;
+    padding-inline: 1.5rem;
+  }
+  .go span {
+    display: inline;
+  }
+}
 @container talk (max-width: 29.99rem) {
   .days {
     display: grid;
@@ -642,6 +735,12 @@
   }
 }
 @container page (min-width: 40rem) {
+  .hello p {
+    display: block;
+  }
+  :global(html:is(:lang(ml), :lang(ta), :lang(te), :lang(kn))) .hello p {
+    font-size: 1.25rem;
+  }
   .says {
     grid-template: "mark words" auto / 3.75rem minmax(0, 1fr);
   }
@@ -650,34 +749,59 @@
   }
 }
 
+/* The same steps as the pictures of the village, which follow the screen and not the container. */
+@media (min-width: 48rem) {
+  .page[data-state="start"] {
+    --person: 30cqi;
+    --behind: 3.4cqi;
+    --from-left: 3cqi;
+    --sky: calc(26.6cqi + 1.5rem);
+  }
+}
+@media (min-width: 72rem) {
+  .page[data-state="start"] {
+    --person: min(19.5cqi, 38dvh);
+    --from-left: 9cqi;
+    --sky: max(13.4cqi + 2.25rem, var(--person) - 2.4cqi);
+  }
+}
+
 /* On a laptop the plan grows beside the conversation, and the conversation stays in view. */
 @container page (min-width: 64rem) {
-  .page[data-plan="true"] .top {
+  .top {
     grid-template: "back title new" auto / auto minmax(0, 1fr) auto;
   }
-  .page[data-plan="true"] .title {
+  .title {
     padding: 0 0.5rem;
   }
+  .page[data-state="start"] {
+    min-height: calc(100dvh - 13.5rem);
+  }
+  /* The question starts beside Back, so everything fits on one screen. */
+  .page[data-state="start"] .top {
+    position: absolute;
+    top: 1rem;
+    left: 0;
+  }
+  .hello {
+    padding-top: clamp(0.25rem, (100dvh - 46rem) * 0.35, 5rem);
+  }
+  .hello h1 {
+    max-width: calc(100% - 19rem);
+    font-size: calc(var(--heading, 1) * clamp(2.375rem, min(1.5rem + 4cqi, 10.5dvh), 4.75rem));
+  }
+  :global(html:is(:lang(ml), :lang(ta))) .hello h1 {
+    font-size: calc(var(--heading, 1) * clamp(2.375rem, min(1.2rem + 3.3cqi, 9dvh), 4rem));
+  }
   .page[data-plan="true"] .columns {
-    grid-template-columns: minmax(0, 6fr) minmax(0, 7fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 4rem;
   }
+  /* Short answers stay at the top. A long one stays with its end in view, so its buttons are never out of reach. */
   .page[data-plan="true"] .left {
     position: sticky;
-    top: 1.5rem;
+    top: min(1.5rem, calc(100dvh - var(--tall, 0px) - 1.5rem));
     align-self: start;
-    display: flex;
-    flex-direction: column;
-    max-height: calc(100dvh - 12rem);
-  }
-  /* A long answer scrolls by itself and fades out above the box. */
-  .page[data-plan="true"] .thread {
-    overflow-y: auto;
-    padding-bottom: 2rem;
-    mask: linear-gradient(#000 calc(100% - 2rem), transparent);
-  }
-  .page[data-plan="true"] .talk {
-    margin-top: 0;
   }
 }
 

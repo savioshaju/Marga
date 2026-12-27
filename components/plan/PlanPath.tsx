@@ -15,6 +15,7 @@ import { refOf } from "@/lib/planner/makePlan";
 import type { Plan, PlanItem } from "@/lib/planner/types";
 import { DayStrip } from "./DayStrip";
 import { OfficialPage } from "./OfficialPage";
+import { roadFrom } from "./roadFrom";
 import { SourceCards } from "./SourceCards";
 import { StateMark } from "./StateMark";
 import { useRules } from "./useRules";
@@ -119,13 +120,6 @@ export function PlanPath({ journey, onHave, onChange, onChangeDay }: Props) {
       </div>
     </section>
   );
-}
-
-/** The milestones stand left and right in turn, and the last stretch leads to the sunrise. */
-function roadFrom(i: number, all: number) {
-  const isLast = i === all - 1;
-  if (i % 2 === 0) return isLast ? "sun" : "right";
-  return isLast ? "sunFromRight" : "left";
 }
 
 type StepProps = {

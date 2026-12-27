@@ -1,4 +1,4 @@
-import { clean } from "@/lib/agent/understand";
+import { clean, pickService } from "@/lib/agent/understand";
 import type { MaskedText, RefusalCode } from "./types";
 
 // Plain words, so refusals also work with the AI off. Each list has our ten languages, and Hindi in English letters.
@@ -103,5 +103,9 @@ export function findRefusal(masked: MaskedText, inDocument = false): RefusalCode
   const unsafe = inDocument ? null : found(said, text);
   if (unsafe) return unsafe;
   if (masked.hidden.includes("otp") || masked.hidden.includes("password")) return "otp_or_password";
-  return found(asks, text);
+  if (!inDocument) return found(asks, text);
+  // A paper asks Marga for nothing. And a notice about one of our three may name other things to bring,
+  // such as a passport size photo, so only a paper that names none of them is turned away.
+  const lists = asks.filter(([code]) => code === "hidden_instructions" || (code === "not_covered" && !pickService(text)));
+  return found(lists, text);
 }

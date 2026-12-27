@@ -2,7 +2,7 @@ import type { Reading, WhoAnswered } from "@/lib/reading/types";
 
 export type { WhoAnswered };
 
-export type AiJob = "read" | "pick" | "write" | "translate";
+export type AiJob = "read" | "pick" | "write" | "translate" | "warn";
 
 export type AiErrorCode =
   | "visitor_limit"

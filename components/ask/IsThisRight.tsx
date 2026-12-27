@@ -7,13 +7,24 @@ import { useWords } from "@/components/words/WordsProvider";
 import type { Reading } from "@/lib/agent/parts";
 import s from "./Ask.module.css";
 
-type Props = { reading: Reading; onYes: () => void; onNo: () => void };
+type Props = {
+  reading: Reading;
+  /** The paper was read a second time, after "No". */
+  checked?: boolean;
+  onYes: () => void;
+  onNo: () => void;
+};
 
 /** Nothing from a document counts before the person has said that it was read correctly. */
-export function IsThisRight({ reading, onYes, onNo }: Props) {
+export function IsThisRight({ reading, checked, onYes, onNo }: Props) {
   const { t } = useWords();
   return (
     <>
+      {checked && (
+        <p className="note" role="status" data-read>
+          {t("hint.checked_again")}
+        </p>
+      )}
       <div className={s.reviewHeader}>
         <h2 tabIndex={-1} data-read>
           {t("question.is_this_right")}

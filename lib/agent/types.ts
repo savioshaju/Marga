@@ -53,7 +53,7 @@ export type UserMessage = {
   reading: Reading | null;
 };
 
-export type Move = "ask" | "read" | "check" | "plan" | "refuse";
+export type Move = "ask" | "read" | "check" | "plan" | "refuse" | "warn";
 
 /** What Marga answers, and how it decided. */
 export type Reply = {

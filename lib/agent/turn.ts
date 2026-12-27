@@ -1,6 +1,7 @@
 import { findNeededBy, papersNeeded, refOf } from "@/lib/planner/makePlan";
 import { visitorId } from "./journey";
 import { nextNeed, type Need } from "./nextNeed";
+import type { ScamSign } from "./scam";
 import * as joinedParts from "./parts";
 import type { DocumentCheck, Paper, Reading, RefusalCode, RuleRecord, Service, WhoAnswered } from "./parts/types";
 import type { Journey, UserMessage } from "./types";
@@ -26,6 +27,8 @@ export type Turn = {
   /** False once the person wants to type instead of showing the main document. */
   askForDocument: boolean;
   refusal: RefusalCode | null;
+  /** The message looks like a trick that someone sent them: what gives it away, and its words with private numbers hidden. */
+  scam: { signs: ScamSign[]; text: string } | null;
   /** A document that is not in the journey yet. */
   unread: Reading | null;
   /** A document that is read but not checked. `paper` is null when it is not one of our papers. */
@@ -42,7 +45,7 @@ export type Turn = {
   say: Say[];
   buttons: string[];
   /** An answer in the AI's own words. It is kept only after the check against its official lines. */
-  written: { text: string; by: WhoAnswered } | null;
+  written: { text: string; by: WhoAnswered; warns?: boolean } | null;
 };
 
 /** The rules for this journey: those of its service, and those of each paper that is a service itself. */
@@ -102,7 +105,28 @@ export async function askFreely(turn: Turn, question: string): Promise<Turn["wri
     visitorId: visitorId(),
   });
   if ("error" in answer || !answer.text || /^\W*none\W*$/i.test(answer.text)) return null;
+  // The AI starts with this word when what it was shown is a trick. The warning stands even if its words are dropped.
+  const warns = /^\W*SCAM\b/.test(answer.text);
+  const text = warns ? answer.text.replace(/^\W*SCAM\b\W*/, "") : answer.text;
   // With no lines to check a number against, the answer may hold none at all, in any script.
-  const sound = rules.length > 0 ? await turn.parts.checkAnswer(answer.text, rules) : !/\p{Nd}/u.test(answer.text);
-  return sound ? { text: answer.text, by: answer.answeredBy } : null;
+  const sound =
+    rules.length > 0 && !warns ? await turn.parts.checkAnswer(text, rules) : !/\p{Nd}/u.test(text);
+  if (warns) return { text: sound ? text : "", by: answer.answeredBy, warns };
+  return sound ? { text, by: answer.answeredBy } : null;
+}
+
+/** Marga's own words on why a message looks like a trick. Null when the AI is off or says more than it may. */
+export async function askWarning(turn: Turn): Promise<Turn["written"]> {
+  const { signs, text } = turn.scam!;
+  const answer = await turn.parts.askAi({
+    job: "warn",
+    lang: turn.journey.lang,
+    text,
+    options: signs,
+    rules: [],
+    image: null,
+    visitorId: visitorId(),
+  });
+  if ("error" in answer || !answer.text || /^\W*none\W*$/i.test(answer.text) || /\p{Nd}/u.test(answer.text)) return null;
+  return { text: answer.text, by: answer.answeredBy, warns: true };
 }

@@ -8,6 +8,45 @@ I added language detection for English, Malayalam, Hindi, Tamil, Telugu, Kannada
 
 On the [sources page](http://127.0.0.1:3210/test/sources), changing the interface language updates the three suggested questions. Users can inspect the official wording, follow citations and switch the reading language for supported answers.
 
+### How I detect the language of a message
+
+The [detector](language-demo/lib/language/detect.ts) considers the script, words and short character sequences in the message. A Hindi/Marathi classifier helps distinguish languages that share Devanagari. A separate classifier handles Latin text, including Indian languages typed in Roman letters. Common English service words carry less weight, so a phrase such as “income certificate” does not determine the language of an otherwise Malayalam question.
+
+The language playground lets the user override the prediction. A confident new message can change the language. A short, uncertain follow-up can inherit the last compatible language. For example, try “Enikku sahayam venam”, select **Next message**, then type “evide?”. **New conversation** clears the draft, language context and replay buffer. The detector keeps the last accepted language in memory.
+
+### Spelling and transliteration before speech
+
+I keep the original draft separate from the editable text that will be spoken. The [transliteration code](language-demo/lib/language/transliterate.ts) checks local mappings and uses an IndicXlit worker for other eligible Roman words. The [spelling ranker](language-demo/public/spelling-rank.mjs) uses language-specific dictionaries. The repository includes ten compressed dictionaries and their [data attribution](language-demo/public/dictionaries/NOTICE.txt).
+
+The aim is to preserve the wording while changing script. The preview lets users correct names or ambiguous spellings before playback. Native-script text, numbers, URLs, identifiers and common English service terms have preservation rules.
+
+### Mithi Tiny text-to-speech (TTS)
+
+I integrated Mithi Tiny into the browser so a user can hear typed text and retrieved answers. The [speech reader](language-demo/lib/voice/mithi.ts) handles audio generation and playback. The [reader hook](language-demo/lib/voice/useReader.ts) connects it to the interface.
+
+- **Voice samples.** The repository includes 22 rendered WAV samples, one each for Charvi and Satvik in every supported language. Matching sample passages can play without generating new speech.
+- **New text.** A reusable Web Worker runs the model for custom text. It receives the text, language, speaker and speed. The browser schedules the resulting 24 kHz mono audio chunks consecutively through the Web Audio API.
+- **Controls.** The playground lets users change the speaker and speed. The reader supports pause, resume, stop and replay. The replay key includes text, language, speaker and speed so a changed selection cannot replay the previous configuration.
+- **Reading an answer.** On the sources page, the reader speaks the answer text in the selected output language. Citation numbers and official links stay on screen. Editing the question stops playback and clears the previous replay.
+- **Runtime setup.** The [asset preparation script](language-demo/scripts/prepare-voices.mjs) downloads pinned model and runtime files into the ignored public/mithi folder. It skips files already present. GitHub contains the integration, setup script and samples. A fresh installation needs network access to prepare the model files.
+
+### How the suggested questions follow the interface language
+
+I organized [suggestions.json](language-demo/app/test/sources/suggestions.json) by language code. Each entry contains a heading, a state directory label and three questions. The same topics appear in all 11 languages, covering income certificate processing time, required documents and driving licence renewal fees.
+
+| Language | Code | Language | Code |
+| --- | --- | --- | --- |
+| English | en | Malayalam | ml |
+| Hindi | hi | Tamil | ta |
+| Telugu | te | Kannada | kn |
+| Bengali | bn | Marathi | mr |
+| Gujarati | gu | Punjabi | pa |
+| Odia | or | | |
+
+For example, switching from English to Malayalam changes “How long does an income certificate take in Kerala?” to “വരുമാന സർട്ടിഫിക്കറ്റ് ലഭിക്കാൻ എത്ര ദിവസം വേണം?” The [sources page](language-demo/app/test/sources/page.tsx) reads the selected language directly from the interface. It does not call an AI service to translate the suggestions.
+
+The suggestions appear when the question box and result are empty. Selecting one submits its actual text through the same retrieval path as a typed question. **New question** clears the service context and restores the suggestions. The header selects the interface language, while the answer selector controls supported spoken and written answers. The state directory and live district results are currently in English.
+
 ## How the RAG prototype works
 
 I built a [retrieval pipeline](language-demo/lib/sources/retrieve.ts) that matches questions to a service, location and topic. For example, after asking “How long does an income certificate take in Kerala?”, a user can ask “Validity?” without repeating the service.
@@ -50,3 +89,15 @@ I added a review queue for public web evidence. It stores the source and propose
 From `language-demo`, run `npx tsc --noEmit` and `npm test` with Chrome installed. Set `LIVE_GOV_TEST=1` to include live government lookups. Run `python scripts/audit-services.py` with requests and beautifulsoup4 installed to recheck the listed evidence. The audit does not test downstream government transactions.
 
 See the [language detection notes](language-demo/LANGUAGE-DETECTION.md) for model details and benchmark instructions.
+
+### What I tested
+
+| Check | What it verifies |
+| --- | --- |
+| [Suggested questions](language-demo/tests/suggestions.spec.ts) | Switch all 11 languages at 360 px width and verify that all 33 questions have matching local evidence. |
+| [Speech](language-demo/tests/mithi.spec.ts) and [spoken answers](language-demo/tests/answers.spec.ts) | Exercise the Mithi reader and check for non-silent output across languages with browser-native speech disabled. |
+| [Retrieval](language-demo/tests/retrieval.spec.ts) | Match native-script and Romanized questions to expected rule IDs. |
+| [Directory](language-demo/tests/directory.spec.ts) | Check every record, reject misleading substitutions and open an example from each of the 28 state menus. |
+| [Connector](language-demo/tests/rag.spec.ts) and [provider labels](language-demo/tests/provider.spec.ts) | Check fallback behaviour, changed facts, source links and the label shown for each answer. |
+
+The phase-one run passed 40 tests with live government lookups enabled. The evidence audit matched 206 entries across 130 saved government pages. These checks establish what the implementation returned during testing. They do not guarantee that every government rule or external portal will remain current.

@@ -1,3 +1,6 @@
+import { dayInWords } from "../../components/words/dayInWords";
+import { fetchLanguage, textFrom, type TextKey } from "../../components/words/files";
+import type { Lang } from "../../components/words/languages";
 import { SAMPLE_RULES } from "../rules/sample-rules";
 import type { ReminderDbRow } from "../db/index";
 import {
@@ -5,21 +8,6 @@ import {
   sendEmail,
   sendMessageViaTwilio,
 } from "./index";
-
-const DEFAULT_SUBJECT = "Marga reminder: {paper} — apply by {date}";
-const DEFAULT_BODY =
-  "Your last safe day to apply for {paper} is {date}. Official page: {link}\n\nTo stop reminders: {stop_link}\n\nMarga never asks for your OTP, password, or payment.";
-
-const PAPER_LABELS: Record<string, string> = {
-  income_certificate: "Income certificate",
-  ration_card: "Ration card",
-  old_licence: "Old driving licence",
-  form_2: "Form 2",
-  form_1: "Form 1",
-  form_1a: "Form 1A (medical certificate)",
-  photo: "Photo",
-  fee: "Fee",
-};
 
 function findOfficialLink(paper: string, baseUrl: string): string {
   const cleanBase = baseUrl.replace(/\/+$/, "");
@@ -35,7 +23,7 @@ function findOfficialLink(paper: string, baseUrl: string): string {
     if (/^https?:\/\//i.test(link)) return link;
     return `${cleanBase}${link.startsWith("/") ? "" : "/"}${link}`;
   }
-  return `${cleanBase}/sample-authority`;
+  return `${cleanBase}/ask`;
 }
 
 /**
@@ -46,15 +34,16 @@ export async function dispatchReminderRow(
   row: ReminderDbRow,
   baseUrl: string
 ): Promise<{ ok: true; text: string } | { ok: false; error: "not_saved" }> {
-  const paperName = PAPER_LABELS[row.paper] ?? row.paper;
+  // A language that does not load still gets its reminder, in English.
+  const words = await fetchLanguage(row.lang as Lang).catch(() => fetchLanguage("en"));
+  const say = (key: TextKey, values: Record<string, string> = {}) => textFrom(words, key, values);
+  const paperName = say(`paper.${row.paper}` as TextKey);
+  const date = dayInWords(row.last_safe_day, say("date.months"));
   const officialLink = findOfficialLink(row.paper, baseUrl);
-  const subject = DEFAULT_SUBJECT.replaceAll("{paper}", paperName).replaceAll(
-    "{date}",
-    row.last_safe_day
-  );
-  const text = formatReminderMessage(DEFAULT_BODY, {
+  const subject = say("reminder.subject", { paper: paperName, date });
+  const text = formatReminderMessage(say("reminder.body"), {
     paperName,
-    lastSafeDay: row.last_safe_day,
+    lastSafeDay: date,
     officialLink,
     baseUrl,
     stopCode: row.stop_code,

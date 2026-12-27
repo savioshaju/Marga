@@ -11,7 +11,7 @@ import { OfficialPage } from "./OfficialPage";
 import s from "./Source.module.css";
 
 /** The official lines behind a step or an answer. Closed at first, so the step itself stays short. */
-export function SourceCards({ sources, journey }: { sources: string[]; journey: Journey }) {
+export function SourceCards({ sources, journey, label }: { sources: string[]; journey: Journey; label?: string }) {
   const { t, lang } = useWords();
   const [cards, setCards] = useState<SourceCard[]>([]);
   const list = sources.join(" ");
@@ -31,7 +31,7 @@ export function SourceCards({ sources, journey }: { sources: string[]; journey: 
     <details className={s.sources}>
       <summary>
         <Icon name="shield" />
-        <span>{t("label.official_line")}</span>
+        <span>{label ?? t("label.official_line")}</span>
         {cards.length > 1 && <small>{cards.length}</small>}
         <Icon name="down" className={s.arrow} />
       </summary>

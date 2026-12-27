@@ -1,6 +1,5 @@
 "use client";
 
-import { useId, useState } from "react";
 import { Icon, type IconName } from "@/components/Icon";
 import type { TextKey } from "@/components/words/files";
 import { useDay } from "@/components/words/useDay";
@@ -26,9 +25,6 @@ const detailIcons: Partial<Record<Detail["name"], IconName>> = {
 export function ReadingCheck({ reading }: { reading: Reading }) {
   const { t, lang } = useWords();
   const day = useDay();
-  const reviewId = useId();
-  const [open, setOpen] = useState<Detail | null>(null);
-  const [preview, setPreview] = useState<Detail | null>(null);
 
   /** A detail that was not found is said in words, see below. */
   function inWords({ name, value }: Detail): string {
@@ -43,56 +39,25 @@ export function ReadingCheck({ reading }: { reading: Reading }) {
 
   return (
     <div className={s.check}>
-      <div className={s.page} data-comparing={!!(preview ?? open)?.original}>
-        <SampleDocument reading={reading} marked active={(preview ?? open)?.original} />
+      <div className={s.page}>
+        <SampleDocument reading={reading} marked />
       </div>
       <ul className={s.details}>
         {reading.details
           .filter(({ value }) => value !== null || reading.docType === "scholarship_notice")
-          .map((detail) => {
-            const expanded = open === detail;
-            const value = (
+          .map((detail) => (
+            <li key={detail.name}>
               <span className={s.value} data-read>
                 <Icon className={s.detailIcon} name={detailIcons[detail.name] ?? "file"} />
                 <span>{t(`detail.${detail.name}`)}</span>
-                {detail.value === null ||
-                (Array.isArray(detail.value) && detail.value.length === 0) ? (
+                {detail.value === null || (Array.isArray(detail.value) && detail.value.length === 0) ? (
                   <span className={s.missing}>{t("label.not_found")}</span>
                 ) : (
                   <b lang={isOurs(detail) ? lang : detail.lang}>{inWords(detail)}</b>
                 )}
               </span>
-            );
-            return (
-              <li key={detail.name}>
-                {detail.original ? (
-                  <>
-                    <button
-                      type="button"
-                      aria-expanded={expanded}
-                      aria-controls={`${reviewId}-${detail.name}`}
-                      onPointerEnter={(event) => event.pointerType === "mouse" && setPreview(detail)}
-                      onPointerLeave={() => setPreview(null)}
-                      onFocus={() => setPreview(detail)}
-                      onBlur={() => setPreview(null)}
-                      onClick={() => {
-                        setPreview(null);
-                        setOpen(expanded ? null : detail);
-                      }}
-                    >
-                      {value}
-                      <Icon className={s.chevron} name="down" />
-                    </button>
-                    <div className={s.original} id={`${reviewId}-${detail.name}`} aria-hidden={!expanded}>
-                      <div>
-                        <blockquote lang={detail.lang}>{detail.original}</blockquote>
-                      </div>
-                    </div>
-                  </>
-                ) : value}
-              </li>
-            );
-          })}
+            </li>
+          ))}
       </ul>
     </div>
   );

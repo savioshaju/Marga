@@ -80,6 +80,7 @@
 .account {
   gap: 0.25rem;
   min-width: 0;
+  align-items: center;
 }
 .tools > * {
   min-width: 0;
@@ -484,7 +485,6 @@
   }
   .account {
     justify-content: end;
-    margin-inline-start: auto;
   }
   .header :global(.btn),
   .tools > * > :global(.btn),
@@ -499,9 +499,6 @@
   }
   .knob svg {
     inset: 0.125rem;
-  }
-  .account :global(.btn) {
-    padding-inline: 0.625rem;
   }
   .tools {
     display: grid;

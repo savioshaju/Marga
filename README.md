@@ -62,13 +62,13 @@ Citizens in India often receive government notices or forms in a language they d
 - Official source line, last-checked date, and rule status (`in_force`, `proposed`, `sources_differ`) on every step
 - Daily rule watcher with human approval and "What changed for you" diff
 - Strict refusals (OTPs, passwords, portal submission, altering dates, approval guarantees, unsupported services, hidden instructions)
-- Message/forward checker, spam-form warning, optional email/SMS/WhatsApp reminders, printed slip, form help, file shrinker, what-if switch, proof page
+- Message/forward checker, spam-form warning, to-do lists made from plans, calendar and optional email/SMS/WhatsApp reminders, printed slip, file shrinker, what-if switch, proof page
 
 ## Privacy & Safety
 
 - **No OTP or password requests:** Marga never asks for an OTP, password, PIN, or card number.
 - **Optional login only:** Every feature works without an account. Optional sign-in uses Firebase Authentication with Google sign-in only (`signInWithPopup`).
-- **On-device storage:** Uploaded papers, notices, birth dates, and each user's `Journey` and `Plan` stay in the browser on the user's device.
+- **On-device storage:** Each user's `Journey`, `Plan`, birth date and to-do lists stay in the browser on the user's device. An uploaded paper is read in the browser first; a photo may also be sent to the AI to be read, after private numbers are hidden on the device. What is read from it is not stored on the server.
 - **Minimal server database (Neon Postgres):** Only four tables exist — `saved_answers`, `daily_counts`, `reminders`, and `rule_checks`. No documents, names, Aadhaar numbers, or user accounts are stored in Postgres. Reminder contacts are deleted after the last reminder.
 - **Privacy shield:** OTPs and Aadhaar numbers are masked before any text is sent to an AI API.
 - **Firebase:** When a user chooses to log in with Google, Firebase stores only what Google provides (name, email, profile picture, and user ID). Nothing about papers, notices, or plans goes to Firebase.
@@ -80,8 +80,8 @@ Never commit values or secrets to the repository. Configure these in Vercel sett
 - `GEMINI_API_KEY`, `GROQ_API_KEY`, `SARVAM_API_KEY`
 - `DATABASE_URL`
 - `CRON_SECRET`
-- `SENDGRID_API_KEY`, `SENDGRID_FROM`
-- `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`
+- `GMAIL_USER`, `GMAIL_APP_PASSWORD`, or `SENDGRID_API_KEY`, `SENDGRID_FROM` (email reminders)
+- `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`, `TWILIO_WHATSAPP_FROM`
 - `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID`, `NEXT_PUBLIC_FIREBASE_APP_ID`
 - `WATCHER_MODE` (`mark`, then `report_only` from Stage 5)
 
@@ -93,11 +93,17 @@ _To be completed once the Next.js + TypeScript app is initialized on `main`._
 2. Add the environment variable names above to `.env.local` (never commit `.env.local`).
 3. Run the app and tests (commands to be added in Stage 1/2).
 
+## Reminders
+
+On `/reminders` a person gives an email or a phone number and agrees to it being kept. They get a message 2 days before each last safe day and again on that day, in their own language, with a link that stops them. `vercel.json` runs `/api/daily` once a day at 8:00 India time, which sends what is due and needs `CRON_SECRET`. Without `DATABASE_URL` nothing can be saved, and the page offers a calendar file instead, which needs no account or key.
+
 ## Test Results
 
-- **Pranav unit & schema suite (`P3`):** `node --test tests/pranav.test.mjs` — **9/9 passing**
+- **Pranav unit & schema suite (`P3`):** `node --experimental-strip-types --test tests/pranav.test.mjs` — **10/10 passing**
   - All 20 `RuleRecord` example JSONs + 8 shared example JSONs verified against schema keys and `SAMPLE_RULES`
   - `getRules` (`P2`), `findChanges` (`P6`), `checkMessage` (`P7` including Test 5), `checkForm` (`P8` 6 spam signs + real Form 2), `buildReminderRows` / `formatReminderMessage` (`P4`), `compareOfficialLine` / `computeRuleState` / `checkRuleUrl` (`P5` including `report_only`), and account/guest migration helpers (`P10`)
+- **Planner, documents and reminder sending:** `npx vitest run lib` — **16/16 passing**. The mail and message services are stand-ins in these tests.
+- **Agent:** `node lib/agent/tests.mjs` — all passed. **Sources:** `npm run test:rag` against the running app — 33 cited answers in 11 languages.
 - **Neon Postgres (`P1`):** Schema applied with 4 tables (`saved_answers`, `daily_counts`, `reminders`, `rule_checks`), `CHECK` constraints, and 2 indexes; insert/read/delete verified.
 - _Full end-to-end tests (`test_1`–`test_5`, refusals, rule change, reminder, spam form, AI off, landing page, login) to be added once all branches merge into `main`._
 

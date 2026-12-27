@@ -20,6 +20,10 @@ export interface ValidateReminderResult {
   channels: Array<{ channel: ReminderChannel; contact: string }>;
 }
 
+const PAPERS: PaperCode[] = ["income_certificate", "ration_card", "old_licence", "form_2", "form_1", "form_1a", "photo", "fee"];
+const LANGUAGES: AnswerLanguage[] = ["en", "hi", "ta", "te", "kn", "ml", "bn", "mr", "gu", "pa"];
+const MOST_ITEMS = 20;
+
 export interface ValidateReminderError {
   ok: false;
   error: "bad_request";
@@ -58,13 +62,16 @@ export function validateReminderRequest(
   if (!req || req.agreed !== true) {
     return { ok: false, error: "bad_request" };
   }
-  if (!Array.isArray(req.items) || req.items.length === 0) {
+  if (!Array.isArray(req.items) || req.items.length === 0 || req.items.length > MOST_ITEMS) {
     return { ok: false, error: "bad_request" };
   }
   for (const item of req.items) {
-    if (!item.paper || !isIsoDate(item.lastSafeDay)) {
+    if (!PAPERS.includes(item.paper) || !isIsoDate(item.lastSafeDay)) {
       return { ok: false, error: "bad_request" };
     }
+  }
+  if (!LANGUAGES.includes(req.lang)) {
+    return { ok: false, error: "bad_request" };
   }
 
   const channels: Array<{ channel: ReminderChannel; contact: string }> = [];

@@ -1,8 +1,10 @@
 "use client";
 
+import { useEffect } from "react";
 import { Button } from "@/components/Button";
 import type { TextKey } from "@/components/words/files";
 import { useWords } from "@/components/words/WordsProvider";
+import { warmOcr } from "@/lib/reading/ocr";
 import type { TurnResult } from "@/lib/agent";
 import { tap } from "@/lib/agent/messages";
 import type { Service, UserMessage } from "@/lib/agent/types";
@@ -32,6 +34,10 @@ export function Answers({ now, onSay, onUpload, onStartNew }: Props) {
   const paper = "paper" in need ? need.paper : null;
   const simple = reply.buttons.filter((button) => /^(button\.(yes|no|not_sure)|place\.|service\.)/.test(button));
   const canShow = has("button.take_photo") || has("button.try_sample");
+  // Marga is asking to see a paper: the text reader is fetched now, not after the file is chosen.
+  useEffect(() => {
+    if (canShow) warmOcr();
+  }, [canShow]);
   const others = ["button.type_dates", "button.check_later", "button.keep_old"].filter(has);
   const hasMore = canShow || others.length > 0 || has("button.go_on") || has("button.start_new");
 

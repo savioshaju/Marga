@@ -43,13 +43,14 @@ export type Saved = { lists: TodoList[] };
 const EMPTY: Saved = { lists: [] };
 const CHANGED = "marga:lists";
 
+// Lists under the older name "marga.lists." were made without being asked for, so they are not read.
 /** People who share a phone must not see each other's lists, so each account has its own key. */
 function storageKey(): string {
   try {
     const account = JSON.parse(localStorage.getItem("marga.account") ?? "null");
-    return `marga.lists.${account?.uid ?? "guest"}`;
+    return `marga.todo.${account?.uid ?? "guest"}`;
   } catch {
-    return "marga.lists.guest";
+    return "marga.todo.guest";
   }
 }
 
@@ -213,7 +214,8 @@ const changeTask = (listId: string, taskId: string, how: (task: Task) => Task) =
 export const tickTask = (listId: string, taskId: string, done: boolean) =>
   changeTask(listId, taskId, (task) => ({ ...task, ticked: done }));
 
-export const editTask = (listId: string, taskId: string, title: string, date: string | null) =>
+/** A null title leaves a task from Marga in the words of the chosen language. */
+export const editTask = (listId: string, taskId: string, title: string | null, date: string | null) =>
   changeTask(listId, taskId, (task) => ({ ...task, title, date, edited: true }));
 
 export function removeTask(listId: string, taskId: string): void {

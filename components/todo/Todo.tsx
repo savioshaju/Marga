@@ -9,8 +9,6 @@ import type { TextKey } from "@/components/words/files";
 import { useDay } from "@/components/words/useDay";
 import { useWords } from "@/components/words/WordsProvider";
 import { loadJourney } from "@/lib/agent/journey";
-import { todayInIndia } from "@/lib/planner/dates";
-import { downloadIcsFile } from "@/lib/reminders/calendar";
 import type { Service } from "@/lib/agent/parts/types";
 import {
   addTask,
@@ -59,25 +57,6 @@ function useTitle() {
   return (task: Task) =>
     task.title ??
     (task.kind === "submit" ? t("todo.submit") : t("todo.get", { paper: t(`paper.${task.paper}` as TextKey) }));
-}
-
-/** Only an open task with a day that has not passed can still be reminded of. */
-const canRemind = (task: Task) => !isDone(task) && task.date !== null && task.date >= todayInIndia();
-
-/** Puts tasks in the person's own calendar, which then reminds them two days before each day. */
-function useRemind() {
-  const titleOf = useTitle();
-  return (rows: { list: TodoList; task: Task }[]) =>
-    downloadIcsFile(
-      "marga-reminders.ics",
-      rows.map(({ list, task }) => ({
-        uid: `${list.id}-${task.id}`,
-        title: titleOf(task),
-        date: task.date!,
-        description: "Marga",
-        alarmDaysBefore: 2,
-      })),
-    );
 }
 
 /** One line of words, for the name of a list. */
@@ -146,10 +125,9 @@ type RowProps = {
   first: boolean;
   showList: string | null;
   added: boolean;
-  onRemind: () => void;
 };
 
-function TaskRow({ list, task, first, showList, added, onRemind }: RowProps) {
+function TaskRow({ list, task, first, showList, added }: RowProps) {
   const { t } = useWords();
   const short = useShortDay();
   const [editing, setEditing] = useState(false);
@@ -167,7 +145,8 @@ function TaskRow({ list, task, first, showList, added, onRemind }: RowProps) {
         <TaskForm
           task={{ title, date: task.date }}
           onSave={(name, day) => {
-            editTask(list.id, task.id, name, day);
+            // Only the day was changed: the name keeps following the language.
+            editTask(list.id, task.id, task.title === null && name === title ? null : name, day);
             setEditing(false);
           }}
           onCancel={() => setEditing(false)}
@@ -214,11 +193,6 @@ function TaskRow({ list, task, first, showList, added, onRemind }: RowProps) {
           <Button kind="quiet" icon="undo" onClick={() => tickTask(list.id, task.id, false)}>
             {t("todo.undo")}
           </Button>
-        )}
-        {canRemind(task) && (
-          <button type="button" className={s.small} aria-label={`${t("button.remind_me")}: ${title}`} title={t("button.remind_me")} onClick={onRemind}>
-            <Icon name="bell" />
-          </button>
         )}
         <button type="button" className={s.small} aria-label={`${t("todo.edit")}: ${title}`} title={t("todo.edit")} onClick={() => setEditing(true)}>
           <Icon name="pencil" />
@@ -271,8 +245,6 @@ export function Todo() {
   const [form, setForm] = useState<"rename" | "task" | "delete" | null>(null);
   const [added, setAdded] = useState<string | null>(null); // the task just added opens into its place
   const [leaving, setLeaving] = useState<string | null>(null);
-  const [reminded, setReminded] = useState(false);
-  const remind = useRemind();
 
   // The plan beside the chat links to its own list.
   useEffect(() => {
@@ -297,14 +269,8 @@ export function Todo() {
   const current = chosen === ALL ? null : (lists.find((list) => list.id === chosen) ?? active.at(-1) ?? null);
   const showAll = chosen === ALL || (!current && active.length > 0);
 
-  function remindOf(of: { list: TodoList; task: Task }[]) {
-    remind(of);
-    setReminded(true);
-  }
-
   function choose(id: string) {
     setChosen(id);
-    setReminded(false);
     setForm(null);
     setAdded(null);
   }
@@ -327,7 +293,6 @@ export function Todo() {
   const done = rows.filter(({ task }) => isDone(task)).length;
   const firstId = rows.find(({ task }) => !isDone(task));
   const finished = rows.length > 0 && done === rows.length;
-  const toRemind = rows.filter(({ task }) => canRemind(task));
 
   // Back and the heading stand over the lists, so the chosen list starts at the top of the page.
   const intro = (
@@ -493,11 +458,6 @@ export function Todo() {
                 <div className={s.tasksHead}>
                   <h3>{t("todo.tasks")}</h3>
                   <div className={s.headActs}>
-                    {toRemind.length > 0 && (
-                      <Button kind="outline" icon="bell" onClick={() => remindOf(toRemind)}>
-                        {t("button.remind_me")}
-                      </Button>
-                    )}
                     {current && !showAll && !current.archived && (
                       <Button kind="quiet" icon="plus" onClick={() => setForm("task")}>
                         {t("todo.add_task")}
@@ -505,12 +465,6 @@ export function Todo() {
                     )}
                   </div>
                 </div>
-                {reminded && (
-                  <p className={s.reminded} role="status">
-                    <Icon name="bell" />
-                    {t("todo.reminded")}
-                  </p>
-                )}
                 {form === "task" && current && (
                   <TaskForm
                     task={{ title: "", date: null }}
@@ -533,19 +487,11 @@ export function Todo() {
                         first={task === firstId?.task}
                         showList={showAll ? names.get(list.id)! : null}
                         added={added === task.id}
-                        onRemind={() => remindOf([{ list, task }])}
                       />
                     ))}
                   </ul>
                 )}
               </div>
-              {toRemind.length > 0 && (
-                <p className={s.byMessage}>
-                  <Button kind="quiet" icon="bell" href="/reminders">
-                    {t("remind.by_message")}
-                  </Button>
-                </p>
-              )}
               <p className={s.note}>
                 <Icon name="alert" />
                 {t("todo.note")}

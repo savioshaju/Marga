@@ -105,10 +105,6 @@ export function UserMenu({ hideForGuest = false }: { hideForGuest?: boolean }) {
             <Icon name="todo" />
             <span>{t("todo.nav")}</span>
           </Link>
-          <Link href="/reminders" className={s.menuItem} role="menuitem" onClick={close}>
-            <Icon name="bell" />
-            <span>{t("button.remind_me")}</span>
-          </Link>
           {account && (
             <button type="button" className={`${s.menuItem} ${s.signOut}`} role="menuitem" onClick={handleSignOut}>
               <Icon name="back" />

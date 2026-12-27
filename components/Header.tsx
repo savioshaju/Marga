@@ -18,7 +18,7 @@ export function Header({ landing = false }: { landing?: boolean }) {
         <Logo className={s.logo} />
         <span>Marga</span>
       </Link>
-      <TodoLink />
+      {!landing && <TodoLink />}
       <div className={s.tools}>
         <ReadAloud />
         <TextSizePicker />

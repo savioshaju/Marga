@@ -62,7 +62,7 @@ Citizens in India often receive government notices or forms in a language they d
 - Official source line, last-checked date, and rule status (`in_force`, `proposed`, `sources_differ`) on every step
 - Daily rule watcher with human approval and "What changed for you" diff
 - Strict refusals (OTPs, passwords, portal submission, altering dates, approval guarantees, unsupported services, hidden instructions)
-- Message/forward checker, spam-form warning, to-do lists made from plans, calendar and optional email/SMS/WhatsApp reminders, printed slip, file shrinker, what-if switch, proof page
+- Message/forward checker, spam-form warning, to-do lists made from plans, calendar files, printed slip, file shrinker, what-if switch, proof page
 
 ## Privacy & Safety
 
@@ -95,7 +95,7 @@ _To be completed once the Next.js + TypeScript app is initialized on `main`._
 
 ## Reminders
 
-On `/reminders` a person gives an email or a phone number and agrees to it being kept. They get a message 2 days before each last safe day and again on that day, in their own language, with a link that stops them. `vercel.json` runs `/api/daily` once a day at 8:00 India time, which sends what is due and needs `CRON_SECRET`. Without `DATABASE_URL` nothing can be saved, and the page offers a calendar file instead, which needs no account or key.
+Email, SMS and WhatsApp reminders are built on the server (`/api/reminders`, `/api/daily`, `lib/reminders/`) but are not offered on the website in this version. `/reminders` only stops reminders that were already asked for. Calendar files can still be downloaded from a plan.
 
 ## Test Results
 

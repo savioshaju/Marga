@@ -498,21 +498,6 @@
   flex-wrap: wrap;
   gap: 0.5rem;
 }
-.reminded {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  max-width: none;
-  padding: 0.75rem 1.25rem;
-  border-bottom: 1.5px solid var(--line);
-  background: var(--mint);
-  font-weight: 700;
-  animation: open 0.3s var(--ease-out);
-}
-.reminded :global(.icon) {
-  flex: none;
-  color: var(--teal);
-}
 .none {
   padding: 1.5rem 1.25rem;
   color: var(--soft);
@@ -645,9 +630,6 @@
   background: var(--field);
   color: var(--ink);
   font: inherit;
-}
-.byMessage {
-  max-width: none;
 }
 .note {
   display: flex;

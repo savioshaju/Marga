@@ -1,3 +1,4 @@
+import { fetchLanguage, textFrom } from "@/components/words/files";
 import { languages, type Lang } from "@/components/words/languages";
 import { check, type Check } from "@/lib/planner/tests";
 import { newJourney } from "./journey";
@@ -28,6 +29,19 @@ async function play(lang: Lang, messages: UserMessage[], options: Options = {}, 
 
 const sample = async (id: string, paper: Parameters<typeof shown>[1] = null) => shown(await parts.readSample(id), paper);
 const date = (day: string) => tap("button.send_date", null, day);
+
+/** The box on the ask page shows these sentences to everyone, so each of them has to work. */
+async function misreadExamples(): Promise<string[]> {
+  const services = ["licence_renewal", "scholarship", "income_certificate"] as const;
+  const asked = languages.flatMap(({ code }) => services.map((service) => ({ code, service })));
+  const misread = await Promise.all(
+    asked.map(async ({ code, service }) => {
+      const { journey, last } = await play(code, [typed(textFrom(await fetchLanguage(code), `example.${service}`))]);
+      return journey.service === service && last.lang === code ? [] : [`${code} ${service}: ${journey.service} in ${last.lang}`];
+    }),
+  );
+  return misread.flat();
+}
 
 /** What must be true in every conversation. */
 function always(lang: Lang, { journey, replies }: Awaited<ReturnType<typeof play>>): Check[] {
@@ -227,16 +241,40 @@ export async function agentTests(): Promise<Check[]> {
   const loop = await play("en", [tap("button.go_on")], { choose: () => "plan" }, long.journey);
   const first = await play("en", [typed(testWords.hi.licence)], { firstWords: true });
   const second = await play("en", [typed(testWords.hi.licence)]);
+  const shared: string[] = [];
+  for (const lang of ["mr", "hi"] as const) shared.push((await play(lang, [typed("पासपोर्ट")], { firstWords: true })).last.lang);
+  const fromEnglish = await play("en", [typed("पासपोर्ट")], { firstWords: true });
   const wrongDay = await play("en", [tap("service.income_certificate"), tap("place.IN-KL"), date("2027-01-15")]);
   const state = await play("en", [tap("service.income_certificate"), tap("place.other")]);
   const hidden = await play("en", [typed("my password is Kerala@123")]);
+  const checkLater = await play("en", [
+    tap("service.licence_renewal"),
+    await sample("sample-01"),
+    date("2027-02-20"),
+    tap("button.yes", "form_2"),
+    tap("button.check_later", "form_2"),
+    ...(["form_1", "form_1a"] as const).map((paper) => tap("button.no", paper)),
+    ...(["photo", "fee"] as const).map((paper) => tap("button.yes", paper)),
+  ]);
+  const top = checkLater.journey.plan?.items[0].paper ?? "form_2";
+  const mask = async (text: string) => (await parts.hidePrivate(text)).text;
+  const codes = await Promise.all(languages.map(({ code }) => mask(testWords[code].otp_or_password)));
   checks.push(
     check("Marga stops after eight moves", `8 reply.stopped`, `${loop.last.movesUsed} ${loop.last.textKey}`),
     check("The first message chooses the language", "hi", first.last.lang),
     check("Later messages do not", "en", second.last.lang),
+    check("A word that Hindi and Marathi share keeps the language", ["mr", "hi"], shared),
+    check("The same word brings someone from English to their letters", "hi", fromEnglish.last.lang),
     check("A day in the past is not taken", null, wrongDay.journey.facts.submitOn),
     check("Another state: says that it is not covered, and asks again", "question.which_state", state.last.textKey),
     check("The hidden password is nowhere in the answer", false, JSON.stringify(hidden).includes("Kerala@123")),
+    check("The answer names the paper at the top of the plan", true, checkLater.last.text.includes(textFrom(await fetchLanguage("en"), `paper.${top}`))),
+    check("Every example of the ask page is understood, in every language", [], await misreadExamples()),
+    check("No digit of an OTP is left, in any language", [], codes.filter((text) => /\d/.test(text))),
+    check("Only the OTP is hidden", "My OTP is [OTP], I submit on 20/02/2027", await mask("My OTP is 482 913, I submit on 20/02/2027")),
+    check("An OTP before its name", "[OTP] is my OTP", await mask("482913 is my OTP")),
+    check("A password without 'is'", "password [PASSWORD]", await mask("password Kerala@123")),
+    check("An Aadhaar number", "Aadhaar [AADHAAR] ok", await mask("Aadhaar 2345 6789 0123 ok")),
   );
   return checks;
 }

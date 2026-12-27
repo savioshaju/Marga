@@ -1,14 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button } from "@/components/Button";
-import { hasPage } from "@/components/hasPage";
 import { Icon } from "@/components/Icon";
 import type { TextKey } from "@/components/words/files";
 import { useDay } from "@/components/words/useDay";
 import { useWords } from "@/components/words/WordsProvider";
 import { getSource, type SourceCard } from "@/lib/agent/parts";
 import type { Journey } from "@/lib/agent/types";
+import { OfficialPage } from "./OfficialPage";
 import s from "./Source.module.css";
 
 /** The official lines behind a step or an answer. Closed at first, so the step itself stays short. */
@@ -54,13 +53,12 @@ export function Source({ card }: { card: SourceCard }) {
   const { officialLine, officialLang, translation, status, lastChecked, url } = card;
   // A change on the way, or an old check, is said in words before anything else.
   const warning: TextKey | null = card.beingChecked ? "label.being_checked" : card.confirmWithOffice ? "label.confirm_office" : null;
-  const isOurs = url?.startsWith("/");
 
   return (
     <blockquote className={s.source}>
       {warning && <p className={s.warning}>{t(warning)}</p>}
       <p>
-        <q className="scripts" lang={officialLang}>
+        <q lang={officialLang}>
           {officialLine}
         </q>
       </p>
@@ -70,11 +68,7 @@ export function Source({ card }: { card: SourceCard }) {
         {lastChecked && <span>{t("label.last_checked", { date: day(lastChecked, false) })}</span>}
         {card.isSample && !officialLine.startsWith("SAMPLE") && <span>{t("label.sample")}</span>}
       </p>
-      {url && (!isOurs || hasPage(url)) && (
-        <Button icon="open" href={url} {...(isOurs ? {} : { target: "_blank", rel: "noopener noreferrer" })}>
-          {t("button.open_official_page")}
-        </Button>
-      )}
+      <OfficialPage link={url} />
     </blockquote>
   );
 }

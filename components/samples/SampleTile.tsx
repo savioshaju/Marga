@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { Icon } from "@/components/Icon";
 import type { TextKey } from "@/components/words/files";
 import { useWords } from "@/components/words/WordsProvider";
 import { SampleDocument } from "./SampleDocument";
@@ -12,14 +13,15 @@ export function SampleTile({ id, onOpen, children }: { id: string; onOpen: () =>
   const { t } = useWords();
   const reading = useSample(id);
   return (
-    <button type="button" className={s.tile} onClick={onOpen}>
+    <button type="button" className={s.tile} data-kind={reading?.docType} onClick={onOpen}>
       <span className={s.picture} aria-hidden="true">
         {reading && <SampleDocument reading={reading} />}
       </span>
-      <span className={s.name} data-read>
-        {t(`sample.${id.slice(-2)}` as TextKey)}
+      <span className={s.name}>
+        <span data-read>{t(`sample.${id.slice(-2)}` as TextKey)}</span>
+        <Icon name="forward" />
+        {children}
       </span>
-      {children}
     </button>
   );
 }

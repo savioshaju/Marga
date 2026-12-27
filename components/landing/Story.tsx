@@ -57,7 +57,7 @@ export function Story() {
       <div className={s.layout}>
         <div className={s.source}>
           <Notice notice={notice} reached={reached} />
-          <Button kind="quiet" icon="file" href="/proof">
+          <Button kind="quiet" icon="file" href="/proof" data-read>
             {t("button.try_sample")}
           </Button>
         </div>

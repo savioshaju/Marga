@@ -78,7 +78,8 @@ export function papersNeeded(journey: Journey, rules: RuleRecord[], submitOn: st
   return paperOrder.filter((paper) => needed.has(paper));
 }
 
-function stateOf(answer: Journey["papers"][number] | undefined): PlanItem["state"] {
+/** What is known about a paper, from the person's own answer and from its check. */
+export function stateOf(answer: Journey["papers"][number] | undefined): PlanItem["state"] {
   if (answer?.have === "no") return "missing";
   if (answer?.have !== "yes") return "not_asked";
   if (answer.check?.result === "ready") return "ready";
@@ -145,8 +146,10 @@ export function makePlan(journey: Journey, rules: RuleRecord[], today: string): 
   const items = papersNeeded(journey, rules, submitOn).map((paper) =>
     makeItem(paper, journey, rules, needed.day, today),
   );
-  // Sorting keeps the order of equal papers. "~" comes after every date, so ready papers go to the end.
-  items.sort((a, b) => ((a.lastSafeDay ?? "~") < (b.lastSafeDay ?? "~") ? -1 : a.lastSafeDay === b.lastSafeDay ? 0 : 1));
+  // On the same day, a paper that is already in hand comes after the ones still to get. Ready papers go to the end,
+  // because "~" comes after every date. Sorting keeps the order of papers that are equal in both.
+  const order = ({ lastSafeDay, state }: PlanItem) => `${lastSafeDay ?? "~"} ${state === "not_checked" ? 1 : 0}`;
+  items.sort((a, b) => (order(a) < order(b) ? -1 : order(a) === order(b) ? 0 : 1));
 
   let opensOn: string | null = null;
   for (const rule of rules) {

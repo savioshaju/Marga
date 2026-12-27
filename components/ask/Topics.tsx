@@ -44,7 +44,7 @@ export function Topics() {
   }
 
   return (
-    <section aria-labelledby="topics-title">
+    <section className={s.box} aria-labelledby="topics-title">
       <h2 id="topics-title" data-read>
         {t("page.topics")}
       </h2>

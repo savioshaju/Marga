@@ -57,7 +57,7 @@
   transition: clip-path 0.7s 0.15s cubic-bezier(0.4, 0, 0.3, 1);
 }
 
-/* Milestones stand up from the ground as the path reaches them. */
+/* Milestones stand up from the ground as the path reaches them. With data-ahead they stand on a road that nobody has walked yet. */
 .stone {
   width: var(--stone);
   height: auto;
@@ -74,6 +74,7 @@
   transform: scaleY(0);
   transform-origin: 32px 77px;
 }
+[data-ahead="true"] .slab,
 [data-reached="true"] .slab {
   transform: none;
   transition: transform 0.4s cubic-bezier(0.25, 1.5, 0.45, 1);
@@ -83,6 +84,7 @@
 }
 .cap {
   fill: var(--sun);
+  transition: fill 220ms;
 }
 .rim {
   fill: none;
@@ -109,9 +111,14 @@
   stroke-width: 6;
   stroke-linecap: round;
   stroke-linejoin: round;
+  stroke-dasharray: 1;
+  animation: tick 380ms 80ms var(--ease-out) backwards;
+}
+@keyframes tick {
+  from { stroke-dashoffset: 1; }
 }
 
-@container page (max-width: 22rem) {
+@container page (max-width: 23.5rem) {
   .path {
     --rail: 3rem;
     --stone: 2.5rem;
@@ -121,7 +128,7 @@
   }
 }
 /* A phone with the largest text: the milestones stand above the words, and the road steps aside. */
-@container page (max-width: 17rem) {
+@container page (max-width: 18.9rem) {
   .stop {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;

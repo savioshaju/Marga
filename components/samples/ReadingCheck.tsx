@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import { Icon } from "@/components/Icon";
 import type { TextKey } from "@/components/words/files";
 import { useDay } from "@/components/words/useDay";
 import { useWords } from "@/components/words/WordsProvider";
@@ -12,6 +14,8 @@ import s from "./Samples.module.css";
 export function ReadingCheck({ reading }: { reading: Reading }) {
   const { t, lang } = useWords();
   const day = useDay();
+  const [open, setOpen] = useState<Detail | null>(null);
+  const [preview, setPreview] = useState<Detail | null>(null);
 
   /** A detail that was not found is said in words, see below. */
   function inWords({ name, value }: Detail): string {
@@ -27,24 +31,49 @@ export function ReadingCheck({ reading }: { reading: Reading }) {
   return (
     <div className={s.check}>
       <div className={s.page}>
-        <SampleDocument reading={reading} marked />
+        <SampleDocument reading={reading} marked active={(preview ?? open)?.original} />
       </div>
-      <dl className={s.details}>
+      <ul className={s.details}>
         {reading.details
           .filter(({ value }) => value !== null || reading.docType === "scholarship_notice")
-          .map((detail) => (
-            <div key={detail.name} data-read>
-              <dt>{t(`detail.${detail.name}`)}</dt>
-              {detail.value === null ? (
-                <dd className={s.missing}>{t("label.not_found")}</dd>
-              ) : (
-                <dd className={isOurs(detail) ? undefined : "scripts"} lang={isOurs(detail) ? lang : detail.lang}>
-                  {inWords(detail)}
-                </dd>
-              )}
-            </div>
-          ))}
-      </dl>
+          .map((detail) => {
+            const expanded = open === detail;
+            const value = (
+              <span className={s.value} data-read>
+                <span>{t(`detail.${detail.name}`)}</span>
+                {detail.value === null ? (
+                  <span className={s.missing}>{t("label.not_found")}</span>
+                ) : (
+                  <b lang={isOurs(detail) ? lang : detail.lang}>{inWords(detail)}</b>
+                )}
+              </span>
+            );
+            return (
+              <li key={detail.name}>
+                {detail.original ? (
+                  <>
+                    <button
+                      type="button"
+                      aria-expanded={expanded}
+                      onPointerEnter={(event) => event.pointerType === "mouse" && setPreview(detail)}
+                      onPointerLeave={() => setPreview(null)}
+                      onFocus={() => setPreview(detail)}
+                      onBlur={() => setPreview(null)}
+                      onClick={() => {
+                        setPreview(null);
+                        setOpen(expanded ? null : detail);
+                      }}
+                    >
+                      {value}
+                      <Icon name="down" />
+                    </button>
+                    {expanded && <blockquote lang={detail.lang}>{detail.original}</blockquote>}
+                  </>
+                ) : value}
+              </li>
+            );
+          })}
+      </ul>
     </div>
   );
 }

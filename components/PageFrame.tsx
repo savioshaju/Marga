@@ -12,12 +12,14 @@ type Props = {
   title?: string;
   /** Where Back leads. */
   back?: string;
-  /** The landing page has its own, larger Log in and Sign up, and a picture that reaches up to the header. */
+  /** True for a page that fills a large screen, such as many cards side by side. A page of text stays narrow. */
+  wide?: boolean;
+  /** The landing page has its own account buttons and a picture that reaches up to the header. */
   landing?: boolean;
 };
 
 /** Header, content and footer around every page. */
-export function PageFrame({ children, title, back = "/", landing = false }: Props) {
+export function PageFrame({ children, title, back = "/", wide = false, landing = false }: Props) {
   const { t } = useWords();
   return (
     <div className="page">
@@ -25,15 +27,13 @@ export function PageFrame({ children, title, back = "/", landing = false }: Prop
         {t("label.skip")}
       </a>
       <Header landing={landing} />
-      <main id="main" className="shell" style={{ flex: 1 }}>
+      <main id="main" className="shell" tabIndex={-1}>
         {title ? (
-          <div className="task">
+          <div className="task" data-wide={wide}>
             <Button kind="quiet" icon="back" href={back}>
               {t("button.back")}
             </Button>
-            <h1 data-read style={{ marginBlock: "1rem 1.5rem" }}>
-              {title}
-            </h1>
+            <h1 data-read>{title}</h1>
             {children}
           </div>
         ) : (

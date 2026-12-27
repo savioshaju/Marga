@@ -11,7 +11,7 @@ import { useLoggedIn } from "./useLoggedIn";
 import { useWords } from "./words/WordsProvider";
 import s from "./Header.module.css";
 
-/** The same header on every page. The controls always come in this order. The landing page has its own Log in and Sign up. */
+/** The landing page already has its own Log in and Sign up under the headline. */
 export function Header({ landing = false }: { landing?: boolean }) {
   const { t } = useWords();
   const loggedIn = useLoggedIn();

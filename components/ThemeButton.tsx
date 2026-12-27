@@ -17,7 +17,7 @@ export function ThemeButton() {
       aria-checked={dark}
       aria-label={t("button.dark_mode")}
       title={t("button.dark_mode")}
-      className={`btn ${s.theme}`}
+      className="btn"
       onClick={() => setTheme(dark ? "light" : "dark")}
     >
       <span className={s.sky}>

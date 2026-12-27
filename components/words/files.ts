@@ -27,11 +27,21 @@ const fetchers: Record<Exclude<Lang, "en">, () => Promise<unknown>> = {
   pa: () => import("./pa.json"),
 };
 
-/** Fetches one language only when someone asks for it, so a slow phone never downloads all ten. */
-export async function fetchLanguage(lang: Lang): Promise<LanguageFile> {
-  if (lang === "en") return english;
-  const file = (await fetchers[lang]()) as { default: LanguageFile };
-  return file.default;
+// Share the import between hover, selection and all the lines of an answer. A failed import can be retried.
+const files = new Map<Lang, Promise<LanguageFile>>([["en", Promise.resolve(english)]]);
+
+export function fetchLanguage(lang: Lang): Promise<LanguageFile> {
+  if (lang === "en") return files.get("en")!;
+  const cached = files.get(lang);
+  if (cached) return cached;
+  const file = fetchers[lang]()
+    .then((loaded) => (loaded as { default: LanguageFile }).default)
+    .catch((error) => {
+      files.delete(lang);
+      throw error;
+    });
+  files.set(lang, file);
+  return file;
 }
 
 /** One text with its placeholders filled in. A missing text falls back to English, never to a blank. */

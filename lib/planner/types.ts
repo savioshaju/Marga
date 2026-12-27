@@ -13,7 +13,7 @@ export type Plan = {
   /** The first day they can apply, if it is still too early. */
   opensOn: string | null;
   testNeeded: boolean;
-  /** The earliest last safe day first. Ready papers come last. */
+  /** The earliest last safe day first, so the first one is what to do first. Ready papers come last. */
   items: PlanItem[];
   /** Every rule the planner read, with its version, even if it did not apply to this person. */
   rulesUsed: string[];

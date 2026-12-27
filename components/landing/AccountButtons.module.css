@@ -1,12 +1,12 @@
-/* Both buttons get the same width, so neither looks like the lesser choice because of a shorter word. */
-.pair > * {
+.pair > :global(.btn) {
   flex: 0 1 auto;
-  min-width: 12.5rem;
+  min-width: min(100%, 12.5rem);
   min-height: 4.25rem;
   font-size: 1.375rem;
+  text-wrap: balance;
 }
 .guest {
-  margin: 0.5rem 0 0 -1rem; /* its icon lines up with the buttons above */
+  margin: 0.5rem 0 0 -1rem;
 }
 .guest > * {
   font-size: 1.125rem;

@@ -18,6 +18,7 @@ const icons = {
   down: <path {...line} strokeWidth={2.6} d="m6 9.5 6 6 6-6" />,
   right: <path {...line} strokeWidth={2.6} d="m9 5.5 6.5 6.5L9 18.5" />,
   back: <path {...line} strokeWidth={2.6} d="M19.5 12h-15m6-6.5L4 12l6.5 6.5" />,
+  forward: <path {...line} strokeWidth={2.4} d="M4 12h16m-6.5-6.5L20 12l-6.5 6.5" />,
   sun: (
     <g {...line}>
       <circle cx="12" cy="12" r="4.2" />
@@ -91,6 +92,7 @@ const icons = {
       d="M8.7 4h6.6a1.6 1.6 0 0 1 1.3.7l1.1 1.6h2.5A1.8 1.8 0 0 1 22 8.1v10.1a1.8 1.8 0 0 1-1.8 1.8H3.8A1.8 1.8 0 0 1 2 18.2V8.1a1.8 1.8 0 0 1 1.8-1.8h2.5l1.1-1.6A1.6 1.6 0 0 1 8.7 4zM12 8a4.9 4.9 0 1 0 0 9.8A4.9 4.9 0 0 0 12 8zm0 2.3a2.6 2.6 0 1 1 0 5.2 2.6 2.6 0 0 1 0-5.2z"
     />
   ),
+  upload: <path {...line} strokeWidth={2.4} d="M12 15.5V4m-4.8 4.6L12 3.8l4.8 4.8M4 14.8v4.4a1.5 1.5 0 0 0 1.5 1.5h13a1.5 1.5 0 0 0 1.5-1.5v-4.4" />,
   send: <path fill="currentColor" d="M3.7 4.3c-.4-1 .6-2 1.6-1.5l16 8.1c.9.5.9 1.7 0 2.2l-16 8.1c-1 .5-2-.5-1.6-1.5L6.5 13l7-1-7-1z" />,
   shield: (
     <>
@@ -108,7 +110,7 @@ export type IconName = keyof typeof icons;
 /** Always decoration: the button or link around it carries the words. */
 export function Icon({ name, className = "" }: { name: IconName; className?: string }) {
   return (
-    <svg className={`icon ${className}`} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <svg className={`icon ${className}`} data-icon={name} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       {icons[name]}
     </svg>
   );

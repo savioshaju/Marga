@@ -53,7 +53,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const first = await fetchLanguage(await pickLanguage());
   return (
     // The script changes attributes on <html> before React starts, so React is told to accept them.
-    <html lang={first.lang} data-theme="light" className={fonts} suppressHydrationWarning>
+    <html lang={first.lang} dir="ltr" data-theme="light" className={fonts} suppressHydrationWarning>
       <head>
         <InlineScript code={beforePaint} />
       </head>

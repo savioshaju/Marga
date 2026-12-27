@@ -87,19 +87,22 @@ export async function refresh(turn: Turn): Promise<void> {
   turn.need = turn.wish ?? nextNeed(journey, turn.rules, turn.askForDocument);
 }
 
-/** Asks the AI about something no fixed answer covers. Null when it is off, or when its answer goes beyond our lines. */
+/** Asks the AI about something no fixed answer covers. Null when it is off, or when its answer holds a number our lines do not. */
 export async function askFreely(turn: Turn, question: string): Promise<Turn["written"]> {
   const rules = turn.rules.map(refOf);
-  if (rules.length === 0) return null;
+  const { need } = turn;
+  const waiting = need.kind === "detail" ? need.ask : need.kind === "paper" ? need.paper : "";
   const answer = await turn.parts.askAi({
     job: "write",
     lang: turn.journey.lang,
     text: question,
-    options: [],
+    options: [turn.journey.service ?? "", waiting],
     rules,
     image: null,
     visitorId: visitorId(),
   });
   if ("error" in answer || !answer.text || /^\W*none\W*$/i.test(answer.text)) return null;
-  return (await turn.parts.checkAnswer(answer.text, rules)) ? { text: answer.text, by: answer.answeredBy } : null;
+  // With no lines to check a number against, the answer may hold none at all, in any script.
+  const sound = rules.length > 0 ? await turn.parts.checkAnswer(answer.text, rules) : !/\p{Nd}/u.test(answer.text);
+  return sound ? { text: answer.text, by: answer.answeredBy } : null;
 }

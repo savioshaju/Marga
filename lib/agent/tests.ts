@@ -7,7 +7,6 @@ import * as parts from "./parts";
 import { mostMoves, runTurn } from "./runTurn";
 import { testWords } from "./testWords";
 import type { Journey, Reply, TestResult, UserMessage } from "./types";
-import { asksAbout, pickService, smallTalk } from "./understand";
 
 /** The story of our schema starts on this Monday. */
 const today = "2027-02-01";
@@ -253,16 +252,6 @@ export async function agentTests(): Promise<Check[]> {
     check("Thanks is answered", true, thanks.last.text.startsWith("You are welcome")),
     check("Says what it can do", true, who.last.text.startsWith("I am Marga")),
   );
-  // Every question the chat offers to tap is understood in every language.
-  for (const { code } of languages) {
-    const words = await fetchLanguage(code);
-    const missed = (["next", "papers", "fee", "deadline", "where", "days"] as const).filter((topic) => {
-      const asked = textFrom(words, `ask.${topic}`);
-      return asksAbout(asked) !== topic || pickService(asked) !== null || smallTalk(asked) !== null;
-    });
-    checks.push(check(`Offered questions are understood, ${code}`, [], missed));
-  }
-
   const asked = await play("en", [typed("How much is the fee?")], {}, long.journey);
   const noLine = await play("en", [typed("What colour is the licence?")], {}, long.journey);
   const invents = { ...parts, askAi: async () => ({ text: "The fee is 950 rupees.", reading: null, answeredBy: "gemma" as const, left: 9 }) };

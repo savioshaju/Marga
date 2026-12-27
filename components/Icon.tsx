@@ -120,6 +120,7 @@ const icons = {
       <path {...line} stroke="var(--paper)" strokeWidth={2.6} d="m8 12 2.9 2.9L16.2 9.5" />
     </>
   ),
+  heart: <path fill="currentColor" d="M12 21s-8.6-5.2-9.7-11.1C1.6 6.2 4.1 3.5 7.2 3.5c2 0 3.7 1 4.8 2.6 1.1-1.6 2.8-2.6 4.8-2.6 3.1 0 5.6 2.7 4.9 6.4C20.6 15.8 12 21 12 21z" />,
   pause: <path fill="currentColor" d="M6.5 4.5h3.5v15H6.5zM14 4.5h3.5v15H14z" />,
   play: <path fill="currentColor" d="M7 4.2c0-.9 1-1.4 1.7-.9l11 7.8c.6.4.6 1.3 0 1.8l-11 7.8c-.7.5-1.7 0-1.7-.9z" />,
   stop: <rect x="5.5" y="5.5" width="13" height="13" rx="2" fill="currentColor" />,

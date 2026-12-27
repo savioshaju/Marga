@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 
 export type Theme = "light" | "dark";
 export type TextSize = "normal" | "large" | "largest";
@@ -41,6 +42,27 @@ export function setTheme(theme: Theme) {
   const paper = getComputedStyle(root).getPropertyValue("--paper").trim();
   document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.setAttribute("content", paper));
   remember("marga.theme", theme);
+}
+
+/** Night or day spreads out in a circle from the switch that was pressed. Where that cannot be done, the colours glide. */
+export function switchTheme(theme: Theme, from: Element) {
+  if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return setTheme(theme);
+  const root = document.documentElement;
+  const { left, top, width, height } = from.getBoundingClientRect();
+  const x = left + width / 2;
+  const y = top + height / 2;
+  const reach = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  root.classList.add("theme-reveal");
+  const change = document.startViewTransition(() => flushSync(() => setTheme(theme)));
+  change.ready
+    .then(() =>
+      root.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${reach}px at ${x}px ${y}px)`] },
+        { duration: 550, easing: "cubic-bezier(0.4, 0, 0.2, 1)", pseudoElement: "::view-transition-new(root)" },
+      ),
+    )
+    .catch(() => {}); // the browser skipped the animation: the theme has changed all the same
+  change.finished.finally(() => root.classList.remove("theme-reveal"));
 }
 
 export function setTextSize(size: TextSize) {

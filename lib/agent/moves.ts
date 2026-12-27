@@ -80,7 +80,7 @@ const ask: DoMove = async (turn) => {
 /** Says no, says what Marga can do instead, and goes on with the open question, so nobody gets stuck. */
 const refuse: DoMove = async (turn) => {
   turn.say = [{ key: `refusal.${turn.refusal!}` }, { key: `instead.${turn.refusal!}` }];
-  askNext(turn);
+  if (turn.refusal !== "need_help") askNext(turn); // no form question right after that
   return true;
 };
 

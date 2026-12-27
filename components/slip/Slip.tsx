@@ -15,6 +15,7 @@ import { todayInIndia } from "@/lib/planner/dates";
 import { makePlan } from "@/lib/planner/makePlan";
 import type { Plan, PlanItem } from "@/lib/planner/types";
 import s from "./Slip.module.css";
+import { Together } from "./Together";
 
 type Values = Record<string, string>;
 type Ready = { journey: Journey; plan: Plan; office: LanguageFile; lines: Map<string, SourceCard> };
@@ -83,10 +84,9 @@ export function Slip() {
               {t("button.print")}
             </Button>
           </div>
-          <picture className={`no-print ${s.counter}`}>
-            <source type="image/avif" srcSet="/art/service-centre.avif" />
-            <img src="/art/service-centre.webp" alt="" width={1080} height={810} loading="lazy" />
-          </picture>
+          <div className={`no-print ${s.counter}`}>
+            <Together />
+          </div>
           <Paper {...ready} lang={lang} t={t} />
         </>
       )}

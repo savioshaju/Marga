@@ -1,0 +1,27 @@
+/* The village hangs from this line: the trees stand above it and the field lies below. It is painted behind
+   the page, so that no tree or sun can ever cover a word. */
+.ground {
+  --sky: calc(40cqi + 2.75rem); /* how high the palms stand, see the ask page */
+  --land: 20cqi;
+  position: relative;
+  z-index: -1;
+  height: var(--land);
+  margin-top: var(--sky);
+}
+@media (min-width: 48rem) {
+  .ground {
+    --sky: calc(23.5cqi + 2rem);
+    --land: 12cqi;
+  }
+}
+@media (min-width: 72rem) {
+  .ground {
+    --sky: calc(13.4cqi + 2.25rem);
+    --land: 7cqi;
+  }
+}
+@media print {
+  .ground {
+    display: none;
+  }
+}

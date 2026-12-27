@@ -10,7 +10,7 @@ import {
   Noto_Sans_Tamil,
   Noto_Sans_Telugu,
 } from "next/font/google";
-import type { ReactNode } from "react";
+import { ViewTransition, type ReactNode } from "react";
 import { beforePaint } from "@/components/beforePaint";
 import { InlineScript } from "@/components/InlineScript";
 import { fetchLanguage, textFrom } from "@/components/words/files";
@@ -58,7 +58,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <InlineScript code={beforePaint} />
       </head>
       <body className="marga">
-        <WordsProvider first={first}>{children}</WordsProvider>
+        <WordsProvider first={first}>
+          {/* One page fades into the next. The styles are beside "page-swap" in marga.css. */}
+          <ViewTransition default="page-swap">{children}</ViewTransition>
+        </WordsProvider>
       </body>
     </html>
   );

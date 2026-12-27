@@ -8,21 +8,17 @@
   flex: none;
 }
 
+.wrap {
+  align-self: center;
+}
 .trigger {
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 3.15rem;
-  height: 100%;
-  padding: 0.25rem 0.35rem;
+  padding: 0;
   border: 0;
-  border-radius: 1rem;
+  border-radius: 999px;
   background: transparent;
   cursor: pointer;
-  transition: background-color 0.16s ease, transform 0.14s ease;
-}
-.trigger:hover {
-  background: var(--mint);
+  transition: transform 0.14s ease;
 }
 .trigger:active {
   transform: scale(0.95);
@@ -36,12 +32,12 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.35rem;
-  height: 2.35rem;
+  width: 3.25rem;
+  height: 3.25rem;
   border-radius: 999px;
   background: var(--teal);
   color: var(--on-teal);
-  font-size: 1rem;
+  font-size: 1.25rem;
   font-weight: 800;
   flex: none;
   box-shadow: 0 2px 6px color-mix(in srgb, var(--teal) 30%, transparent);
@@ -156,11 +152,9 @@
 }
 
 @container page (max-width: 39.99rem) {
-  .name {
-    max-width: 5.5rem;
-  }
-  .trigger {
-    padding-inline: 0.35rem 0.6rem;
+  .avatar {
+    width: 2.75rem;
+    height: 2.75rem;
   }
 }
 

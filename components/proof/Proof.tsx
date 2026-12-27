@@ -1,63 +1,28 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import { PageFrame } from "@/components/PageFrame";
-import { SampleTile } from "@/components/samples/SampleTile";
-import tiles from "@/components/samples/Samples.module.css";
 import { languages, type Lang } from "@/components/words/languages";
 import { useDay } from "@/components/words/useDay";
 import { useWords } from "@/components/words/WordsProvider";
 import { VillageGround } from "@/components/VillageGround";
-import { samples } from "@/lib/agent/parts";
 import { testResults, trialResults } from "@/lib/agent/results";
-import { setStart } from "@/lib/agent/start";
 import type { TestResult, TrialResult } from "@/lib/agent/types";
 import s from "./Proof.module.css";
 
-/** Everything a visitor can check without trusting us: the samples, the tests and the timed trial. */
+/** Everything a visitor can check without trusting us: the tests and the timed trial. */
 export function Proof() {
   const { t } = useWords();
-  const router = useRouter();
-  const warmed = useRef(false);
-  function prepareAsk() {
-    if (warmed.current) return;
-    warmed.current = true;
-    router.prefetch("/ask");
-  }
   return (
     <PageFrame title={t("page.proof_title")} wide>
       <div className={s.intro}>
-        <p data-read>{t("page.proof_text")}</p>
         <a className="btn outline" href="#tests-title">
           {t("page.proof_tests")}
           <Icon name="down" />
         </a>
       </div>
-
-      <section className={s.part} aria-labelledby="samples-title">
-        <h2 id="samples-title" data-read>
-          {t("page.proof_samples")}
-        </h2>
-        <p data-read>{t("label.samples_invented")}</p>
-        <ul className={tiles.list} onPointerEnter={prepareAsk} onFocus={prepareAsk}>
-          {samples.map(({ id, docLang }) => (
-            <li key={id}>
-              <SampleTile
-                id={id}
-                onOpen={() => {
-                  setStart({ sample: id });
-                  router.push("/ask");
-                }}
-              >
-                <small lang={docLang}>{languages.find(({ code }) => code === docLang)?.ownName}</small>
-              </SampleTile>
-            </li>
-          ))}
-        </ul>
-      </section>
 
       <LiveTests />
       {testResults.length > 0 && <HandTests results={testResults} />}

@@ -20,7 +20,7 @@
     "label.title": "Listen in your language",
     "label.subtitle": "Type in your language, even in English letters. Marga will detect it as you type.",
     "label.language": "Language",
-    "button.read_aloud": "Read aloud",
+    "button.read_aloud": "Read",
     "button.text_size": "Text size",
     "label.text": "Text to read",
     "button.reset": "Use sample",

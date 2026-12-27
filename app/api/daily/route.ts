@@ -25,17 +25,7 @@ export async function GET(request: Request) {
   let sent = 0;
 
   try {
-    // 1. Run rule watcher on all non-proposed rules
-    const activeRules = SAMPLE_RULES.filter((r) => r.status !== "proposed");
-    for (const rule of activeRules) {
-      const row = await checkRuleUrl(rule, today, { baseUrl: origin });
-      if (row) {
-        await saveRuleCheck(row);
-        checked += 1;
-      }
-    }
-
-    // 2. Send all due reminders
+    // 1. Send all due reminders
     const dueRows = await getDueReminders(today);
     const sentIds: number[] = [];
     for (const row of dueRows) {
@@ -50,8 +40,18 @@ export async function GET(request: Request) {
       sent = sentIds.length;
     }
 
-    // 3. Delete rows for stop codes with nothing left to send
+    // 2. Delete rows for stop codes with nothing left to send
     await cleanupFinishedReminders(today);
+
+    // 3. Run rule watcher on all non-proposed rules
+    const activeRules = SAMPLE_RULES.filter((r) => r.status !== "proposed");
+    for (const rule of activeRules) {
+      const row = await checkRuleUrl(rule, today, { baseUrl: origin });
+      if (row) {
+        await saveRuleCheck(row);
+        checked += 1;
+      }
+    }
 
     return NextResponse.json({ checked, sent });
   } catch {

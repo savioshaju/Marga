@@ -160,53 +160,6 @@
     translate: 0 0.75rem;
   }
 }
-.details button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  width: 100%;
-  min-height: 3.5rem;
-  padding: 0;
-  border: 0;
-  border-radius: 0.75rem;
-  font: inherit;
-  color: inherit;
-  background: transparent;
-  cursor: pointer;
-  text-align: start;
-  transition: background-color var(--fast);
-}
-.details button:is(:hover, :focus-visible, [aria-expanded="true"]) {
-  background: var(--mint);
-}
-.details .chevron {
-  color: var(--teal);
-  margin-inline-end: 0.5rem;
-  transition: transform var(--enter) var(--ease-out);
-}
-.details [aria-expanded="true"] .chevron {
-  transform: rotate(180deg);
-}
-.details blockquote {
-  margin: 0.5rem 0.625rem 1rem;
-  padding-inline-start: 0.875rem;
-  border-inline-start: 4px solid var(--sun);
-  font-size: 1.125rem;
-}
-.original {
-  display: grid;
-  grid-template-rows: 0fr;
-  visibility: hidden;
-}
-.original > div {
-  min-height: 0;
-  overflow: hidden;
-}
-.original[aria-hidden="false"] {
-  grid-template-rows: 1fr;
-  visibility: visible;
-}
 .value {
   display: grid;
   min-width: 0;
@@ -281,10 +234,6 @@
 }
 
 /* Compare a field with its source, even when motion is disabled. */
-.details button:is(:focus-visible, [aria-expanded="true"]) .detailIcon {
-  background: var(--teal);
-  color: var(--on-teal);
-}
 .page[data-comparing="true"] mark[data-muted="false"] {
   border-radius: 0.2em;
   box-shadow: 0 0 0 2px #b46e0a;
@@ -316,13 +265,9 @@
   .details li:nth-child(3) { animation-delay: 390ms; }
   .details li:nth-child(4) { animation-delay: 480ms; }
   .details li:focus-within { animation: none; }
-  .original {
-    transition: grid-template-rows 260ms var(--ease-out), visibility 260ms;
-  }
   .detailIcon {
     transition: background-color 180ms, color 180ms, transform 220ms var(--ease-out);
   }
-  .details button[aria-expanded="true"] .detailIcon { transform: scale(1.08); }
   @keyframes placeDocument {
     from { opacity: 0; transform: translateY(0.7rem) rotate(-2deg) scale(0.95); }
   }

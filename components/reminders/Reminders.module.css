@@ -1,0 +1,101 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  max-width: 44rem;
+  margin-inline: auto;
+  padding-block: 1.5rem 2rem;
+}
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  padding: 1.25rem;
+  border: 1.5px solid var(--line);
+  border-radius: 1.25rem;
+  background: var(--field);
+}
+.card label {
+  display: grid;
+  gap: 0.25rem;
+  font-weight: 700;
+}
+.card input[type="email"],
+.card input[type="tel"] {
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0 0.875rem;
+  border: 1.5px solid var(--edge);
+  border-radius: 0.75rem;
+  background: var(--field);
+  color: var(--ink);
+  font: inherit;
+}
+.by {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+}
+.card .by label,
+.card .agree {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  cursor: pointer;
+}
+.card .agree {
+  font-weight: 500;
+}
+.card input[type="radio"],
+.card input[type="checkbox"] {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  accent-color: var(--teal);
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.items li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.625rem;
+  padding-block: 0.625rem;
+  border-bottom: 1.5px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.items li :global(.icon) {
+  flex: none;
+  color: var(--teal);
+}
+.items span {
+  margin-inline-start: auto;
+  color: var(--teal);
+  font-weight: 700;
+}
+.said {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  max-width: none;
+  padding: 0.875rem 1rem;
+  border-radius: var(--corner);
+  background: var(--mint);
+  font-weight: 700;
+}
+.said[data-wrong="true"] {
+  border: 1.5px solid var(--error);
+  background: var(--field);
+}
+.said :global(.icon) {
+  flex: none;
+}

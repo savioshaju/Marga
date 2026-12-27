@@ -24,7 +24,9 @@ export async function POST(request: Request) {
   const origin = new URL(request.url).origin;
 
   try {
-    const rows = await getPendingRemindersByStopCode(stopCode);
+    const pending = await getPendingRemindersByStopCode(stopCode);
+    // The earliest message of each paper on each channel.
+    const rows = [...new Map(pending.map((row) => [`${row.channel} ${row.paper}`, row] as const).reverse()).values()];
     const sentIds: number[] = [];
 
     for (const row of rows) {

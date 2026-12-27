@@ -9,6 +9,7 @@ import { tap } from "@/lib/agent/messages";
 import { hidePrivate } from "@/lib/agent/parts";
 import { clearStart, readStart } from "@/lib/agent/start";
 import type { SaidLast } from "./Said";
+import { keepList } from "@/lib/todo";
 
 /** One message and the journey as it was before. Running it again gives the same answer, in any language. */
 type Step = { message: UserMessage; before: Journey; said: SaidLast | null };
@@ -60,7 +61,10 @@ export function useMarga(): Marga {
       const result = await runTurn(step.message, { ...step.before, lang }, options);
       // The opening question does not count until the person has said something.
       const journey = result.journey.service || step.message !== goOn ? result.journey : step.before;
-      if (journey !== step.before) saveJourney(journey);
+      if (journey !== step.before) {
+        saveJourney(journey);
+        keepList(journey); // the plan's own to-do list
+      }
       const change = () => {
         also?.();
         setAsking(null);

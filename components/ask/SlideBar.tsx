@@ -71,7 +71,7 @@ export function SlideBar({ full, onFull }: Props) {
       onKeyDown={arrows}
       onClick={() => (slid.current ? (slid.current = false) : onFull(!full))}
     >
-      <span aria-hidden="true" />
+      <span aria-hidden="true">{name}</span>
     </button>
   );
 }

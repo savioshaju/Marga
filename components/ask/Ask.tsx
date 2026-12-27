@@ -14,14 +14,14 @@ import { Problem, Working } from "@/components/upload/parts";
 import type { Journey, Paper, UserMessage } from "@/lib/agent";
 import { shown, tap } from "@/lib/agent/messages";
 import type { Need } from "@/lib/agent/nextNeed";
-import { checkForm, readSample, type DocType, type Reading } from "@/lib/agent/parts";
+import { checkForm, type DocType, type Reading } from "@/lib/agent/parts";
 import { isForm } from "@/lib/agent/scam";
-import { clearStart, readStart } from "@/lib/agent/start";
 import { todayInIndia } from "@/lib/planner/dates";
 import { papersNeeded } from "@/lib/planner/makePlan";
 import { Answers } from "./Answers";
 import { IsThisRight } from "./IsThisRight";
 import { SlideBar } from "./SlideBar";
+import { PlanToTodo } from "@/components/todo/PlanToTodo";
 import { Mark } from "./Mark";
 import { NewPlanDialog } from "./NewPlanDialog";
 import { Past } from "./Past";
@@ -62,13 +62,11 @@ export function Ask() {
   const [full, setFull] = useState(false); // the chat is slid over the plan
   // After "No": the paper is being read again, or could not be read and has to be uploaded once more.
   const [retry, setRetry] = useState<{ state: "reading" | "lost"; paper: Paper | null } | null>(null);
-  const [sampleError, setSampleError] = useState<{ id: string; paper: Paper | null } | null>(null);
   const [leaving, setLeaving] = useState(false);
   const from = useRef<UserMessage["from"] | null>(null); // how the last message came in
 
   const send = useCallback(
     async (message: UserMessage, journey?: Journey) => {
-      setSampleError(null);
       from.current = message.from;
       const sent = await say(message, journey);
       if (sent) setWaiting(null);
@@ -79,7 +77,6 @@ export function Ask() {
 
   const openReading = useCallback(
     async (reading: Reading, paper: Paper | null, again: (() => Promise<Reading>) | null) => {
-      setSampleError(null);
       setUpload(null);
       setRetry(null);
       from.current = "file";
@@ -90,29 +87,6 @@ export function Ask() {
     },
     [send],
   );
-
-  const openSample = useCallback(
-    async (id: string, paper: Paper | null) => {
-      setSampleError(null);
-      setUpload(null);
-      try {
-        const reading = await readSample(id);
-        await openReading(reading, paper, () => readSample(id));
-      } catch {
-        setSampleError({ id, paper });
-      }
-    },
-    [openReading],
-  );
-
-  // A sample that was opened on another page, such as the proof page.
-  const idle = now !== null && !busy;
-  useEffect(() => {
-    const start = idle ? readStart() : null;
-    if (!start?.sample) return;
-    clearStart();
-    void openSample(start.sample, start.paper);
-  }, [idle, openSample]);
 
   /** The first "No" has the paper read again, with more care. The second asks for a new upload. */
   async function wrong({ paper, again }: Waiting) {
@@ -127,7 +101,7 @@ export function Ask() {
       setWaiting(null);
       setRetry({ state: "reading", paper });
     });
-    // A sample is read at once. The wait lets the person see that it was checked again.
+    // The wait lets the person see that it was checked again.
     const [reading] = await Promise.all([again().catch(() => null), new Promise((done) => setTimeout(done, CHECK_AGAIN_MS))]);
     if (reading?.readable) await openReading(reading, paper, null);
     else await show(() => setRetry({ state: "lost", paper }));
@@ -189,7 +163,6 @@ export function Ask() {
               onClick={() => {
                 setWaiting(null);
                 setUpload(null);
-                setSampleError(null);
                 setLeaving(false);
                 void startNew();
               }}
@@ -314,14 +287,9 @@ export function Ask() {
                 onSay={send}
                 onUpload={() => setUpload({ docType: null, paper: null })}
               />
-              {(failed || sampleError) && (
+              {failed && (
                 <div className={s.failure}>
                   <p className="field-error" role="alert">{t("error.went_wrong")}</p>
-                  {sampleError && (
-                    <Button kind="outline" onClick={() => void openSample(sampleError.id, sampleError.paper)}>
-                      {t("button.retry")}
-                    </Button>
-                  )}
                 </div>
               )}
             </div>
@@ -332,6 +300,7 @@ export function Ask() {
           {journey && ahead.length > 0 && (
             <div className={s.right}>
               <PlanOutline papers={ahead} journey={journey} asking={paper} />
+              <PlanToTodo journey={journey} papers={ahead} />
             </div>
           )}
           {planned && (
@@ -349,6 +318,7 @@ export function Ask() {
                   })
                 }
               />
+              <PlanToTodo journey={planned} papers={[]} />
               <WhatIf journey={planned} onSwitch={(whatIf) => void send(tap("button.go_on"), { ...planned, whatIf })} />
               <button className={`btn ${s.jump}`} type="button" onClick={() => jumpTo("conversation")}>
                 <span>{t("page.ask_title")}</span>
@@ -360,9 +330,6 @@ export function Ask() {
       </div>
       {upload && (
         <UploadDialog
-          docType={upload.docType}
-          paper={upload.paper}
-          onSample={(id) => void openSample(id, upload.paper)}
           onReading={(reading, again) => void openReading(reading, upload.paper, again)}
           onClose={() => void show(() => setUpload(null))}
         />

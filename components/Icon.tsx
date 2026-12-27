@@ -125,6 +125,14 @@ const icons = {
   pause: <path fill="currentColor" d="M6.5 4.5h3.5v15H6.5zM14 4.5h3.5v15H14z" />,
   play: <path fill="currentColor" d="M7 4.2c0-.9 1-1.4 1.7-.9l11 7.8c.6.4.6 1.3 0 1.8l-11 7.8c-.7.5-1.7 0-1.7-.9z" />,
   stop: <rect x="5.5" y="5.5" width="13" height="13" rx="2" fill="currentColor" />,
+  todo: <path {...line} d="M5 3.5h14a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V5A1.5 1.5 0 0 1 5 3.5zM7 9l1.5 1.5L11 8m2.5 1.5H17M7 15.5l1.5 1.5 2.5-2.5m2.5 1.5H17" />,
+  list: <path {...line} d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />,
+  folder: <path {...line} d="M3 7.5V6a1.5 1.5 0 0 1 1.5-1.5h4.6l2 2.5h8.4A1.5 1.5 0 0 1 21 8.5V18a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18z" />,
+  cap: <path {...line} d="m2.5 9 9.5-4.5L21.5 9 12 13.5zM6.5 11.2V16c0 1.4 2.5 2.8 5.5 2.8s5.5-1.4 5.5-2.8v-4.8M21.5 9v5" />,
+  idcard: <path {...line} d="M4 5h16a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 20 19H4a1.5 1.5 0 0 1-1.5-1.5v-11A1.5 1.5 0 0 1 4 5zm4.5 4.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM5.8 16c.4-1.4 1.4-2 2.7-2s2.3.6 2.7 2M14 10h4M14 14h4" />,
+  pencil: <path {...line} d="M4 20l1-4.5L16 4.5a2.1 2.1 0 0 1 3 3L8 18.5zM14.5 6l3.5 3.5" />,
+  trash: <path {...line} d="M4 6.5h16M9.5 6V4h5v2M6.5 6.5 7.5 20h9l1-13.5M10 10.5v5.5M14 10.5v5.5" />,
+  archive: <path {...line} d="M3.5 4.5h17V9h-17zM5 9v10.5h14V9M10 13h4" />,
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof icons;

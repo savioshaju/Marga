@@ -17,7 +17,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("marga.language");
+      const saved = new URLSearchParams(location.search).get("lang") ?? localStorage.getItem("marga.language");
       if (isLang(saved)) setLang(saved);
       const value = Number(localStorage.getItem("marga.textSize"));
       if ([100, 125, 150].includes(value)) setSize(value);

@@ -1,15 +1,34 @@
 import records from "./services.json";
 import type {Retrieval} from "./retrieve";
 
-export const states=[...new Set(records.map(r=>r.state))].sort();
+import {normalizePlaces,states} from "./places";
+import phrases from "./phrases.json";
+export {states};
+
+// Translate only known phrases. Discarding every non-Latin token would turn
+// an unsupported fee question into a generic listing.
+const topics = new Set(records.map(r=>r.topic));
+const aliases = new Map(Object.entries(phrases).filter(([key])=>topics.has(key)||["office","fee","time","apply","form"].includes(key))
+  .flatMap(([key,values])=>Object.values(values).map(value=>[value.normalize("NFC"),key] as const)));
+const pattern=new RegExp([...aliases.keys()].sort((a,b)=>b.length-a.length).join("|"),"gu");
+export function canonicalQuery(question:string) {
+  return normalizePlaces(question)
+    .replace(/आय प्रमाणपत्र/g,"आय प्रमाण पत्र").replace(/जन्म प्रमाणपत्र/g,"जन्म प्रमाण पत्र")
+    .replace(/வருமான சான்றிதழ்/g,"வருமானச் சான்றிதழ்").replace(/రేషన్ కార్డ్/g,"రేషన్ కార్డు")
+    .replace(/റേഷൻ കാർഡ് ലിസ്റ്റ്/g,"റേഷൻ കാർഡ് പട്ടിക").replace(/राशन कार्ड की सूची/g,"राशन कार्ड सूची")
+    .replace(pattern,m=>" "+aliases.get(m)+" ")
+    .replace(/(?:^|\s)(?:में|की|का|के|लिए|मुझे|दिखाएं|दिखाएँ|कहाँ|देखें|कसे|मध्ये|ची|चे|चा|दाखवा|ലെ|യിൽ|ത്തിൽ|യിലെ|കാണിക്കുക|എവിടെ|இல்|ல்|த்தில்|లో|ನಲ್ಲಿ|ದಲ್ಲಿ|এর|তে|માં|ની|ਦਾ|ਦੀ|ਵਿੱਚ|ରେ|ର)(?=\s|[?।]|$)/gu," ")
+    .replace(/\s+/g," ").trim();
+}
 const normalize=(s:string)=>s.toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 const includes=(q:string,value:string)=>(" "+q+" ").includes(" "+normalize(value)+" ");
 const places=[...new Set(records.map(r=>r.district).filter((x):x is string=>!!x))];
 
 export function directoryAnswer(question:string) {
-  if(question.length>512 || /[^\x00-\x7f]/.test(question)) return;
-  let q=normalize(question).replace(/\btelengana\b/g,"telangana").replace(/\bgujrat\b/g,"gujarat")
-    .replace(/\bmysore\b/g,"mysuru").replace(/\borissa\b/g,"odisha");
+  if(question.length>512) return;
+  const canonical=canonicalQuery(question);
+  if (/[^\x00-\x7f\p{P}]/u.test(canonical)) return;
+  let q=normalize(canonical);
   const districts=places.filter(d=>includes(q,d));
   const named=states.filter(s=>includes(q,s));
   if(named.length>1 || districts.length>1 || (!named.length && !districts.length)) return;

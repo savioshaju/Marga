@@ -5,9 +5,11 @@ import Link from "next/link";
 import {Wordmark} from "../../../components/Artwork";
 import {useLanguage} from "../../../components/LanguageProvider";
 import {languages,type Lang} from "../../../lib/language";
-import {generateAnswer} from "../../../lib/sources/answer";
+import {localize,topicName} from "../../../lib/sources/localize";
+import {localAnswer} from "../../../lib/sources/local";
+import {findRefusal} from "../../../lib/refusals";
 import {useReader} from "../../../lib/voice/useReader";
-import {retrieveQuestion,type Service} from "../../../lib/sources/retrieve";
+import type {Service} from "../../../lib/sources/retrieve";
 import type {answerQuestion} from "../../../lib/sources/rag";
 type Result = Awaited<ReturnType<typeof answerQuestion>>;
 import records from "../../../lib/sources/services.json";
@@ -41,10 +43,10 @@ export default function Sources() {
   const portal=directory ? records.find(r=>"directory-"+r.id+"@1"===answer.cards[0]?.source)?.target : null;
   const reviewed=answer?.answeredBy==="reviewed";
   const web=directory || reviewed || answer?.answeredBy==="government";
-  const output=web ? "en" : override==="auto" ? answer?.detectedLang??previous??lang : override;
+  const output=override==="auto" ? answer?.detectedLang??lang : override;
   const reader=useReader(output);
   const translated=answer && output!==answer.lang;
-  const reply=answer && (translated ? generateAnswer(answer,output) : answer);
+  const reply=answer && (translated ? localize(answer,output) : answer);
   const source=reviewed ? "Local knowledge base · reviewed web source" : directory ? "Local knowledge base · government directory" : web ? "Government web · verified page" : reply?.status==="unavailable" ? "No verified answer"
     : reply?.status==="clarify" ? "Clarification needed"
     : translated ? "Fallback · local translation"
@@ -52,43 +54,48 @@ export default function Sources() {
     : answer?.answeredBy==="saved" ? "Cache · saved answer"
     : reply?.status==="confirm" ? "Fallback · office confirmation required"
     : "Fallback · verified template";
-  const spoken=reply?.text || labels[output][reply?.status==="clarify"?3:4];
+  const spoken=reply?.text??"";
   const say=(key:Parameters<typeof t>[0])=>languages[output].texts[key];
   const version=useRef(0);
+  const active=useRef<AbortController|null>(null);
   const [title,hint,search,,,warn,reset]=labels[lang];
   function edit(value:string) {
     reader.stop();
     reader.clearReplay();
+    active.current?.abort();
     version.current++;
     setInput(value);
     setAnswer(null);
     setBusy(false);
   }
-  async function ask(q:string) {
+  async function ask(q:string,browse=false) {
     edit(q);
     const id=version.current;
     setBusy(true);
+    const controller=new AbortController();
+    active.current=controller;
+    const query={question:q,service,previousLang:previous,defaultLang:lang,
+      lang:override==="auto"?(browse?lang:undefined):override};
     let result:Result;
     try {
+      const code=findRefusal({text:q,hidden:[]});
+      if(code && code!=="not_covered") throw Error("Handle this request on device");
       const visitorId=localStorage.getItem("ragVisitor") || crypto.randomUUID();
       localStorage.setItem("ragVisitor",visitorId);
       const response=await fetch("/api/rag",{
         method:"POST", headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({question:q,visitorId,service,previousLang:previous,
-          defaultLang:lang,lang:override==="auto"?undefined:override}),
-        signal:AbortSignal.timeout(15000),
+        body:JSON.stringify({...query,visitorId}),
+        signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)]),
       });
       if(!response.ok) throw Error("RAG unavailable");
       result=await response.json();
     } catch {
-      const local=await retrieveQuestion(q,{service,lang:previous});
-      const language=override==="auto" ? local.lang??previous??lang : override;
-      result={...generateAnswer(local,language),cards:local.cards,service:local.service,
-        detectedLang:local.lang,answeredBy:"template"};
+      if(controller.signal.aborted) return;
+      result={...await localAnswer(query),retrieval:"local"};
     }
     if(id!==version.current) return;
     setBusy(false);
-    setAnswer(result);
+    setAnswer(browse?{...result,detectedLang:lang}:result);
     if(result.cards.length && result.service) {
       setService(result.service);
       setPrevious(result.detectedLang??previous);
@@ -125,8 +132,8 @@ export default function Sources() {
         </select></label>
         <div className={styles.topics}>
           {records.filter(r=>r.state===region).map(r=><button key={r.id} disabled={busy}
-            onClick={e=>{e.currentTarget.closest("details")!.open=false;void ask(r.topic+" in "+r.state)}}>
-            {r.topic}{r.district?" · "+r.district:""}
+            onClick={e=>{e.currentTarget.closest("details")!.open=false;void ask(r.topic+" in "+r.state,true)}}>
+            {topicName(r.topic,lang)}{r.district?" · "+r.district:""}
           </button>)}
         </div>
       </details>
@@ -136,14 +143,14 @@ export default function Sources() {
         {busy && <p role="status">Checking sources…</p>}
         {reply && <div className={styles.answer}>
           <div className={styles.provider} id="answer-provider" lang="en">{source}</div>
-          {reply.status==="unavailable" && output!=="en" && <p lang="en">{labels.en[4]}</p>}
+          {answer?.retrieval==="hybrid" && <small lang="en">BM25 + Qdrant</small>}
           <div className="row">
             <strong lang={output}>{languages[output].ownName}</strong>
-            {web ? <small>English result</small> : <select id="answer-language" aria-label={t("label.reading_language")} value={override}
-              onChange={e=>{reader.stop();setOverride(e.target.value as Lang|"auto")}}>
+            <select id="answer-language" aria-label={t("label.reading_language")} value={override}
+              onChange={e=>{reader.stop();reader.clearReplay();setOverride(e.target.value as Lang|"auto")}}>
               <option value="auto">{t("label.auto")}</option>
               {Object.values(languages).map(l=><option key={l.lang} value={l.lang}>{l.ownName}</option>)}
-            </select>}
+            </select>
           </div>
           {reply.status==="confirm" && <p className={styles.warning}>{warn}</p>}
           <div id="spoken-answer" lang={output}>
@@ -163,8 +170,8 @@ export default function Sources() {
             {reader.state==="failed" && <p role="alert">{say("error.failed")}</p>}
           </div>
         </div>}
-        {reply?.text && answer?.cards.map((card,i)=><article id={card.source} key={card.source} data-source={card.source} lang="en">
-          <small>[{i+1}] {card.section}</small>
+        {!!reply?.claims.length && answer?.cards.map((card,i)=><article id={card.source} key={card.source} data-source={card.source} lang="en">
+          <small>[{i+1}] {card.section} {card.status && " · "+languages[output].texts[`rule_status.${card.status}`]}</small>
           <blockquote lang={card.officialLang}>{card.officialLine}</blockquote>
           {portal && <a href={portal} target="_blank" rel="noreferrer">Open listed portal ↗</a>}
           {card.notes && <p>{card.notes}</p>}

@@ -1,28 +1,50 @@
-import {directoryAnswer} from "./directory";
-import { searchGovernment } from "./web";
-import type { Lang } from "../language";
-import { generateAnswer } from "./answer";
-import { retrieveQuestion, type Service } from "./retrieve";
+import {searchGovernment} from "./web";
+import {localAnswer,type Question} from "./local";
+import {localize} from "./localize";
+import {readJson} from "./bounded";
+import {vectorStore} from "./vectors.mjs";
+import {embeddingReady} from "./e5.mjs";
+import type {SemanticSearch} from "./hybrid";
+import records from "./government.json";
 
-export type RagInput = {
-  question: string;
-  visitorId: string;
-  lang?: Lang;
-  previousLang?: Lang;
-  defaultLang?: Lang;
-  service?: Service;
-  place?: "IN" | "IN-KL";
-};
+export type RagInput = Question & {visitorId:string};
 
-// Server only. SAVIO_AI_URL is the full URL of Savio's POST /api/ai.
-export async function answerQuestion({question, visitorId, previousLang, defaultLang, ...context}: RagInput) {
-  const entry=!context.place && directoryAnswer(question);
-  if(entry) return entry;
-  const result = await retrieveQuestion(question, {...context, lang: previousLang ?? context.lang});
-  const answer = generateAnswer(result, context.lang ?? result.lang ?? defaultLang ?? "en");
-  const local = {...answer, cards: result.cards, service: result.service, detectedLang: result.lang, answeredBy: "template"};
-  if (answer.status === "unavailable" && question.length<=512 && !context.place) {
-    return (await searchGovernment(question)) ?? local;
+// Sensitive turns stay local. Strip other numbers before embedding, preserving
+// exact form identifiers for BM25. No visitor ID goes to the embedding API.
+function maskedQuery(text:string) {
+  if(/@|https?:|www\.|\b(?:otp|password|pan|phone|mobile|aadhaar|aadhar|account|reference|name is|address|registration number)\b|(?:\p{Nd}[\s()./-]*){4,}|[a-z]{2,}\d{2}/iu.test(text)) return;
+  return text.replace(/\bform\s*[-:]?\s*(?:1\s*-?\s*a\b|[12]\b)|\p{Nd}+/gu,
+    match=>match.startsWith("form")?match:" ");
+}
+
+export async function answerQuestion(input:RagInput,signal=AbortSignal.timeout(14000)) {
+  const {question,visitorId}=input;
+  let retrieval:"local"|"hybrid"|"degraded"="local";
+  const search:SemanticSearch=async(text,service,place)=>{
+    if(!process.env.QDRANT_URL || !maskedQuery(question)) return new Map();
+    const safe=maskedQuery(text);
+    if(!safe) return new Map();
+    try {
+      // Loading the local ONNX session is a one-time cost shared by cold queries.
+      const cold=process.env.RAG_EMBEDDINGS!=="gemini" && !embeddingReady();
+      const scores=await vectorStore(records).search(safe,service,place,
+        AbortSignal.any([signal,AbortSignal.timeout(cold?7500:3000)]));
+      retrieval="hybrid";
+      return scores;
+    } catch {
+      retrieval="degraded";
+      return new Map();
+    }
+  };
+  const answer=await localAnswer(input,search);
+  const local={...answer,retrieval:retrieval as "local"|"hybrid"|"degraded"};
+  if(answer.answeredBy==="directory" || ("refusal" in answer && answer.refusal) || signal.aborted) return local;
+  if(answer.status==="unavailable" && question.length<=512 && !input.place) {
+    const web=await searchGovernment(question,signal);
+    if(!web) return local;
+    const localized=localize(web,answer.lang);
+    if(!localized.claims.length) return local;
+    return {...web,...localized,detectedLang:answer.detectedLang,retrieval:"local" as const};
   }
   const url = process.env.SAVIO_AI_URL;
   if (!url || answer.status !== "found" || !answer.claims.length) return local;
@@ -37,11 +59,11 @@ export async function answerQuestion({question, visitorId, previousLang, default
   try {
     const response = await fetch(url, {
       method: "POST", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify(request), signal: AbortSignal.timeout(10000),
+      body: JSON.stringify(request), signal: AbortSignal.any([signal,AbortSignal.timeout(5500)]),
       redirect: "error", cache: "no-store",
     });
     if (!response.ok) return local;
-    const data = await response.json();
+    const data = await readJson(response,32768);
     if (!["flash_lite", "saved"].includes(data?.answeredBy) ||
         typeof data.text !== "string") return local;
     const text = data.text.trim();

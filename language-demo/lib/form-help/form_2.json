@@ -1,0 +1,15 @@
+{
+  "form":"form_2",
+  "formLang":"en",
+  "fields":[
+    {"name":"service","label":"Renewal of Driving Licence","source":"gov-licence-form-2-option@1"},
+    {"name":"full_name","label":"First Name","source":"form2-name@1"},
+    {"name":"birth_date","label":"Date of Birth","source":"form2-birth@1"},
+    {"name":"address","label":"Present Address","source":"form2-address@1"},
+    {"name":"licence","label":"Licence Number","source":"form2-number@1"},
+    {"name":"class","label":"Class of Vehicle(s)","source":"form2-class@1"},
+    {"name":"period","label":"Validity Period","source":"form2-period@1"},
+    {"name":"documents","label":"List of Documents attached","source":"form2-documents@1"},
+    {"name":"signature","label":"Signature of the Applicant","source":"form2-signature@1"}
+  ]
+}

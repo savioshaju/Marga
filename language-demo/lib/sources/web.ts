@@ -1,4 +1,6 @@
 import {queueReview,reviewed} from "./review";
+import {canonicalQuery} from "./directory";
+import {mentionedPlaces} from "./places";
 import type {Retrieval} from "./retrieve";
 
 // Only fixed government searches and reviewed destinations. Never send user text,
@@ -22,8 +24,13 @@ async function read(url:string, signal:AbortSignal) {
   return (html+decoder.decode()).replace(/<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,"");
 }
 
-export async function searchGovernment(question:string) {
-  const q=question.toLowerCase();
+export async function searchGovernment(question:string,parent?:AbortSignal) {
+  const q=canonicalQuery(question);
+  const locations=mentionedPlaces(q);
+  if(!locations.size || [...locations].some(l=>!["telangana","hyderabad","gujarat","ahmedabad"].includes(l))) return;
+  // Only complete recognized queries may initiate an outbound lookup.
+  if(q.replace(/\b(?:income|certificate|telangana|gujarat|hyderabad|ahmedabad|time|days?|how|long|duration|fees?|cost|charges?|forms?|apply|application|portal|download|where|in|for|of|to|i|my|the|a|an|do|does|can|is|what|processing|much|take|many|please|online|district)\b/g,"")
+    .replace(/कितन[ेाी]|है|क्या|എത്ര|எவ்வளவு|ఎంత|ಎಷ್ಟು|কত|किती|કેટલી|ਕਿੰਨੀ|କେତେ/gu,"").match(/[\p{L}\p{M}\p{N}]/u)) return;
   const ts=/\b(tel[ae]ngana|hyderabad)\b|తెలంగాణ|तेलंगाना/.test(q);
   const gj=/\b(guj[ae]?rat|ahmedabad)\b|ગુજરાત|गुजरात/.test(q);
   if(ts===gj || !/\bincome certificate\b/.test(q) || /\b(kerala|licen[cs]e|scholarship|agricultur\w*|caste|valid\w*|renew\w*|documents?|status|eligib\w*|tax|surat|warangal|rajkot|vadodara)\b/.test(q)) return;
@@ -38,7 +45,8 @@ export async function searchGovernment(question:string) {
   const id=district+"-"+(apply?"apply":time?"time":"fee");
   const saved=reviewed(id,url);
   let line=saved?.line, text=saved?.text;
-  const signal=AbortSignal.timeout(10500);
+  const deadline=AbortSignal.timeout(10500);
+  const signal=parent?AbortSignal.any([parent,deadline]):deadline;
   try {
     if(!saved){
     const results=await read(base+"?s=income+certificate",signal);

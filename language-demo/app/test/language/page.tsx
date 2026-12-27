@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect, useRef } from "react";
+import {listen,type Listening} from "../../../lib/voice";
 import Link from "next/link";
 import { Icon, Wordmark } from "../../../components/Artwork";
 import { useLanguage } from "../../../components/LanguageProvider";
@@ -12,6 +13,27 @@ import { useReader } from "../../../lib/voice/useReader";
 export default function LanguagePage() {
   const { lang, setLang, size, setSize, t } = useLanguage();
   const reader = useReader(lang);
+  const mic=useRef<Listening|null>(null);
+  const [listening,setListening]=useState(false);
+  const [micError,setMicError]=useState("");
+  useEffect(()=>()=>{mic.current?.cancel();mic.current=null},[lang]);
+  async function dictate() {
+    if(mic.current) return mic.current.stop();
+    reader.stop();
+    setMicError("");
+    const session=listen(lang,edit);
+    mic.current=session;
+    setListening(true);
+    try {
+      const words=await session.words;
+      if(words && session===mic.current) edit(words);
+    } catch(error) {
+      setMicError(t(error instanceof Error && error.message==="not-allowed"?"error.microphone_blocked":"error.cannot_listen"));
+    } finally {
+      if(mic.current===session) mic.current=null;
+      setListening(false);
+    }
+  }
   const { state, voice, active } = reader;
   const [draft, setDraft] = useState<string | null>(null);
   const text = draft ?? t("label.sample");
@@ -99,6 +121,12 @@ export default function LanguagePage() {
       <h1>{t("label.title")}</h1>
       <p className="intro">{t("label.subtitle")}</p>
       <Link href="/test/sources" lang="en" style={{color:"var(--teal)",fontSize:"1rem"}}>Find government sources →</Link>
+      <div className="row">
+        <Link href="/form-help">{t("button.form_help")}</Link>
+        <button id="dictate" onClick={dictate}>{listening?t("button.stop"):t("button.speak")}</button>
+      </div>
+      {listening && <p role="status">{t("label.listening")}</p>}
+      {micError && <p role="alert">{micError}</p>}
       <div className="row">
         <label htmlFor="passage">{t("label.text")}</label>
         <button className="reset" onClick={() => edit(null)}>

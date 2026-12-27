@@ -1,0 +1,9 @@
+.main {max-width:760px; overflow-wrap:anywhere}
+.main h1 {margin-bottom:1rem}
+.main button[aria-pressed=true] {background:var(--teal);color:white}
+.note {background:#edf7ef;border-radius:18px;padding:1.25rem;margin-block:1.25rem}
+.note h2 {font-size:1.35rem;line-height:1.4;margin-block:.5rem}
+.note blockquote {background:white;border-left:4px solid var(--teal);margin:1rem 0;padding:.7rem}
+.note button {display:block;margin-top:.8rem}
+.fields {display:grid;gap:.7rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
+.fields button {justify-content:flex-start;text-align:start}

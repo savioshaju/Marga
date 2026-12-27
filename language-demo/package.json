@@ -3,6 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "integrated:build": "node scripts/join-main.mjs build",
+    "integrated:start": "node scripts/join-main.mjs start",
+    "integrated:test": "node scripts/test-joined.mjs",
+    "render:questions": "node scripts/render-samples.mjs --questions",
+    "check:ocr": "node scripts/check-ocr.mjs",
+    "rag:index": "node scripts/index-rag.mjs",
+    "rag:prepare": "node scripts/prepare-embeddings.mjs",
     "prepare:voices": "node scripts/prepare-voices.mjs",
     "benchmark:language": "node scripts/benchmark.mjs",
     "benchmark:xlit": "node scripts/benchmark-xlit.mjs",
@@ -25,7 +32,9 @@
     "@fontsource-variable/noto-sans-oriya": "^6.0.0",
     "@fontsource-variable/noto-sans-tamil": "^6.0.0",
     "@fontsource-variable/noto-sans-telugu": "^6.0.0",
+    "@huggingface/tokenizers": "0.2.0",
     "next": "^16.5.3",
+    "onnxruntime-node": "1.30.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

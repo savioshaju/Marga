@@ -1,5 +1,6 @@
 import type { Lang } from "../language";
 import samples from "./samples.json";
+import questions from "./questions.json";
 
 export type Playback = "idle" | "starting" | "playing" | "paused" | "failed";
 export function mithiVoices(lang: Lang) {
@@ -146,9 +147,11 @@ export function createMithiReader(report: (state: Playback) => void) {
       if (previous?.key === key) {
         clearTimeout(timer);
         previous.parts.forEach(schedule);
-      } else if (rate === 1 && text === samples[voice.lang]) {
+      } else if (rate === 1 && (text === samples[voice.lang] ||
+          (voice.speaker === "charvi" && text === questions[voice.lang]))) {
         const controller = pendingClip = new AbortController();
-        fetch(`/audio/${voice.lang}-${voice.speaker}.wav`, {signal:controller.signal})
+        const clip = text === questions[voice.lang] ? `confirm-${voice.lang}` : `${voice.lang}-${voice.speaker}`;
+        fetch(`/audio/${clip}.wav`, {signal:controller.signal})
           .then(async response => {
             if (!response.ok) throw Error("Sample unavailable");
             const bytes = await response.arrayBuffer();

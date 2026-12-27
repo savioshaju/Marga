@@ -1,10 +1,11 @@
-import type { Lang } from "../language";
+import type { Lang,Translation } from "../language";
+import {numbersKept} from "../language/normalize";
+import records from "./government.json";
+import samples from "./examples/planner.json";
+import licence from "../form-help/form_2.json";
+import tamil from "../form-help/income_ta.json";
 
 type Status = "in_force" | "sources_differ" | "proposed";
-type Translation = {
-  original: string; from: string; to: Lang; text: string;
-  numbersKept: boolean; review: "checked" | "beta";
-};
 type Evidence = { officialLine: string; officialLang: string; isSample: boolean };
 type Rule = Evidence & {
   id: string; version: number; plainRule: string; url: string;
@@ -74,7 +75,7 @@ export function createSources(
 
   function matches(t:Translation,card:SourceCard) {
     return t.original===card.officialLine && t.from===card.officialLang && t.numbersKept
-      && !!t.text.trim() && numbers(t.text)===numbers(card.officialLine);
+      && !!t.text.trim() && numbersKept(t.text,card.officialLine);
   }
 
   async function getSource(source:string,journey:Journey,lang:Lang):Promise<SourceCard|null> {
@@ -108,4 +109,31 @@ export function createSources(
     return allowed.has(clean(text)) || text.trim().split(/\r?\n/).every(line=>allowed.has(clean(line)));
   }
   return {getSource,checkAnswer};
+}
+
+const printed=["SAMPLE - வருமான சான்றிதழ் விண்ணப்பம்","படிவம்: EDIST-TN-101",
+  "இணையதளம்: https://tnedistrict.tn.gov.in","கட்டணம்: Rs 60"];
+const fields:Rule[]=[licence,tamil].flatMap(form=>form.fields.flatMap((field,i)=>{
+  if(field.source.startsWith("gov-")) return [];
+  const isSample=form===tamil;
+  const line=isSample?printed[i]:field.label;
+  return [{id:field.source.split("@")[0],version:1,officialLine:line,plainRule:line,
+    officialLang:form.formLang,isSample,status:"in_force" as const,lastChecked:"2026-12-27",
+    url:isSample?"/form-help?sample=09":"https://mparivahan.parivahan.gov.in/docs/Form-2.pdf#page="+(i<4?2:3)}];
+}));
+const all=[...records,...samples,...fields].map(r=>{
+  if(r.status!=="in_force" && r.status!=="proposed" && r.status!=="sources_differ") throw Error("Bad source status");
+  return {...r,status:r.status as Status};
+});
+const catalogue=createSources(all,all.filter(r=>r.status==="sources_differ"||r.id==="gov-licence-fee")
+  .map(r=>({rule:r.id+"@"+r.version,lastChecked:r.lastChecked,beingChecked:false,confirmWithOffice:true})));
+export const {getSource}=catalogue;
+export function checkAnswer(text:string,sources:readonly string[],journey:Journey={notice:null}) {
+  // The planner supplies its entire active set. Scope a vetted short
+  // rendering to its own sample line, never a live or proposed fee.
+  const fee=samples.find(r=>r.id==="licence-fee" && r.version===1 && r.isSample);
+  if(fee && sources.includes("licence-fee@1") && text===fee.plainRule.replace("renewal fee","fee") &&
+    sources.every(ref=>samples.some(r=>r.id+"@"+r.version===ref && r.isSample)))
+    return catalogue.checkAnswer(fee.plainRule,["licence-fee@1"]);
+  return catalogue.checkAnswer(text,sources,journey);
 }

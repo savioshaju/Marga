@@ -6,4 +6,5 @@ test-results/
 playwright-report/
 public/mithi/
 .language-data/
-/.env.local
+/.env*
+!/.env.example

@@ -189,6 +189,7 @@ export function findLanguage(input: string): LanguageFound {
   const strong = count >= 2 && count >= latinCount / 8 && (!runner || count > runner[1] * 2);
   if (script !== "deva") return { lang:script, englishLetters:false, sure: strong ? "high" : "low" };
   const words = text.match(/[\u0900-\u0963\u0970-\u097f]+/gu) ?? [];
+  if(words.length===1 && words[0]==="पासपोर्ट") return {lang:"hi",englishLetters:false,sure:"low"};
   if (words.every(w => /^(नमस्ते|नमस्कार|भारत|सरकार|कार्ड|आधार|प्रमाणपत्र|फॉर्म)$/.test(w))) return {...uncertain};
   const scores = devanagari(words);
   for (const word of new Set(words)) {

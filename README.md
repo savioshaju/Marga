@@ -82,6 +82,30 @@ npm run dev -- --port 3210
 
 The first start downloads speech and transliteration assets. Local retrieval works without an API key. For optional Gemini responses, configure the server endpoint used by the [connector](language-demo/lib/sources/rag.ts) in the local environment. Keep the Gemini key on the separate AI server.
 
+## Hybrid retrieval and Gemini indexing
+
+I combined BM25 keyword matching with semantic search across the 11 supported languages. The [retrieval code](language-demo/lib/sources/rag.ts) skips vector lookup for sensitive queries. For eligible questions, [Qdrant](language-demo/lib/sources/vectors.mjs) filters candidates by service and jurisdiction. The app checks each returned rule ID and version against the local catalogue before using its score. Answer generation runs separately, so a Flash-Lite answer alone cannot tell you which embedding model ran.
+
+| Embedding model | Dimensions | Collection for the current 16 eligible rules |
+| --- | ---: | --- |
+| Multilingual E5 small (default) | 384 | `marga_rules_b84f1123982ecd6b4848` |
+| Gemini embedding 001 | 768 | `marga_rules_b7538853f84272f59457` |
+
+### Build and verify the Gemini index
+
+From the repository root, install the language-demo dependencies and supply `QDRANT_URL`, `QDRANT_WRITE_KEY` and `GEMINI_API_KEY` in the indexing process environment. Keep secrets out of Git. Run these commands in PowerShell.
+
+```powershell
+$env:RAG_EMBEDDINGS = "gemini"
+node language-demo/scripts/index-rag.mjs
+```
+
+The [indexer](language-demo/scripts/index-rag.mjs) embeds each eligible rule with `RETRIEVAL_DOCUMENT`, upserts the points and checks the exact count. Compare the printed collection and count with the table. Changes to the model, dimensions or indexed records produce a new collection name.
+
+For serving, use a read-only `QDRANT_API_KEY` with the same URL and embedding selection. Gemini retrieval also needs a server-side `GEMINI_API_KEY`. Restart the app and try the three suggested questions in each language. Check for `retrieval: "hybrid"` and confirm the collection in Qdrant request logs.
+
+On `kishan`, a vector request failure reports `degraded` and leaves local retrieval available. To switch to E5, set `RAG_EMBEDDINGS=e5` and restart with the local E5 assets and matching index available. Automatic Gemini-to-E5 retry is implemented on `main`.
+
 ## Review and testing
 
 I added a review queue for public web evidence. It stores the source and proposed answer without the original question or visitor ID. To check a pending entry from the app directory, run `node scripts/review-government.mjs Hyderabad-apply`. Check the jurisdiction, effective date and an independent official source before repeating the command with `--reviewed`. Conflicting evidence stays pending. Approved web entries expire after 30 days.

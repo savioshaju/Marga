@@ -130,6 +130,8 @@
     "hint.checked_again": "मैंने दोबारा जाँच लिया है। कृपया एक बार फिर देखें।",
     "error.cannot_detect": "मैं यह कागज़ नहीं पढ़ पा रहा। कृपया इसे सीधा रखकर, अच्छी रोशनी में दोबारा अपलोड करें।",
     "button.upload_again": "दोबारा अपलोड करें",
+    "button.widen_chat": "चैट चौड़ी करें",
+    "button.show_plan": "योजना दिखाएँ",
     "example.licence_renewal": "मेरा ड्राइविंग लाइसेंस खत्म हो गया है",
     "example.scholarship": "मुझे छात्रवृत्ति का नोटिस मिला है",
     "example.income_certificate": "मुझे आय प्रमाण पत्र चाहिए",

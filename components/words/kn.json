@@ -130,6 +130,8 @@
     "hint.checked_again": "ಮತ್ತೆ ಪರಿಶೀಲಿಸಿದ್ದೇನೆ. ದಯವಿಟ್ಟು ಇನ್ನೊಮ್ಮೆ ನೋಡಿ.",
     "error.cannot_detect": "ಈ ಕಾಗದವನ್ನು ಓದಲು ಆಗುತ್ತಿಲ್ಲ. ಅದನ್ನು ಸಮನಾಗಿ ಇಟ್ಟು, ಒಳ್ಳೆಯ ಬೆಳಕಿನಲ್ಲಿ ಮತ್ತೆ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.",
     "button.upload_again": "ಮತ್ತೆ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ",
+    "button.widen_chat": "ಚಾಟ್ ಅಗಲಗೊಳಿಸಿ",
+    "button.show_plan": "ಯೋಜನೆ ತೋರಿಸಿ",
     "example.licence_renewal": "ನನ್ನ ಚಾಲನಾ ಪರವಾನಗಿಯ ಅವಧಿ ಮುಗಿದಿದೆ",
     "example.scholarship": "ನನಗೆ ವಿದ್ಯಾರ್ಥಿವೇತನದ ಸೂಚನೆ ಬಂದಿದೆ",
     "example.income_certificate": "ನನಗೆ ಆದಾಯ ಪ್ರಮಾಣಪತ್ರ ಬೇಕು",

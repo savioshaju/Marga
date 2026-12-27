@@ -1128,53 +1128,12 @@
   }
 }
 
-/* ---------- The chat: who is talking, what was said, and the message bar at the bottom ---------- */
+/* ---------- The chat: what was said, on the open page, and the message bar at the bottom ---------- */
 
 .page[data-state="talk"] .left {
   display: flex;
   flex-direction: column;
-  overflow: clip;
-  border: 1.5px solid var(--line);
-  border-radius: 1.5rem;
-  background: var(--field);
-  box-shadow: 0 1.25rem 3rem -1.5rem rgb(16 19 33 / 0.22);
   animation: arrive 0.35s var(--ease-out) backwards;
-}
-.chatHead {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.625rem 1rem;
-  border-bottom: 1.5px solid var(--line);
-  background: color-mix(in srgb, var(--mint) 75%, var(--field));
-}
-.chatHead > .mark {
-  width: 2.75rem;
-}
-.chatHead > div {
-  min-width: 0;
-}
-.chatName {
-  font-size: 1.25rem;
-  font-weight: 800;
-  line-height: 1.2;
-}
-.chatStatus {
-  display: flex;
-  align-items: baseline;
-  gap: 0.375rem;
-  max-width: none;
-  color: var(--soft);
-  font-size: 1rem;
-  line-height: 1.35;
-}
-.chatStatus::before {
-  content: "";
-  flex: none;
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  background: var(--teal);
 }
 .log {
   position: relative;
@@ -1183,14 +1142,21 @@
   flex-direction: column;
   gap: 0.875rem;
   min-height: 0;
-  padding: 1rem;
+  padding: 1rem 0.5rem 1rem 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: var(--paper);
   font-size: 1.125rem;
 }
 .log > * {
   flex: none;
+}
+.log::-webkit-scrollbar {
+  width: 0.875rem;
+}
+.log::-webkit-scrollbar-thumb {
+  border: 0.25rem solid transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--soft) 55%, transparent) padding-box;
 }
 /* A short conversation rests just above the message bar, as in any chat. */
 .log > :first-child {
@@ -1309,9 +1275,8 @@
   bottom: 0;
   z-index: 2;
   margin: 0;
-  padding: 0.625rem;
-  border-top: 1.5px solid var(--line);
-  background: var(--field);
+  padding: 0.625rem 0;
+  background: var(--paper);
 }
 
 /* The message bar: type, speak, send. The signs have their names for screen readers. */
@@ -1447,4 +1412,72 @@
 }
 .columns[hidden] {
   display: none;
+}
+
+/* The bar that slides the chat over the plan. It is for two columns only. */
+.slide {
+  display: none;
+}
+@container page (min-width: 58rem) {
+  .page[data-state="talk"][data-plan="true"] .columns {
+    grid-template-columns: minmax(0, 1fr) 1.5rem var(--plan, calc((100% - 1.5rem) * 0.4));
+    column-gap: 0;
+    transition: grid-template-columns 0.3s var(--ease-out);
+  }
+  .page[data-state="talk"][data-plan="true"] .columns[data-full="true"] {
+    --plan: 0px;
+  }
+  .page[data-state="talk"][data-plan="true"] .columns[data-dragging="true"] {
+    transition: none;
+  }
+  .page[data-state="talk"] .left {
+    grid-area: 1 / 1;
+  }
+  .page[data-state="talk"] .right {
+    grid-area: 1 / 3;
+    transition: visibility 0.3s;
+  }
+  .page[data-state="talk"] .columns[data-full="true"]:not([data-dragging="true"]) .right {
+    visibility: hidden;
+    padding-inline: 0;
+    border-width: 0;
+  }
+  .page[data-state="talk"] .slide {
+    display: grid;
+    grid-area: 1 / 2;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: col-resize;
+    touch-action: none;
+    user-select: none;
+  }
+  /* A grip with an arrow that points the way it will go. */
+  .slide span {
+    display: grid;
+    place-items: center;
+    width: 1.25rem;
+    height: 4.5rem;
+    border-radius: 999px;
+    background: var(--teal);
+    box-shadow: 0 0.25rem 0.75rem rgb(16 19 33 / 0.18);
+    transition: scale 0.15s;
+  }
+  .slide span::before {
+    content: "";
+    width: 0.375rem;
+    height: 0.375rem;
+    border: solid var(--on-teal);
+    border-width: 0.125rem 0.125rem 0 0;
+    translate: -0.0625rem 0;
+    rotate: 45deg;
+  }
+  .slide[aria-pressed="true"] span::before {
+    translate: 0.0625rem 0;
+    rotate: -135deg;
+  }
+  .slide:hover span {
+    scale: 1.12;
+  }
 }

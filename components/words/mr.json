@@ -130,6 +130,8 @@
     "hint.checked_again": "मी पुन्हा तपासले आहे. कृपया पुन्हा एकदा पाहा.",
     "error.cannot_detect": "मला हा कागद वाचता येत नाही. कृपया तो सरळ ठेवून, चांगल्या प्रकाशात पुन्हा अपलोड करा.",
     "button.upload_again": "पुन्हा अपलोड करा",
+    "button.widen_chat": "चॅट रुंद करा",
+    "button.show_plan": "योजना दाखवा",
     "example.licence_renewal": "माझ्या ड्रायव्हिंग लायसन्सची मुदत संपली आहे",
     "example.scholarship": "मला शिष्यवृत्तीची सूचना मिळाली आहे",
     "example.income_certificate": "मला उत्पन्नाचा दाखला हवा आहे",

@@ -21,6 +21,7 @@ import { todayInIndia } from "@/lib/planner/dates";
 import { papersNeeded } from "@/lib/planner/makePlan";
 import { Answers } from "./Answers";
 import { IsThisRight } from "./IsThisRight";
+import { SlideBar } from "./SlideBar";
 import { Mark } from "./Mark";
 import { NewPlanDialog } from "./NewPlanDialog";
 import { Past } from "./Past";
@@ -58,6 +59,7 @@ export function Ask() {
   const { now, said, past, asking, busy, failed, canUndo, say, undo, startNew } = useMarga();
   const [waiting, setWaiting] = useState<Waiting | null>(null);
   const [upload, setUpload] = useState<Upload | null>(null);
+  const [full, setFull] = useState(false); // the chat is slid over the plan
   // After "No": the paper is being read again, or could not be read and has to be uploaded once more.
   const [retry, setRetry] = useState<{ state: "reading" | "lost"; paper: Paper | null } | null>(null);
   const [sampleError, setSampleError] = useState<{ id: string; paper: Paper | null } | null>(null);
@@ -240,24 +242,15 @@ export function Ask() {
           </div>
         )}
 
-        <div className={s.columns} hidden={Boolean(waiting || retry)}>
+        <div className={s.columns} data-full={full} hidden={Boolean(waiting || retry)}>
           <div className={s.left}>
-            {isStart ? (
+            {isStart && (
               <div key="hello" className={s.hello}>
                 <h1 ref={hello} tabIndex={-1} data-read>
                   {t("question.what_do_you_need")}
                 </h1>
                 <p data-read>{t("hint.what_do_you_need")}</p>
               </div>
-            ) : (
-              // The head of the chat window says who is talking.
-              <header key="head" className={s.chatHead}>
-                <Mark busy={busy} />
-                <div>
-                  <p className={s.chatName}>Marga</p>
-                  <p className={s.chatStatus}>{t(busy ? "label.thinking" : "hint.chat")}</p>
-                </div>
-              </header>
             )}
             {!isStart && now && (
               <div key="log" className={s.log}>
@@ -333,6 +326,8 @@ export function Ask() {
               )}
             </div>
           </div>
+
+          {(planned || ahead.length > 0) && <SlideBar full={full} onFull={setFull} />}
 
           {journey && ahead.length > 0 && (
             <div className={s.right}>

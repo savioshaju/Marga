@@ -130,6 +130,8 @@
     "hint.checked_again": "I checked it again. Please look once more.",
     "error.cannot_detect": "I cannot read this paper. Please upload it again, flat and in good light.",
     "button.upload_again": "Upload again",
+    "button.widen_chat": "Widen the chat",
+    "button.show_plan": "Show the plan",
     "example.licence_renewal": "My driving licence has expired",
     "example.scholarship": "I got a scholarship notice",
     "example.income_certificate": "I need an income certificate",

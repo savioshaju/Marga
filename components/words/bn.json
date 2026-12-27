@@ -130,6 +130,8 @@
     "hint.checked_again": "আবার যাচাই করেছি। দয়া করে আর একবার দেখুন।",
     "error.cannot_detect": "এই কাগজটি পড়া যাচ্ছে না। এটি সোজা রেখে, ভালো আলোয় আবার আপলোড করুন।",
     "button.upload_again": "আবার আপলোড করুন",
+    "button.widen_chat": "চ্যাট চওড়া করুন",
+    "button.show_plan": "পরিকল্পনা দেখান",
     "example.licence_renewal": "আমার ড্রাইভিং লাইসেন্সের মেয়াদ শেষ হয়ে গেছে",
     "example.scholarship": "আমি একটি স্কলারশিপের নোটিশ পেয়েছি",
     "example.income_certificate": "আমার আয়ের শংসাপত্র দরকার",

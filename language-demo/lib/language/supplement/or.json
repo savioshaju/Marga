@@ -459,5 +459,7 @@
   "sign.promises_money": "It says you have won or been chosen, so that you will trust it.",
   "scam.warning": "Stop. This message has signs of fraud. Do not pay, do not open its link, and do not share any code.",
   "scam.what_now": "If you have already paid or shared a code, call 1930, the cyber crime helpline, and tell your bank at once.",
-  "move.warn": "Warn about fraud"
+  "move.warn": "Warn about fraud",
+  "button.widen_chat": "Widen the chat",
+  "button.show_plan": "Show the plan"
 }

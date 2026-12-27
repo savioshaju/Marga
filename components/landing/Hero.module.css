@@ -1,0 +1,146 @@
+/* As wide as the window. The words keep to the page margins, and the picture runs off the right edge. */
+.hero {
+  --side: max(var(--gutter), 50cqi - 45rem + var(--gutter)); /* where .shell begins */
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  margin-inline: calc(50% - 50cqi);
+  padding-top: 1.5rem;
+  overflow: hidden;
+  overflow: clip;
+}
+.words {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  padding-inline: var(--side);
+}
+/* A little larger than its place: the rough right and bottom edges of the painting stay out of sight. */
+.picture {
+  width: 103.6%;
+  margin-bottom: -5.8%;
+}
+
+.title {
+  font-size: calc(var(--headline, 1) * clamp(1.5rem, 9.4cqi, 3.5rem));
+  line-height: var(--tight, 1.04);
+  letter-spacing: -0.03em;
+  text-wrap: wrap;
+}
+.lead {
+  max-width: 34ch;
+  margin-block: 0.25rem 0.75rem;
+  color: var(--soft);
+  font-size: clamp(1.25rem, 1rem + 0.45cqi, 1.5rem);
+  line-height: 1.45;
+}
+
+/* Kept in one piece, so a line never ends in the middle of "in your language". */
+.teal {
+  position: relative;
+  display: inline-block;
+  color: var(--teal);
+}
+.word {
+  position: relative;
+  display: inline-block;
+}
+.word svg {
+  position: absolute;
+  left: -1%;
+  bottom: -0.2em;
+  width: 102%;
+  height: 0.2em;
+  overflow: visible;
+}
+.word path {
+  fill: none;
+  stroke: var(--sun);
+  stroke-width: 9;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  animation: draw 0.5s 0.15s cubic-bezier(0.5, 0, 0.2, 1) backwards;
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* The opening: five scripts pass by, then the phrase settles and the line is drawn under it. */
+.passing > span {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  font-size: 0.82em;
+  letter-spacing: 0;
+  white-space: nowrap;
+  opacity: 0;
+  animation: pass 0.7s calc(0.1s + var(--i) * 0.6s) ease-in-out;
+}
+@keyframes pass {
+  0% {
+    opacity: 0;
+    transform: translateY(0.45em);
+  }
+  20%,
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-0.45em);
+  }
+}
+.title[data-opening="true"] .phrase {
+  animation: settle 0.35s 3.1s ease-out backwards;
+}
+.title[data-opening="true"] .word path {
+  animation-delay: 3.35s;
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(0.4em);
+  }
+}
+
+@container page (min-width: 60rem) {
+  .hero {
+    /* Tall enough to fill the first screen, with the row of languages still in view below it. */
+    --picture: min(54cqi, 80rem, max(34rem, (100svh - 9.25rem) * 1.38));
+    grid-template-columns: minmax(0, 1fr) calc(var(--picture) * 0.12) calc(var(--picture) * 0.88);
+    gap: 0;
+    padding: 0;
+  }
+  /* The headline may reach into the empty sky at the left of the picture. */
+  .words {
+    z-index: 1;
+    grid-area: 1 / 1 / 2 / 3;
+    align-self: center;
+    padding: 0 0 1rem var(--side);
+  }
+  .lead {
+    max-width: min(34ch, 100% - var(--picture) * 0.12);
+  }
+  .picture {
+    grid-area: 1 / 2 / 2 / 4;
+    align-self: end;
+  }
+  .title {
+    max-width: max(50cqi - var(--side), 8.7em); /* clear of the palms, with the same line breaks on a low window */
+    font-size: calc(var(--headline, 1) * min(5.35cqi, 5rem));
+  }
+  /* Three lines, like the other languages. */
+  :global(html:is(:lang(ta), :lang(ml))) .title {
+    font-size: min(3.4cqi, 3.1rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .passing {
+    display: none;
+  }
+}

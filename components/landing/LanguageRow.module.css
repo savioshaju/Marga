@@ -1,0 +1,80 @@
+/* The ground the picture stands on, from one side of the window to the other. */
+.band {
+  --ground: #00584f;
+  --chosen: #fff9ef;
+  --on-chosen: #00584f;
+  position: relative;
+  margin-inline: calc(50% - 50cqi);
+  padding: 0.5rem max(var(--gutter), 50cqi - 45rem + var(--gutter));
+  background: var(--ground);
+  color: #ffffff;
+}
+:global([data-theme="dark"]) .band {
+  --ground: #12342d;
+  --chosen: #74d8c6;
+  --on-chosen: #05231f;
+}
+.row {
+  display: grid;
+  grid-template-columns: repeat(5, auto);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.row button {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.75rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.row span {
+  padding: 0.35em 0.4em;
+  border-radius: 0.75rem;
+  transition: background-color 0.18s;
+}
+.row button:hover span {
+  background: rgb(255 255 255 / 0.16);
+}
+.row button[aria-pressed="true"] span {
+  background: var(--chosen);
+  color: var(--on-chosen);
+}
+
+@container page (max-width: 23rem) {
+  .row {
+    grid-template-columns: repeat(3, auto);
+  }
+}
+@container page (min-width: 60rem) {
+  .band {
+    padding-block: 0.25rem;
+  }
+  .row {
+    display: flex;
+    justify-content: space-between;
+    margin-inline: -0.75rem;
+  }
+  .row button {
+    font-size: 1.25rem;
+  }
+  .row span {
+    padding-inline: 0.75rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .row button[aria-pressed="true"] {
+    text-decoration: underline 4px;
+    text-underline-offset: 0.3em;
+  }
+}

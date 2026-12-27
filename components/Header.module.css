@@ -1,0 +1,482 @@
+.header {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding-block: 1rem;
+}
+/* The hairline under the header, inside the page margins. The landing page has open sky there instead. */
+.header::after {
+  content: "";
+  flex-basis: 100%;
+  height: 1.5px;
+  background: var(--line);
+}
+.header[data-landing="true"] {
+  padding-bottom: 0.25rem;
+}
+.header[data-landing="true"]::after {
+  display: none;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.5rem;
+  margin-inline-end: auto;
+  border-radius: 0.5rem;
+  color: var(--ink);
+  font-size: 2.25rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  text-decoration: none;
+}
+.logo {
+  width: 4.5rem;
+  height: auto;
+}
+.logo g path {
+  transform-origin: 51.8px 38px;
+}
+.brand:hover .logo g path {
+  animation: ray 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
+}
+.brand:hover .logo g path:nth-child(2) {
+  animation-delay: 0.06s;
+}
+.brand:hover .logo g path:nth-child(3) {
+  animation-delay: 0.12s;
+}
+.brand:hover .logo g path:nth-child(4) {
+  animation-delay: 0.18s;
+}
+.brand:hover .logo g path:nth-child(5) {
+  animation-delay: 0.24s;
+}
+@keyframes ray {
+  from {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+}
+
+.tools,
+.account,
+.reader {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+}
+.tools {
+  justify-content: flex-end;
+}
+.account {
+  gap: 0.25rem;
+}
+.header :global(.btn) {
+  white-space: nowrap;
+}
+.tools > * > :global(.btn) {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+.tools :global(.icon),
+.letters,
+.tools > :last-child > :global(.btn) {
+  color: var(--teal);
+}
+.tools .knob :global(.icon) {
+  color: inherit;
+}
+
+.reader {
+  position: relative;
+}
+.note {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  inset-inline-start: 0;
+  width: max-content;
+  max-width: 18rem;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--error);
+  border-radius: 0.75rem;
+  background: var(--field);
+  color: var(--error);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.4;
+  box-shadow: var(--shadow);
+}
+.note:empty {
+  display: none;
+}
+
+.player {
+  position: fixed;
+  z-index: 20;
+  inset-inline: 0;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  margin-inline: auto;
+  padding: 0.5rem;
+  border: 1.5px solid var(--line);
+  border-radius: 1.5rem;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+  animation: arrive 0.25s ease-out;
+}
+.player button {
+  min-height: 3.5rem;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+}
+
+.current {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.letters {
+  font-size: 1.35rem;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.arrow {
+  width: 1.25rem;
+  height: 1.25rem;
+  transition: transform 0.2s;
+}
+[aria-expanded="true"] > .arrow {
+  transform: rotate(180deg);
+}
+
+/* Day and night in one small switch: the sun slides over and comes back as the moon. */
+.sky {
+  --knob: 1.625rem;
+  position: relative;
+  width: 3.625rem;
+  height: 2.125rem;
+  border: 1.5px solid var(--edge);
+  border-radius: 2rem;
+  background: var(--sky);
+}
+:global([data-theme="dark"]) .sky {
+  background:
+    radial-gradient(circle at 24% 32%, #ffe9bd 1px, transparent 1.6px),
+    radial-gradient(circle at 38% 66%, #ffe9bd 1.2px, transparent 1.8px),
+    #0a0d18;
+}
+.knob {
+  position: absolute;
+  top: calc(50% - var(--knob) / 2);
+  left: 0.1875rem;
+  overflow: hidden;
+  width: var(--knob);
+  height: var(--knob);
+  border-radius: 50%;
+  background: #ffb443;
+  color: #101321;
+  transition:
+    left 0.3s cubic-bezier(0.3, 0.8, 0.3, 1),
+    background-color 0.3s;
+}
+:global([data-theme="dark"]) .knob {
+  left: calc(100% - var(--knob) - 0.1875rem);
+  background: #ffe9bd;
+}
+.knob svg {
+  position: absolute;
+  inset: 0.1875rem;
+  width: auto;
+  height: auto;
+  transition: transform 0.3s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+.knob svg:last-child,
+:global([data-theme="dark"]) .knob svg:first-child {
+  transform: translateY(150%);
+}
+:global([data-theme="dark"]) .knob svg:last-child {
+  transform: none;
+}
+
+/* ---------- Panels ---------- */
+
+.picker {
+  position: relative;
+}
+.panel {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 0.625rem);
+  inset-inline-end: 0;
+  width: 27rem;
+  padding: 1.25rem;
+  border: 1.5px solid var(--line);
+  border-radius: 1.25rem;
+  background: var(--field);
+  box-shadow: var(--shadow);
+  animation: open 0.18s ease-out;
+}
+@keyframes open {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem);
+  }
+}
+.panelTitle {
+  margin: 0 0 0.75rem 0.25rem;
+  font-weight: 700;
+}
+.languages {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.languages button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0.25rem 0.875rem;
+  border: 1.5px solid transparent;
+  border-radius: 0.875rem;
+  background: transparent;
+  color: var(--ink);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: start;
+  cursor: pointer;
+}
+.languages button:hover {
+  background: var(--mint);
+}
+.languages button[aria-pressed="true"] {
+  border-color: var(--teal);
+  background: var(--mint);
+}
+.languages small {
+  color: var(--soft);
+  font-size: 1rem;
+  font-weight: 500;
+}
+.languages svg {
+  margin-inline-start: auto;
+  color: var(--teal);
+}
+
+.sizes {
+  width: 20rem;
+  display: grid;
+  gap: 0.5rem;
+}
+.sizes label {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 3.5rem;
+  padding: 0.5rem 0.875rem;
+  border: 1.5px solid transparent;
+  border-radius: 0.875rem;
+  font-weight: 700;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.sizes label:hover {
+  background: var(--mint);
+}
+.sizes label:has(:checked) {
+  border-color: var(--teal);
+  background: var(--mint);
+}
+.sizes label:has(:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
+}
+.sizes input {
+  width: 1.375rem;
+  height: 1.375rem;
+  margin: 0;
+  outline: 0;
+  box-shadow: none;
+  accent-color: var(--teal);
+}
+.sample {
+  min-width: 3.5rem;
+  text-align: center;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+.sample[data-size="large"] {
+  font-size: 1.5625rem;
+}
+.sample[data-size="largest"] {
+  font-size: 1.875rem;
+}
+
+/* ---------- Narrower pages ---------- */
+
+/* One soft bar. The language is the tinted part, because it is what many people look for first. */
+@container page (min-width: 21.01rem) {
+  .tools {
+    gap: 0.125rem;
+    padding: 0.1875rem;
+    border: 1.5px solid var(--line);
+    border-radius: 1.25rem;
+    background: var(--field);
+    box-shadow: 0 0.5rem 1.5rem rgb(16 19 33 / 0.08);
+  }
+  .tools > * > :global(.btn) {
+    border-color: transparent;
+    background: transparent;
+  }
+  .tools > * > :global(.btn):hover,
+  .tools > :last-child > :global(.btn) {
+    background: var(--mint);
+  }
+  .tools > :last-child > :global(.btn):hover {
+    border-color: var(--teal);
+  }
+  .tools > * > :global(.btn):focus-visible {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+/* Two rows: brand and account first, reading tools below. */
+@container page (max-width: 68rem) {
+  .header[data-landing="false"]::before {
+    content: "";
+    order: 1;
+    flex-basis: 100%;
+  }
+  .tools {
+    order: 2;
+  }
+  .header::after {
+    order: 3;
+  }
+}
+
+/* Phone: brand and account on the first line, four equal tools with the icon above the label on the second. */
+@container page (max-width: 39.99rem) {
+  .header {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.5rem 0.25rem;
+    padding-block: 0.625rem 0;
+  }
+  .header[data-landing="false"]::before {
+    display: none;
+  }
+  .header::after,
+  .tools {
+    grid-column: 1 / -1;
+  }
+  .brand {
+    gap: 0.4rem;
+    min-height: 3rem;
+    font-size: 1.5rem;
+  }
+  .logo {
+    width: 3rem;
+  }
+  .account {
+    flex-wrap: nowrap;
+    justify-self: end;
+  }
+  .header :global(.btn),
+  .tools > * > :global(.btn) {
+    font-size: 1rem;
+    white-space: normal;
+  }
+  .sky {
+    --knob: 1.25rem;
+    width: 2.75rem;
+    height: 1.75rem;
+  }
+  .knob svg {
+    inset: 0.125rem;
+  }
+  .account :global(.btn) {
+    padding-inline: 0.75rem;
+  }
+  .tools {
+    display: grid;
+    grid-template-columns: auto auto 3.5rem auto;
+    justify-content: stretch;
+  }
+  .tools :global(.btn) {
+    flex-direction: column;
+    gap: 0.125rem;
+    width: 100%;
+    min-width: 3.5rem;
+    height: 100%;
+    min-height: 4rem;
+    padding: 0.375rem 0.25rem;
+  }
+  /* The arrow moves up beside the globe, so the name gets the full width. */
+  .tools :global(.btn) {
+    position: relative;
+  }
+  .current .arrow {
+    position: absolute;
+    top: 0.6rem;
+    left: calc(50% + 0.75rem);
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+  /* The whole header is the anchor here, so a panel is as wide as the page. */
+  .picker,
+  .reader {
+    position: static;
+  }
+  .panel,
+  .note {
+    inset-inline: var(--gutter);
+    top: calc(100% + 0.25rem);
+    width: auto;
+    max-width: none;
+  }
+}
+
+/* Very small screens, or a phone with large text: whatever does not fit moves to the next line. */
+@container page (max-width: 21rem) {
+  .header,
+  .tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+  .account,
+  .tools > * {
+    flex: 1 1 min-content;
+  }
+  .account {
+    justify-content: flex-end;
+  }
+  .tools {
+    flex-basis: 100%;
+  }
+  .languages {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,95 @@
+"use client";
+
+import { useId, useRef, useState } from "react";
+import { Button } from "@/components/Button";
+import { useDay } from "@/components/words/useDay";
+import { useWords } from "@/components/words/WordsProvider";
+import { addDays, isDay, todayInIndia, weekdayOf } from "@/lib/planner/dates";
+import s from "./Ask.module.css";
+
+/** Offices are closed on Sunday, so a suggested day is never one. */
+const notSunday = (day: string) => (weekdayOf(day) === "sun" ? addDays(day, 1) : day);
+
+type Props = {
+  /** Offers a few days to choose from, for the day someone wants to submit. */
+  suggest?: boolean;
+  onDay: (day: string) => void;
+};
+
+/** Asks for a date the way it is printed on Indian papers: day, month, year. */
+export function DateForm({ suggest = false, onDay }: Props) {
+  const { t } = useWords();
+  const inWords = useDay();
+  const id = useId();
+  const [typing, setTyping] = useState(!suggest);
+  const [wrong, setWrong] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+
+  if (!typing) {
+    const today = todayInIndia();
+    return (
+      <div className={s.days}>
+        {[7, 14, 30].map((days) => {
+          const day = notSunday(addDays(today, days));
+          return (
+            <Button key={days} kind="secondary" onClick={() => onDay(day)} data-read>
+              {inWords(day)}
+            </Button>
+          );
+        })}
+        <Button onClick={() => setTyping(true)} data-read>
+          {t("label.other_day")}
+        </Button>
+      </div>
+    );
+  }
+
+  function send() {
+    const [day, month, year] = ["day", "month", "year"].map((name) => {
+      const field = form.current!.elements.namedItem(name) as HTMLInputElement;
+      return field.value.trim();
+    });
+    const date = `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
+    if (isDay(date)) return onDay(date);
+    setWrong(true);
+    (form.current!.elements.namedItem("day") as HTMLInputElement).focus();
+  }
+
+  const parts = [
+    { name: "day", label: t("label.day"), length: 2 },
+    { name: "month", label: t("label.month"), length: 2 },
+    { name: "year", label: t("label.year"), length: 4 },
+  ];
+  return (
+    <form ref={form} action={send} noValidate>
+      <div className={s.date}>
+        {parts.map(({ name, label, length }) => (
+          <div key={name} className={s.part} data-part={name} data-wrong={wrong}>
+            <label htmlFor={`${id}-${name}`}>{label}</label>
+            <input
+              id={`${id}-${name}`}
+              name={name}
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={length}
+              aria-invalid={wrong}
+              aria-describedby={wrong ? `${id}-error` : undefined}
+              onInput={() => setWrong(false)}
+            />
+          </div>
+        ))}
+      </div>
+      {wrong && (
+        <p id={`${id}-error`} className="field-error" role="alert">
+          {t("error.check_date")}
+        </p>
+      )}
+      <div className={`row actions ${s.send}`}>
+        <Button kind="primary" type="submit">
+          {t("button.send_date")}
+        </Button>
+      </div>
+    </form>
+  );
+}

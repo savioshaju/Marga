@@ -1,0 +1,375 @@
+.page {
+  padding-block: 1.5rem 4rem;
+}
+.page[data-plan="false"] {
+  max-width: 47.5rem;
+  margin-inline: auto;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1rem;
+  margin-inline: -1rem;
+}
+.title {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+.title h1 {
+  overflow-wrap: anywhere;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3rem;
+  margin-top: 3.5rem; /* room for the sun above the card */
+}
+
+/* ---------- What Marga says ---------- */
+
+.bubble {
+  container: talk / inline-size;
+  position: relative;
+  border: 1.5px solid var(--line);
+  border-radius: 1.5rem;
+  background: var(--field);
+  box-shadow: 0 0.75rem 2rem rgb(16 19 33 / 0.07);
+}
+.inside {
+  padding: clamp(1.25rem, 6cqi, 2rem);
+  border-radius: inherit;
+  outline: 0;
+  box-shadow: none;
+}
+.inside h2 {
+  outline: 0;
+  box-shadow: none;
+}
+
+/* The card is the horizon. The sun comes up behind it with every answer. */
+.sunrise {
+  position: absolute;
+  bottom: 100%;
+  inset-inline-start: 1.75rem;
+  overflow: hidden;
+  width: 5.75rem;
+  height: auto;
+}
+.sunrise > * {
+  animation: rise 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards;
+}
+@keyframes rise {
+  from {
+    transform: translateY(40px);
+  }
+}
+.sunrise[data-busy="true"] g path {
+  animation: glow 1s infinite alternate;
+}
+.sunrise g path:nth-child(2) {
+  animation-delay: 0.12s;
+}
+.sunrise g path:nth-child(3) {
+  animation-delay: 0.24s;
+}
+.sunrise g path:nth-child(4) {
+  animation-delay: 0.36s;
+}
+.sunrise g path:nth-child(5) {
+  animation-delay: 0.48s;
+}
+@keyframes glow {
+  to {
+    opacity: 0.25;
+  }
+}
+
+.words {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  animation: arrive 0.35s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+.line {
+  display: flex;
+  gap: 0.625rem;
+  margin-bottom: 0.75rem;
+}
+.line > :global(.icon) {
+  margin-top: 0.2rem;
+}
+.line[data-tone="stop"] {
+  color: var(--error);
+  font-weight: 700;
+}
+.line[data-tone="good"] {
+  color: var(--teal);
+  font-weight: 700;
+}
+.line[data-tone="fix"] {
+  font-weight: 700;
+}
+.line[data-tone="fix"] > :global(.icon),
+.line[data-tone="plain"] > :global(.icon) {
+  color: var(--error);
+}
+.hint {
+  margin-top: 0.5rem;
+  color: var(--soft);
+}
+.picture {
+  display: grid;
+  justify-items: center;
+  padding: 1.5rem 1rem;
+  border-radius: var(--corner);
+  background: var(--sand);
+  font-size: clamp(0.8rem, 3.8cqi, 1rem);
+}
+
+/* ---------- Answers ---------- */
+
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: 1rem;
+}
+.topics {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.topics button {
+  width: 100%;
+  border: 0;
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.or {
+  font-weight: 700;
+}
+.days {
+  display: grid;
+  gap: 0.75rem;
+}
+.date {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.part {
+  display: grid;
+  gap: 0.375rem;
+}
+.part label {
+  font-weight: 700;
+}
+.part input {
+  width: 5rem;
+  min-height: 4rem;
+  padding: 0.5rem 0.75rem;
+  border: 1.5px solid var(--edge);
+  border-radius: var(--corner);
+  background: var(--field);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+.part[data-part="year"] input {
+  width: 7.5rem;
+}
+.part[data-wrong="true"] input {
+  border: 2px solid var(--error);
+}
+.send {
+  margin-top: 1.25rem;
+}
+
+/* ---------- Under the answer ---------- */
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0 1rem;
+  padding: 0.5rem clamp(1.25rem, 6cqi, 2rem);
+  border-top: 1.5px solid var(--line);
+  font-size: 1.0625rem;
+}
+.foot > :global(.btn) {
+  margin-inline: -1rem;
+  font-size: 1.0625rem;
+}
+.how {
+  flex: 1 1 14rem;
+}
+.how summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 3.5rem;
+  border-radius: 0.5rem;
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+}
+.how summary::-webkit-details-marker {
+  display: none;
+}
+.how summary :global(.icon) {
+  width: 1.25rem;
+  height: 1.25rem;
+  transition: transform 0.2s;
+}
+.how[open] {
+  flex-basis: 100%;
+}
+.how[open] summary :global(.icon) {
+  transform: rotate(180deg);
+}
+.how ol {
+  display: grid;
+  gap: 0.625rem;
+  margin: 0.25rem 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+.how li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.625rem;
+  line-height: 1.4;
+}
+.how li :global(.icon) {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.1rem;
+  color: var(--teal);
+}
+.how small {
+  color: var(--soft);
+  font-size: 1rem;
+}
+.how li {
+  animation: arrive 0.3s backwards;
+}
+.how li:nth-child(2) {
+  animation-delay: 0.05s;
+}
+.how li:nth-child(3) {
+  animation-delay: 0.1s;
+}
+.how li:nth-child(4) {
+  animation-delay: 0.15s;
+}
+.how li:nth-child(5) {
+  animation-delay: 0.2s;
+}
+.how li:nth-child(6) {
+  animation-delay: 0.25s;
+}
+.how li:nth-child(7) {
+  animation-delay: 0.3s;
+}
+
+/* ---------- Ask by voice or in writing ---------- */
+
+.talk {
+  container: talk / inline-size;
+  margin-top: 1.25rem;
+}
+.talk form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+.talk [hidden] {
+  display: none;
+}
+.talk form > :global(.btn) {
+  min-height: 4.25rem;
+  color: var(--teal);
+}
+.quietSend {
+  border-color: transparent;
+  background: transparent;
+  color: var(--teal);
+}
+.listening {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  padding: 1.5rem;
+  border: 2.5px solid var(--teal);
+  border-radius: 1.5rem;
+  background: var(--field);
+  text-align: center;
+}
+.listening p {
+  font-size: 1.375rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.waves {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: 2.5rem;
+}
+.waves i {
+  width: 0.5rem;
+  height: 100%;
+  border-radius: 1rem;
+  background: var(--teal);
+  animation: wave 0.9s ease-in-out infinite alternate;
+}
+.waves i:nth-child(1),
+.waves i:nth-child(5) {
+  animation-delay: 0.45s;
+}
+.waves i:nth-child(2),
+.waves i:nth-child(4) {
+  animation-delay: 0.2s;
+}
+@keyframes wave {
+  from {
+    transform: scaleY(0.25);
+  }
+}
+
+@container talk (min-width: 30rem) {
+  .topics:has(li:nth-child(2)) :global(.topic) {
+    font-size: 1.375rem;
+  }
+  .talk form {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+/* On a laptop the plan grows beside the conversation, and the conversation stays in view. */
+@container page (min-width: 64rem) {
+  .page[data-plan="true"] .columns {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 7fr);
+    gap: 3.5rem;
+  }
+  .page[data-plan="true"] .left {
+    position: sticky;
+    top: 4.5rem;
+    align-self: start;
+  }
+}

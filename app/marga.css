@@ -1,0 +1,559 @@
+/* The Marga UI rulebook in CSS. Loaded once, in app/layout.tsx.
+   Colours, type and controls are set here, so every page looks the same. */
+
+/* ---------- Colour ---------- */
+
+:root {
+  color-scheme: light;
+
+  --paper: #fff9ef;
+  --ink: #101321;
+  --teal: #00584f;
+  --sun: #f58b00;
+  --edge: #76746e;
+  --error: #99291f;
+  --mint: #e7f6ec;
+  --sand: #fff1cf;
+  --sky: #dceff9;
+  --white: #ffffff;
+  --line: #c9c4b9;
+
+  --field: var(--white); /* inputs, outlined buttons and open panels */
+  --on-teal: var(--white); /* text on a teal button */
+  --teal-press: #003f38;
+  --soft: #4a4b55; /* supporting text */
+  --shadow: 0 1rem 2.5rem rgb(16 19 33 / 0.16);
+
+  --corner: 1rem;
+  --gutter: clamp(1rem, 3vw, 3rem);
+}
+
+/* At night Paper and Ink trade places. The other colours keep the same jobs and the same contrast. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --paper: #101321;
+  --ink: #fff9ef;
+  --teal: #74d8c6;
+  --sun: #ffa630;
+  --edge: #98958d;
+  --error: #ffb4a8;
+  --mint: #12342d;
+  --sand: #3b2d11;
+  --sky: #13314a;
+  --line: #3a3f56;
+
+  --field: #1b2036;
+  --on-teal: #05231f;
+  --teal-press: #a3ecde;
+  --soft: #c8c4ba;
+  --shadow: 0 1rem 2.5rem rgb(0 0 0 / 0.5);
+}
+
+/* ---------- Script fonts for language names and the sample notice. Each file holds only the letters we use. ---------- */
+
+@font-face { font-family: "Marga Scripts"; font-weight: 400; font-display: swap; src: url("/fonts/deva-400.woff2") format("woff2"); unicode-range: U+0900-097F; }
+@font-face { font-family: "Marga Scripts"; font-weight: 700; font-display: swap; src: url("/fonts/deva-700.woff2") format("woff2"); unicode-range: U+0900-097F; }
+@font-face { font-family: "Marga Scripts"; font-weight: 400; font-display: swap; src: url("/fonts/mlym-400.woff2") format("woff2"); unicode-range: U+0D00-0D7F; }
+@font-face { font-family: "Marga Scripts"; font-weight: 700; font-display: swap; src: url("/fonts/mlym-700.woff2") format("woff2"); unicode-range: U+0D00-0D7F; }
+@font-face { font-family: "Marga Scripts"; font-weight: 700; font-display: swap; src: url("/fonts/beng-700.woff2") format("woff2"); unicode-range: U+0980-09FF; }
+@font-face { font-family: "Marga Scripts"; font-weight: 700; font-display: swap; src: url("/fonts/guru-700.woff2") format("woff2"); unicode-range: U+0A00-0A7F; }
+@font-face { font-family: "Marga Scripts"; font-weight: 700; font-display: swap; src: url("/fonts/gujr-700.woff2") format("woff2"); unicode-range: U+0A80-0AFF; }
+@font-face { font-family: "Marga Scripts"; font-weight: 700; font-display: swap; src: url("/fonts/taml-700.woff2") format("woff2"); unicode-range: U+0B80-0BFF; }
+@font-face { font-family: "Marga Scripts"; font-weight: 700; font-display: swap; src: url("/fonts/telu-700.woff2") format("woff2"); unicode-range: U+0C00-0C7F; }
+@font-face { font-family: "Marga Scripts"; font-weight: 700; font-display: swap; src: url("/fonts/knda-700.woff2") format("woff2"); unicode-range: U+0C80-0CFF; }
+
+.scripts {
+  font-family: var(--font-latin), "Marga Scripts", system-ui, sans-serif;
+}
+
+/* ---------- Page ---------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* Text size changes the root, so every rem on every page grows with it. */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+html[data-text-size="large"] {
+  font-size: 125%;
+}
+html[data-text-size="largest"] {
+  font-size: 150%;
+}
+
+.marga {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family:
+    var(--font-latin), var(--font-devanagari), var(--font-bengali), var(--font-gurmukhi), var(--font-gujarati),
+    var(--font-tamil), var(--font-telugu), var(--font-kannada), var(--font-malayalam), system-ui, sans-serif;
+  font-size: 1.25rem;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  overflow-wrap: break-word;
+}
+
+/* Layout follows this container in rem, so larger text also moves to the simpler one-column layout. */
+.page {
+  container: page / inline-size;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.shell {
+  width: 100%;
+  max-width: 90rem;
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.task {
+  max-width: 47.5rem;
+  margin-inline: auto;
+  padding-block: 2rem 4rem;
+}
+.task > .btn.quiet:first-child {
+  margin-inline-start: -1rem;
+}
+
+h1,
+h2,
+h3,
+p,
+figure,
+blockquote,
+fieldset {
+  margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  line-height: var(--tight, 1.12);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+h1 {
+  font-size: calc(var(--heading, 1) * clamp(2rem, 1.4rem + 2.4cqi, 3rem));
+  font-weight: 800;
+}
+h2 {
+  font-size: calc(var(--heading, 1) * clamp(1.5rem, 1.2rem + 1.2cqi, 2rem));
+  font-weight: 800;
+}
+h3 {
+  font-size: calc(var(--heading, 1) * clamp(1.3rem, 7cqi, 2rem));
+  font-weight: 800;
+}
+p {
+  max-width: 60ch;
+}
+
+/* Indian scripts stand taller than Latin, and joined letters must not be spaced apart.
+   Words are also longer, so headings step down: --headline for the landing headline, --heading for the rest. */
+html:not(:lang(en)) {
+  --tight: 1.36;
+  --headline: 0.9;
+  --heading: 0.92;
+}
+html:lang(te),
+html:lang(kn) {
+  --headline: 0.8;
+  --heading: 0.88;
+}
+html:lang(ta),
+html:lang(ml) {
+  --headline: 0.7;
+  --heading: 0.8;
+}
+html:not(:lang(en)) :is(h1, h2, h3) {
+  letter-spacing: 0;
+}
+
+a {
+  color: var(--teal);
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
+  box-shadow: 0 0 0 4px var(--field);
+}
+
+.hidden-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip {
+  position: absolute;
+  z-index: 30;
+  top: 0.5rem;
+  left: var(--gutter);
+  transform: translateY(-200%);
+}
+.skip:focus {
+  transform: none;
+}
+
+/* ---------- Controls ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  min-height: 3.5rem;
+  padding: 0.5rem 1rem;
+  border: 1.5px solid var(--edge);
+  border-radius: var(--corner);
+  background: var(--field);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--fade, 0.18s),
+    border-color var(--fade, 0.18s),
+    color var(--fade, 0.18s);
+}
+.btn:hover {
+  border-color: var(--ink);
+}
+.btn:active {
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, currentcolor 30%, transparent);
+}
+.btn.primary {
+  min-height: 4rem;
+  padding-inline: 1.75rem;
+  border-color: var(--teal);
+  background: var(--teal);
+  color: var(--on-teal);
+}
+.btn.primary:hover {
+  border-color: var(--teal-press);
+  background: var(--teal-press);
+}
+.btn.secondary {
+  min-height: 4rem;
+  padding-inline: 1.75rem;
+  border: 2.5px solid var(--teal);
+  color: var(--teal);
+}
+.btn.secondary:hover {
+  background: var(--mint);
+}
+.btn.outline {
+  border: 2px solid var(--teal);
+  color: var(--teal);
+}
+.btn.outline:hover {
+  background: var(--mint);
+}
+.btn.quiet {
+  border-color: transparent;
+  background: transparent;
+}
+.btn.quiet:hover {
+  border-color: var(--edge);
+}
+
+.icon {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.row.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+/* The label sits inside the empty field, then moves up and stays readable while someone types. */
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  min-height: 4.25rem;
+  border: 1.5px solid var(--edge);
+  border-radius: var(--corner);
+  background: var(--field);
+}
+.field:focus-within {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
+  box-shadow: 0 0 0 4px var(--field);
+}
+.field input {
+  grid-area: 1 / 1;
+  align-self: stretch;
+  width: 100%;
+  min-width: 0;
+  padding: 1.6rem 0.5rem 0.4rem 1.25rem;
+  border: 0;
+  border-radius: inherit;
+  outline: 0;
+  box-shadow: none;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.4;
+}
+.field label {
+  grid-area: 1 / 1;
+  margin: 0.375rem 0.5rem 0.375rem 1.25rem;
+  color: var(--soft);
+  line-height: 1.3;
+  pointer-events: none;
+  transition:
+    transform 0.16s,
+    font-size 0.16s;
+}
+.field input:focus + label,
+.field input:not(:placeholder-shown) + label {
+  overflow: hidden;
+  font-size: 1rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transform: translateY(-1.05rem);
+}
+.field .send {
+  width: 3.5rem;
+  height: 3.5rem;
+  min-height: 0;
+  margin: 0.3125rem;
+  padding: 0;
+  border-radius: 0.75rem;
+}
+.field.wrong {
+  border: 2px solid var(--error);
+}
+.field-error {
+  margin-top: 0.5rem;
+  color: var(--error);
+  font-weight: 700;
+}
+
+.card {
+  padding: clamp(1.25rem, 4cqi, 2rem);
+  border: 1.5px solid var(--line);
+  border-radius: var(--corner);
+  background: var(--field);
+}
+
+.topic {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 6rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--corner);
+  color: var(--ink);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-decoration: none;
+}
+.topic > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.topic.mint {
+  background: var(--mint);
+}
+.topic.sand {
+  background: var(--sand);
+}
+.topic.sky {
+  background: var(--sky);
+}
+
+/* ---------- Read aloud: the part being read lights up, so a listener can follow along ---------- */
+
+[data-read] {
+  scroll-margin-block: 2rem 8rem; /* room for the Pause and Stop buttons at the bottom of the screen */
+}
+[data-reading] {
+  border-radius: 0.5rem;
+  background-color: color-mix(in srgb, var(--sun) 28%, transparent);
+  box-shadow: 0 0 0 0.35rem color-mix(in srgb, var(--sun) 28%, transparent);
+}
+a[data-reading],
+button[data-reading],
+.field[data-reading] {
+  border-radius: var(--corner);
+  background-color: revert-layer;
+  box-shadow: 0 0 0 0.35rem var(--sun);
+}
+
+/* ---------- Dialog ---------- */
+
+.dialog {
+  width: min(32rem, calc(100vw - 2rem));
+  padding: 2rem;
+  border: 0;
+  border-radius: 1.5rem;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+.dialog::backdrop {
+  background: rgb(16 19 33 / 0.6);
+}
+.dialog .actions {
+  margin-top: 1.5rem;
+}
+.dialog .btn {
+  flex: 1 1 12rem;
+}
+
+/* ---------- Screen sizes ---------- */
+
+@container page (max-width: 23rem) {
+  .topic {
+    gap: 0.5rem;
+    padding-inline: 0.75rem;
+    font-size: 1.125rem;
+  }
+}
+/* A phone with large text: the name of a topic gets its own line. */
+@container page (max-width: 19.9rem) {
+  .topic {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .topic > span {
+    order: 1;
+    flex-basis: 100%;
+  }
+}
+@container page (max-width: 17rem) {
+  .btn.primary:not(.send),
+  .btn.secondary {
+    padding-inline: 0.75rem;
+  }
+  .field label {
+    font-size: 1rem;
+  }
+}
+@container page (min-width: 26rem) {
+  .topic {
+    gap: 1.25rem;
+    min-height: 6.5rem;
+    padding-inline: 1.25rem;
+    font-size: calc(var(--heading, 1) * 1.5rem);
+  }
+}
+/* Three tiles side by side on a small laptop: the name of a topic gets its own line here too. */
+@container page (min-width: 60rem) and (max-width: 79rem) {
+  .topic {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem 1.25rem;
+    padding-block: 1.25rem;
+  }
+  .topic > span {
+    order: 1;
+    flex-basis: 100%;
+  }
+}
+
+@container page (max-width: 39.99rem) {
+  .row.actions {
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .row.actions > .btn {
+    width: 100%;
+  }
+}
+
+/* ---------- Movement ---------- */
+
+/* Colours glide when someone switches between light and dark. Zero specificity, so a part can set its own. */
+html.theme-changing {
+  --fade: 0.35s;
+}
+:where(html.theme-changing, html.theme-changing *) {
+  transition:
+    background-color 0.35s,
+    border-color 0.35s,
+    color 0.35s,
+    fill 0.35s,
+    stroke 0.35s;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.2s;
+}
+::view-transition-group(*) {
+  animation-duration: 0.4s;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+/* Nobody has to wait for a movement to end before the next tap. */
+::view-transition {
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::view-transition-old(root),
+  ::view-transition-new(root),
+  ::view-transition-group(*) {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* High-contrast mode paints a box behind every line of text, so headings need more room. */
+@media (forced-colors: active) {
+  html {
+    --tight: 1.36;
+  }
+  .btn,
+  .field,
+  .topic,
+  .card {
+    border: 2px solid;
+  }
+}
+
+/* On paper there is only the page itself. */
+@media print {
+  .marga {
+    background: none;
+  }
+  .page > header,
+  .page > footer,
+  .skip,
+  .no-print {
+    display: none !important;
+  }
+}

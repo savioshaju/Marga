@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import { PageFrame } from "@/components/PageFrame";
@@ -20,16 +20,28 @@ import s from "./Proof.module.css";
 export function Proof() {
   const { t } = useWords();
   const router = useRouter();
+  const warmed = useRef(false);
+  function prepareAsk() {
+    if (warmed.current) return;
+    warmed.current = true;
+    router.prefetch("/ask");
+  }
   return (
-    <PageFrame title={t("page.proof_title")}>
-      <p data-read>{t("page.proof_text")}</p>
+    <PageFrame title={t("page.proof_title")} wide>
+      <div className={s.intro}>
+        <p data-read>{t("page.proof_text")}</p>
+        <a className="btn outline" href="#tests-title">
+          {t("page.proof_tests")}
+          <Icon name="down" />
+        </a>
+      </div>
 
       <section className={s.part} aria-labelledby="samples-title">
         <h2 id="samples-title" data-read>
           {t("page.proof_samples")}
         </h2>
         <p data-read>{t("label.samples_invented")}</p>
-        <ul className={tiles.list}>
+        <ul className={tiles.list} onPointerEnter={prepareAsk} onFocus={prepareAsk}>
           {samples.map(({ id, docLang }) => (
             <li key={id}>
               <SampleTile
@@ -60,40 +72,70 @@ function LiveTests() {
   const { t } = useWords();
   const [rows, setRows] = useState<Row[]>([]);
   const [running, setRunning] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [total, setTotal] = useState(0);
+  const active = useRef<AbortController | null>(null);
+  useEffect(() => () => active.current?.abort(), []);
   const all = rows.flatMap((row) => row.results);
   const passed = all.filter((result) => result.passed).length;
 
   async function run() {
+    if (active.current) return;
+    const task = new AbortController();
+    active.current = task;
     setRunning(true);
+    setFailed(false);
     setRows([]);
     try {
       const { liveTests } = await import("@/lib/agent/tests");
+      if (task.signal.aborted) return;
+      setTotal(liveTests.length);
       for (const { test, run } of liveTests) {
         const results: Row["results"] = [];
         for (const { code } of languages) {
+          if (task.signal.aborted) return;
           const checks = await run(code).catch(() => []);
           results.push({ lang: code, passed: checks.length > 0 && checks.every((check) => check.passed) });
         }
+        if (task.signal.aborted) return;
         setRows((before) => [...before, { test, results }]);
+        // Let the browser paint the row and handle Cancel between batches of checks.
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
       }
+    } catch {
+      if (!task.signal.aborted) setFailed(true);
     } finally {
-      setRunning(false);
+      if (active.current === task) {
+        active.current = null;
+        setRunning(false);
+      }
     }
+  }
+
+  function cancel() {
+    active.current?.abort();
+    active.current = null;
+    setRows([]);
+    setRunning(false);
   }
 
   return (
     <section className={s.part} aria-labelledby="tests-title">
-      <h2 id="tests-title" data-read>
+      <h2 id="tests-title" tabIndex={-1} data-read>
         {t("page.proof_tests")}
       </h2>
       <p data-read>{t("page.proof_tests_text")}</p>
       <div className={`row actions ${s.run}`}>
-        <Button kind="primary" icon="play" onClick={run} disabled={running}>
+        <Button kind="primary" icon={running ? "clock" : "play"} onClick={run} disabled={running} data-read>
           {t(running ? "page.proof_running" : "page.proof_run")}
         </Button>
+        {running && <Button kind="quiet" onClick={cancel}>{t("button.cancel")}</Button>}
       </div>
+      {running && <progress value={total ? rows.length : undefined} max={total || 1} aria-labelledby="tests-title" />}
+      {failed && <p className="field-error" role="alert">{t("error.went_wrong")}</p>}
       <p className={s.sum} role="status">
-        {!running && all.length > 0 && t("page.proof_all_passed", { done: String(passed), all: String(all.length) })}
+        {running && t("page.proof_running")}
+        {!running && !failed && all.length > 0 && t("page.proof_all_passed", { done: String(passed), all: String(all.length) })}
       </p>
       {rows.length > 0 && <Results rows={rows} />}
     </section>

@@ -1,9 +1,32 @@
+.intro {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+.intro p {
+  font-size: clamp(1.25rem, 1rem + 0.55cqi, 1.5rem);
+}
 .part {
   container: talk / inline-size;
-  margin-top: 3rem;
+  margin-top: clamp(1.75rem, 3.5cqi, 3rem);
+  padding-top: clamp(1.5rem, 3cqi, 2.5rem);
+  border-top: 1.5px solid var(--line);
 }
 .part > p {
   margin-top: 0.5rem;
+  color: var(--soft);
+}
+.part > :global(.field-error) {
+  color: var(--error);
+}
+.part > progress {
+  display: block;
+  width: 100%;
+  margin-top: 1rem;
+  height: 0.75rem;
+  accent-color: var(--teal);
 }
 .run {
   margin-top: 1.25rem;
@@ -17,6 +40,10 @@
   color: var(--teal);
   font-size: 1.5rem;
   font-weight: 800;
+  margin-bottom: 1rem;
+}
+.sum:empty {
+  margin: 0;
 }
 
 .results,
@@ -93,4 +120,22 @@
 }
 .trial b {
   flex: none;
+}
+
+/* A large screen shows the samples in bigger tiles and the results side by side. */
+@container talk (min-width: 54rem) {
+  .part > ul:not(.results) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+}
+@container talk (min-width: 68rem) {
+  .part > ul:not(.results) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .results {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 4rem;
+  }
 }

@@ -10,7 +10,7 @@ export function Milestone({ number, done = false }: { number: number; done?: boo
         <path className={s.cap} d="M7 38v-6a25 25 0 0 1 50 0v6z" />
         <path className={s.rim} d="M7 77V32a25 25 0 0 1 50 0v45z" />
         {done ? (
-          <path className={s.tick} d="m21 58 8 8 15-17" />
+          <path className={s.tick} pathLength="1" d="m21 58 8 8 15-17" />
         ) : (
           <text x="32" y="67" textAnchor="middle">
             {number}

@@ -1,6 +1,6 @@
 .story {
   --between: 2rem;
-  padding-block: 4rem 1rem;
+  padding-block: clamp(2.5rem, 6cqi, 5rem) 1rem;
 }
 .intro {
   display: grid;
@@ -9,6 +9,9 @@
 }
 .intro h2 {
   font-size: calc(var(--heading, 1) * clamp(1.4rem, 8.2cqi, 3rem));
+}
+.intro p {
+  color: var(--soft);
 }
 .layout {
   display: grid;
@@ -24,8 +27,12 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
-  gap: 1.5rem;
+  gap: 1.25rem;
   width: min(100%, 30rem);
+}
+.source > :global(.btn) {
+  color: var(--teal);
+  text-decoration: underline;
 }
 .notice {
   position: relative;
@@ -153,6 +160,12 @@
 @container page (max-width: 22rem) {
   .notice {
     padding: 1.5rem 1.125rem;
+    transform: none;
+  }
+  .stamp {
+    position: static;
+    width: fit-content;
+    margin: 0 0 0.5rem auto;
   }
   .notice .name {
     font-size: 1.25rem;
@@ -167,7 +180,11 @@
 @container page (min-width: 60rem) {
   .story {
     --between: 4.5rem;
-    padding-block: 6rem 2rem;
+    padding-bottom: 2rem;
+  }
+  .intro {
+    justify-items: center;
+    text-align: center;
   }
   .layout {
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
@@ -175,10 +192,14 @@
   }
   /* The notice stays beside the answers that come from it. */
   .source {
-    position: sticky;
-    top: 2rem;
     align-self: start;
     justify-self: end;
+  }
+  @media (min-height: 44rem) {
+    .source {
+      position: sticky;
+      top: 1.5rem;
+    }
   }
   .notice {
     padding: 2.25rem 2.25rem 2.75rem;

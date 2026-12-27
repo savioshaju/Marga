@@ -8,19 +8,24 @@ type Props = {
   reading: Reading;
   /** Marks the lines that a detail was read from, as with a highlighter pen. */
   marked?: boolean;
+  /** While checking a detail, draw attention to just its original line. */
+  active?: string | null;
 };
 
 /**
  * Draws an invented document from its own words. It is always stamped SAMPLE, in the reader's language.
  * Every size is in em, so a small font size gives a small picture of the same document.
  */
-export function SampleDocument({ reading, marked = false }: Props) {
+export function SampleDocument({ reading, marked = false, active }: Props) {
   const { t } = useWords();
   const { docType, docLang, text, readable, details } = reading;
   const [title = "", ...lines] = text.split("\n");
   const isCard = docType === "old_licence" || docType === "ration_card";
   const isForm = docType.startsWith("form_") || docType === "other_form";
-  const wasRead = (line: string) => marked && details.some((detail) => detail.original === line);
+  const mark = (line: string) =>
+    marked && details.some((detail) => detail.original === line)
+      ? <mark data-muted={!!active && active !== line}>{line}</mark>
+      : line;
 
   if (docType === "photo") {
     return (
@@ -32,17 +37,16 @@ export function SampleDocument({ reading, marked = false }: Props) {
   return (
     <figure className={`${s.paper} ${isCard ? s.card : isForm ? s.form : ""}`} data-blurred={!readable}>
       <figcaption className={s.stamp}>{t("label.sample")}</figcaption>
-      <div className={`scripts ${s.words}`} lang={docLang}>
+      <div className={s.words} lang={docLang}>
         {isCard ? <Portrait /> : !isForm && <Seal />}
         {readable ? (
           <>
-            <p className={s.title}>{title}</p>
+            <p className={s.title}>{mark(title)}</p>
             {lines.map((line, i) => {
-              const words = wasRead(line) ? <mark>{line}</mark> : line;
               const isField = isForm && !/[:₹.]|OTP/.test(line) && i > 0;
               return (
                 <p key={line} className={isField ? s.blank : docType === "scholarship_notice" && i === 0 ? s.name : undefined}>
-                  {words}
+                  {mark(line)}
                 </p>
               );
             })}

@@ -19,7 +19,8 @@ const scripts: [RegExp, string][] = [
   [/[\u0D00-\u0D7F]/g, "ml"],
   [/[\u0900-\u097F]/g, "hi"], // Hindi and Marathi share this script
 ];
-const marathi = /(आहे|नाही|माझ|मला|तुम्ह|काय|किती|कसे|कधी|कुठे|पाहिजे|झाल)/;
+const marathi = /(आहे|नाही|माझ|मला|तुम्ह|काय|किती|कसे|कधी|कुठे|पाहिजे|झाल|लायसन्स|ड्रायव्हिंग|दाखला|शिष्यवृत्ती|ळ)/;
+const hindi = /(है|हैं|हूँ|हूं|नहीं|मेर|मुझ|आप|क्या|कितन|कैसे|कहाँ|कहां|चाहिए|गया|गई|हुआ|और|लाइसेंस|ड्राइविंग|छात्रवृत्ति|प्रमाण पत्र)/;
 
 // Small words that people use in almost every sentence, typed in English letters.
 const typed: Record<string, string> = {
@@ -43,8 +44,9 @@ export function findLanguage(text: string): LanguageFound {
     if (count > best.count) best = { lang, count };
   }
   if (best.count > 1) {
-    const lang = best.lang === "hi" && marathi.test(text) ? "mr" : best.lang;
-    return { lang, englishLetters: false, sure: "high" };
+    const isMarathi = best.lang === "hi" && marathi.test(text);
+    const sure = best.lang !== "hi" || isMarathi || hindi.test(text);
+    return { lang: isMarathi ? "mr" : best.lang, englishLetters: false, sure: sure ? "high" : "low" };
   }
 
   const words = text.toLowerCase().match(/[a-z]+/g) ?? [];

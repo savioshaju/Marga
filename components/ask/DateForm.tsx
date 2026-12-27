@@ -4,7 +4,8 @@ import { useId, useRef, useState } from "react";
 import { Button } from "@/components/Button";
 import { useDay } from "@/components/words/useDay";
 import { useWords } from "@/components/words/WordsProvider";
-import { addDays, isDay, todayInIndia, weekdayOf } from "@/lib/planner/dates";
+import { toDate } from "@/lib/agent/parts";
+import { addDays, todayInIndia, weekdayOf } from "@/lib/planner/dates";
 import s from "./Ask.module.css";
 
 /** Offices are closed on Sunday, so a suggested day is never one. */
@@ -37,7 +38,13 @@ export function DateForm({ suggest = false, onDay }: Props) {
             </Button>
           );
         })}
-        <Button onClick={() => setTyping(true)} data-read>
+        <Button
+          onClick={() => {
+            setTyping(true);
+            requestAnimationFrame(() => form.current?.querySelector("input")?.focus());
+          }}
+          data-read
+        >
           {t("label.other_day")}
         </Button>
       </div>
@@ -49,10 +56,11 @@ export function DateForm({ suggest = false, onDay }: Props) {
       const field = form.current!.elements.namedItem(name) as HTMLInputElement;
       return field.value.trim();
     });
-    const date = `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
-    if (isDay(date)) return onDay(date);
+    const date = toDate(`${day}/${month}/${year}`);
+    if (date) return onDay(date);
     setWrong(true);
-    (form.current!.elements.namedItem("day") as HTMLInputElement).focus();
+    const fields = Array.from(form.current!.querySelectorAll("input"));
+    (fields.find((field) => !field.value.trim()) ?? fields[0]).focus();
   }
 
   const parts = [
@@ -61,7 +69,14 @@ export function DateForm({ suggest = false, onDay }: Props) {
     { name: "year", label: t("label.year"), length: 4 },
   ];
   return (
-    <form ref={form} action={send} noValidate>
+    <form
+      ref={form}
+      onSubmit={(event) => {
+        event.preventDefault();
+        send();
+      }}
+      noValidate
+    >
       <div className={s.date}>
         {parts.map(({ name, label, length }) => (
           <div key={name} className={s.part} data-part={name} data-wrong={wrong}>

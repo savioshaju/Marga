@@ -55,7 +55,6 @@ export function Headline() {
                 key={code}
                 lang={code}
                 style={{ "--i": i } as CSSProperties}
-                onAnimationEnd={i === passing.length - 1 ? () => setOpening(false) : undefined}
               >
                 {words}
               </span>

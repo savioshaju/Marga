@@ -1,3 +1,7 @@
+/* The tiles follow the width of this box, so they fit on a wide page and in a narrow column. */
+.box {
+  container: page / inline-size;
+}
 .list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

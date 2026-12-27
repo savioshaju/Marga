@@ -16,7 +16,7 @@
 }
 .row {
   display: grid;
-  grid-template-columns: repeat(5, auto);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   margin: 0;
   padding: 0;
   list-style: none;
@@ -38,21 +38,40 @@
   cursor: pointer;
 }
 .row span {
+  max-width: 100%;
+  overflow-wrap: anywhere;
   padding: 0.35em 0.4em;
   border-radius: 0.75rem;
-  transition: background-color 0.18s;
+  transition: background-color var(--fast), color var(--fast);
 }
-.row button:hover span {
+.row button:is(:hover, :focus-visible):not([aria-pressed="true"]) span {
   background: rgb(255 255 255 / 0.16);
 }
 .row button[aria-pressed="true"] span {
   background: var(--chosen);
   color: var(--on-chosen);
+  view-transition-name: chosen-language;
 }
-
-@container page (max-width: 23rem) {
+.band :global(.field-error) {
+  background: var(--paper);
+  border-radius: var(--corner);
+  padding: 0.5rem 1rem;
+}
+@container page (min-width: 32rem) {
   .row {
-    grid-template-columns: repeat(3, auto);
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+@container page (min-width: 22rem) and (max-width: 31.99rem) {
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    column-gap: 0.25rem;
+  }
+  .row li {
+    flex: 1 0 auto;
+    max-width: 40%;
   }
 }
 @container page (min-width: 60rem) {
@@ -62,13 +81,14 @@
   .row {
     display: flex;
     justify-content: space-between;
+    flex-wrap: wrap;
     margin-inline: -0.75rem;
   }
   .row button {
     font-size: 1.25rem;
   }
   .row span {
-    padding-inline: 0.75rem;
+    padding-inline: clamp(0.375rem, 0.8cqi, 0.75rem);
   }
 }
 

@@ -8,7 +8,8 @@ export function useSample(id: string): Reading | null {
   const [reading, setReading] = useState<Reading | null>(null);
   useEffect(() => {
     let wanted = true;
-    readSample(id).then((found) => wanted && setReading(found));
+    // Keep the labelled tile available if a preview fails. Opening it can retry the reading.
+    readSample(id).then((found) => wanted && setReading(found)).catch(() => {});
     return () => {
       wanted = false;
     };

@@ -37,6 +37,9 @@ const { compareOfficialLine, computeRuleState, checkRuleUrl } = await import(
 const { buildReminderRows, formatReminderMessage } = await import(
   "../lib/reminders/index.ts"
 );
+const { buildGoogleCalendarUrl, buildIcsContent } = await import(
+  "../lib/reminders/calendar.ts"
+);
 const {
   GUEST_ACCOUNT,
   ACCOUNT_STORAGE_KEY,
@@ -589,4 +592,30 @@ test("P10: account helpers handle guest fallback, storage keys, and guest migrat
   // Clear resets back to guest
   assert.deepEqual(clearAccount(mockStorage), GUEST_ACCOUNT);
   assert.equal(mockStorage.getItem(ACCOUNT_STORAGE_KEY), null);
+});
+
+test("Calendar: builds Google Calendar URL and RFC 5545 .ics with 2-day alarm", () => {
+  const event = {
+    uid: "paper-scholarship-income_certificate-2027-02-06",
+    title: "Apply: Income certificate (Marga)",
+    date: "2027-02-06",
+    description: "Where: Sample Village Office\nCarry: Ration card",
+    location: "Sample Village Office",
+    alarmDaysBefore: 2,
+  };
+
+  const url = buildGoogleCalendarUrl(event);
+  assert.ok(url.startsWith("https://calendar.google.com/calendar/render?"));
+  assert.ok(url.includes("action=TEMPLATE"));
+  assert.ok(url.includes("dates=20270206%2F20270207"));
+  assert.ok(url.includes("Apply%3A+Income+certificate"));
+  assert.ok(url.includes("Sample+Village+Office"));
+
+  const ics = buildIcsContent([event]);
+  assert.ok(ics.startsWith("BEGIN:VCALENDAR\r\n"));
+  assert.ok(ics.includes("DTSTART;VALUE=DATE:20270206\r\n"));
+  assert.ok(ics.includes("DTEND;VALUE=DATE:20270207\r\n"));
+  assert.ok(ics.includes("BEGIN:VALARM\r\nTRIGGER:-P2D\r\n"));
+  assert.ok(ics.includes("Where: Sample Village Office\\nCarry: Ration card"));
+  assert.ok(ics.endsWith("END:VCALENDAR\r\n"));
 });

@@ -13,6 +13,8 @@ import type { Journey, Paper } from "@/lib/agent/types";
 import { countBack } from "@/lib/planner/lastSafeDay";
 import { refOf } from "@/lib/planner/makePlan";
 import type { Plan, PlanItem } from "@/lib/planner/types";
+import type { CalendarEvent } from "@/lib/reminders/calendar";
+import { AddToCalendar } from "./AddToCalendar";
 import { DayStrip } from "./DayStrip";
 import { OfficialPage } from "./OfficialPage";
 import { PlanHeading } from "./PlanHeading";
@@ -51,6 +53,38 @@ export function PlanPath({ journey, asking, onHave, onChange, onChangeDay }: Pro
   const refs = (test: (rule: RuleRecord) => boolean) => rules.filter(test).map(refOf);
   const office = officeToApplyAt(plan.service, journey.place);
   const testRules = refs((rule) => rule.kind === "test_needed");
+
+  const goalEvent: CalendarEvent = {
+    uid: `goal-${plan.service}-${plan.neededBy}`,
+    title: `${t(`service.${plan.service}`)} deadline (Marga)`,
+    date: plan.neededBy,
+    description: `${t(`needed_by.${plan.neededByWhy}`)}. ${t("page.safety")}`,
+    location: office ?? t("label.college_office"),
+    alarmDaysBefore: 2,
+  };
+  const allCalendarEvents: CalendarEvent[] = [
+    ...plan.items
+      .filter((item) => item.state !== "ready" && item.lastSafeDay !== null)
+      .map((item) => ({
+        uid: `paper-${plan.service}-${item.paper}-${item.lastSafeDay}`,
+        title: `Apply: ${t(`paper.${item.paper}`)} (Marga)`,
+        date: item.lastSafeDay!,
+        description: [
+          item.getFrom ? `Where: ${item.getFrom}` : null,
+          item.link ? `Official page: ${item.link}` : null,
+          item.needs.length > 0
+            ? `Carry: ${item.needs.map((n) => t(`paper.${n}`)).join(", ")}`
+            : null,
+          item.rupees ? `Fee: Rs. ${item.rupees}` : null,
+          t("page.safety"),
+        ]
+          .filter(Boolean)
+          .join("\n"),
+        location: item.getFrom,
+        alarmDaysBefore: 2,
+      })),
+    goalEvent,
+  ];
   const dayRules =
     plan.neededByWhy === "chosen_day"
       ? refs((rule) => rule.kind === "time_window")
@@ -113,6 +147,12 @@ export function PlanPath({ journey, asking, onHave, onChange, onChangeDay }: Pro
             <p data-read>{t(`needed_by.${plan.neededByWhy}`)}</p>
             <div className={s.actions}>
               <SourceCards sources={dayRules} journey={journey} />
+              <AddToCalendar
+                event={goalEvent}
+                allEvents={allCalendarEvents}
+                label="Add plan to calendar"
+                filename={`marga-${plan.service}.ics`}
+              />
               {plan.neededByWhy === "chosen_day" && (
                 <Button kind="quiet" icon="undo" onClick={onChangeDay}>
                   {t("button.change")}
@@ -232,6 +272,30 @@ function Step({ item, isFirst, isAsked, journey, rules, onHave, onChange }: Step
       <div className={s.actions}>
         <SourceCards sources={item.sources} journey={journey} />
         {!isReady && <OfficialPage link={item.link} kind="quiet" />}
+        {!isReady && lastSafeDay && (
+          <AddToCalendar
+            event={{
+              uid: `paper-${journey.plan.service}-${paper}-${lastSafeDay}`,
+              title: `Apply: ${t(`paper.${paper}`)} (Marga)`,
+              date: lastSafeDay,
+              description: [
+                item.getFrom ? `Where: ${item.getFrom}` : null,
+                item.link ? `Official page: ${item.link}` : null,
+                item.needs.length > 0
+                  ? `Carry: ${item.needs.map((n) => t(`paper.${n}`)).join(", ")}`
+                  : null,
+                item.rupees ? `Fee: Rs. ${item.rupees}` : null,
+                t("page.safety"),
+              ]
+                .filter(Boolean)
+                .join("\n"),
+              location: item.getFrom,
+              alarmDaysBefore: 2,
+            }}
+            label="Calendar"
+            filename={`marga-${paper}.ics`}
+          />
+        )}
         {(state === "missing" || state === "fix") && (
           <Button kind="outline" icon="check" onClick={() => onHave(paper)}>
             {t("button.have_it_now")}

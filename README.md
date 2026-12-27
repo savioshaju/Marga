@@ -6,6 +6,42 @@
 - **Team Members:** Kishan Jayaprakash, Pranav Suresh, Savio Shaju, Vishakh M V
 - **Live Link:** _TBD (Stage 1 — published by Savio on Vercel, Mumbai region)_
 
+## Kishan Jayaprakash’s contributions
+
+I built the multilingual question, retrieval and speech features for Marga. A user can type a question in their own script or in Roman letters, clarify the state, check the cited government rule and listen to the answer.
+
+| Component | What I implemented | Technology |
+| --- | --- | --- |
+| [Language detection](language-demo/lib/language/detect.ts) | Detect 11 languages, handle short follow-ups and allow manual correction | TypeScript, script detection, character and word classifiers |
+| [Text preparation](language-demo/lib/language/transliterate.ts) and [speech](language-demo/lib/voice/mithi.ts) | Suggest spellings, transliterate Romanized text and read answers aloud in the browser | IndicXlit, Mithi Tiny, React |
+| [Retrieval](language-demo/lib/sources/rag.ts) | Combine exact keyword matches with semantic matches, filter by service and jurisdiction and check rule references against the local catalogue | BM25, Qdrant, Gemini Embedding 001, multilingual E5 small, ONNX Runtime |
+| [Answer generation](language-demo/lib/sources/flash-lite.ts) | Give Flash-Lite verified claims and use a template if the response changes them | Gemini Flash-Lite, Next.js, Node.js |
+| [Integration checks](language-demo/scripts/check-root.mjs) | Check state clarification, cited answers, retrieval providers and unsupported questions | Node.js assertions, Playwright for browser tests |
+
+The supported languages are English, Malayalam, Hindi, Tamil, Telugu, Kannada, Bengali, Marathi, Gujarati, Punjabi and Odia. See [my module notes](language-demo/KISHAN.md) for more detail.
+
+### Use the shared Qdrant cluster
+
+I indexed the 16 eligible government rules with Gemini. The indexer verified the exact point count in `marga_rules_b7538853f84272f59457` (768 dimensions). The matching E5 fallback collection is `marga_rules_b84f1123982ecd6b4848` (384 dimensions). The [vector store](language-demo/lib/sources/vectors.mjs) derives each name from the model, dimensions and rule content. Recheck the collection names after updating the catalogue.
+
+For this catalogue, teammates can skip indexing. Put the following in the repository root’s untracked `.env.local`, replacing the placeholders. Use a read-only key that can query both collections. Keep the write key with the index maintainer.
+
+```dotenv
+QDRANT_URL=<shared-cluster-https-url>
+QDRANT_API_KEY=<read-only-key>
+GEMINI_API_KEY=<server-key>
+```
+
+Run `npm run dev` from the root. Leave `RAG_EMBEDDINGS` unset for automatic Gemini selection. From a second terminal, run the following check against the running app. It can consume Gemini quota.
+
+```sh
+npm run test:rag -- --qdrant --gemini --flash-lite
+```
+
+The check covers 33 suggested questions in 11 languages. It requires hybrid Qdrant retrieval, verifies Gemini embeddings for answers with status `found` and requires at least one verified Flash-Lite response. A successful index count alone does not verify this request path.
+
+To test E5 separately, set `RAG_EMBEDDINGS=local`, restart and run `npm run test:rag -- --qdrant --e5`. Remove the override and restart to restore automatic selection. E5 needs its local model assets even when the vectors are hosted.
+
 ## Run the integrated app
 
 From a fresh clone with Node 22 or later and npm, run `npm run dev` in the repository root. Open [Ask](http://localhost:3000/ask). Try “How long does an income certificate take?” and answer the state question.

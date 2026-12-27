@@ -21,8 +21,19 @@ async function speakInLanguage(
 ) {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
   const clone = root.cloneNode(true) as HTMLElement;
-  clone.querySelectorAll("[data-no-tts]").forEach((el) => el.remove());
-  const rawText = (clone.innerText || clone.textContent || "").replace(/\s+/g, " ").trim();
+  clone
+    .querySelectorAll("[data-no-tts], button, .actions, details, nav, .hidden-text")
+    .forEach((el) => el.remove());
+  const textNodes = Array.from(clone.querySelectorAll<HTMLElement>("h1, h2, h3, p"))
+    .map((el) => (el.innerText || el.textContent || "").replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+  const rawText = (
+    textNodes.length > 0
+      ? textNodes.join(" ")
+      : clone.innerText || clone.textContent || ""
+  )
+    .replace(/\s+/g, " ")
+    .trim();
   if (!rawText) return;
 
   onState("reading");
@@ -141,21 +152,9 @@ export function QuickLinks({
 
   return (
     <>
-      <nav className={className} aria-label={getText("page.ask_title", lang)}>
-        {hasPage("/test/sources") && (
-          <a href={"/test/sources?lang=" + lang}>
-            <Icon name="shield" />
-            <span>{getText("page.ask_title", lang)} · 11</span>
-          </a>
-        )}
-        {hasPage("/form-help") && (
-          <a href={"/form-help?lang=" + lang}>
-            <Icon name="file" />
-            <span>{getText("button.form_help", lang)}</span>
-          </a>
-        )}
-        {target ? (
-          ttsState === "idle" ? (
+      <nav className={className} aria-label={getText("button.read_aloud", lang)}>
+        {target &&
+          (ttsState === "idle" ? (
             <button type="button" onClick={handleReadAloudClick}>
               <Icon name="speaker" />
               <span>{getText("button.read_aloud", lang)}</span>
@@ -171,15 +170,7 @@ export function QuickLinks({
                 <span>{t("button.stop")}</span>
               </button>
             </>
-          )
-        ) : (
-          hasPage("/test/language") && (
-            <a href={"/test/language?lang=" + lang}>
-              <Icon name="speaker" />
-              <span>{getText("button.read_aloud", lang)}</span>
-            </a>
-          )
-        )}
+          ))}
       </nav>
 
       {askLang && (

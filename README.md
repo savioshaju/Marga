@@ -1,10 +1,39 @@
-# Marga · Kishan branch
+# Marga | Multilingual government services
 
-Marga helps people find Indian government service guidance, inspect the source and listen in their language.
+I built the language tools, voice playback and retrieval-augmented generation (RAG) prototype in this branch. The goal is to help people ask questions in familiar language, hear the answer and check the government source behind it.
+
+## Language and voice
+
+I added language detection for English, Malayalam, Hindi, Tamil, Telugu, Kannada, Bengali, Marathi, Gujarati, Punjabi and Odia. The [language playground](http://127.0.0.1:3210/test/language) supports Romanized input, spelling suggestions, transliteration and manual language selection. It uses conversation context to interpret short follow-ups and Mithi Tiny to read answers aloud in the browser.
+
+On the [sources page](http://127.0.0.1:3210/test/sources), changing the interface language updates the three suggested questions. Users can inspect the official wording, follow citations and switch the reading language for supported answers.
+
+## How the RAG prototype works
+
+I built a [retrieval pipeline](language-demo/lib/sources/retrieve.ts) that matches questions to a service, location and topic. For example, after asking “How long does an income certificate take in Kerala?”, a user can ask “Validity?” without repeating the service.
+
+1. The [RAG endpoint](language-demo/app/api/rag/route.ts) looks for a matching local service listing or rule. Retrieval uses keywords, aliases and conversation context.
+2. The [answer generator](language-demo/lib/sources/answer.ts) checks the source version and builds cited claims from approved templates. It flags details that need office confirmation.
+3. The [AI connector](language-demo/lib/sources/rag.ts) can send verified claims to a separate Gemini endpoint. It accepts only responses that preserve the claims verbatim apart from whitespace. If the service fails or changes the wording, the local answer remains available.
+4. When local evidence is missing, the [web fallback](language-demo/lib/sources/web.ts) checks selected government pages. If the question is unclear or no verified evidence is available, the page asks for clarification or says “I don’t know.”
+
+The page shows whether the answer came from the local catalogue, Gemini Flash-Lite, a saved response, a fallback template or a live government page.
+
+## Knowledge base and current limits
+
+| Collection | Coverage |
+| --- | --- |
+| [Government service listings](language-demo/lib/sources/services.json) | 206 English records across all 28 states, including 192 directory entries and 14 specific guidance records |
+| [Versioned rules](language-demo/lib/sources/government.json) | 16 Kerala and national rules covering income certificates and driving licence renewal |
+| Live government search | Selected income certificate questions for Hyderabad and Ahmedabad |
+
+**RAG is a work in progress.** Coverage varies by state. A directory entry identifies where to go and may have no information about fees, eligibility or processing time. District guidance applies only to the district shown. Broader government search and translation of the English directory remain open work.
+
+Try “New ration card in Gujarat”, “Income certificate documents in Manipur” or “Land records in Uttar Pradesh”.
 
 ## Run locally
 
-Use a recent Node.js installation and npm. The first start downloads the pinned speech and transliteration assets.
+Install Node.js and npm, then run the following commands from the repository root.
 
 ```sh
 cd language-demo
@@ -12,32 +41,12 @@ npm ci
 npm run dev -- --port 3210
 ```
 
-Open [Sources](http://127.0.0.1:3210/test/sources) or the [language playground](http://127.0.0.1:3210/test/language).
+The first start downloads speech and transliteration assets. Local retrieval works without an API key. For optional Gemini responses, configure the server endpoint used by the [connector](language-demo/lib/sources/rag.ts) in the local environment. Keep the Gemini key on the separate AI server.
 
-## What this branch includes
+## Review and testing
 
-- Language detection, spelling assistance, transliteration and Mithi Tiny speech. See [language notes](language-demo/LANGUAGE-DETECTION.md).
-- Three example questions per language across 11 languages. Switch languages in the header to update them.
-- A [government service catalogue](language-demo/lib/sources/services.json) with 206 English records across 28 states. The 192 directory entries identify service pages or portals. Another 14 provide specific guidance. Coverage varies by state. District guidance applies only to the named district.
-- A separate [16-rule catalogue](language-demo/lib/sources/government.json) for Kerala and national income certificate and driving licence guidance, with multilingual answers and citations.
-- The sources page distinguishes local answers, Gemini Flash-Lite, cache hits, fallback templates and live government pages. Unsupported questions return a clarification or no verified answer.
+I added a review queue for public web evidence. It stores the source and proposed answer without the original question or visitor ID. To check a pending entry from the app directory, run `node scripts/review-government.mjs Hyderabad-apply`. Check the jurisdiction, effective date and an independent official source before repeating the command with `--reviewed`. Conflicting evidence stays pending. Approved web entries expire after 30 days.
 
-Try “New ration card in Gujarat”, “Income certificate documents in Manipur” or “Land records in Uttar Pradesh”. Browse by state for the full list. These examples reflect common tasks. No search frequency data was available.
+From `language-demo`, run `npx tsc --noEmit` and `npm test` with Chrome installed. Set `LIVE_GOV_TEST=1` to include live government lookups. Run `python scripts/audit-services.py` with requests and beautifulsoup4 installed to recheck the listed evidence. The audit does not test downstream government transactions.
 
-## Optional Gemini connection
-
-Run Savio’s AI server separately. Set GEMINI_API_KEY only on that server. In language-demo/.env.local set SAVIO_AI_URL=http://127.0.0.1:3100/api/ai if that is the server address. Restart the demo after configuration changes. Keep credentials out of GitHub.
-
-POST /api/rag accepts question and visitorId. The connector sends approved claims to the AI server and rejects changed wording apart from whitespace. Local templates still work without the server.
-
-## Evidence and review
-
-Live fallback checks selected income certificate questions against government pages for Hyderabad and Ahmedabad. It uses fixed searches and checks evidence on the destination page. It does not cover every district or service.
-
-Successful lookups queue public evidence in language-demo/.language-data/review without the visitor ID or question. From language-demo, run `node scripts/review-government.mjs Hyderabad-apply` to recheck a pending entry. Compare the answer, jurisdiction and operative date with independent official evidence. If sources conflict, leave the item pending. Only after manual review, repeat with `--reviewed` to update approved-web.json. Approved web answers expire after 30 days. Review changes before publishing.
-
-Run `python scripts/audit-services.py` with requests and beautifulsoup4 installed to recheck source listings. This checks listed evidence, not whether every downstream transaction works.
-
-## Tests
-
-Run `npx tsc --noEmit` and `npm test` from language-demo with Chrome installed. Set LIVE_GOV_TEST=1 to include live district lookups. Those tests require internet access.
+See the [language detection notes](language-demo/LANGUAGE-DETECTION.md) for model details and benchmark instructions.

@@ -1073,7 +1073,7 @@
   }
   /* The chat takes the larger part, the plan sidebar the rest when opened. */
   .page[data-plan-open="true"] .columns {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 23rem);
   }
   .page[data-state="talk"] .left,
   .page[data-state="talk"] .right {
@@ -1145,10 +1145,19 @@
   margin-inline-start: auto;
 }
 .rightClose {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   display: flex;
   justify-content: flex-end;
   padding-top: 0.5rem;
   margin-bottom: -0.5rem;
+  pointer-events: none;
+}
+.rightClose > button {
+  pointer-events: auto;
+  background: color-mix(in srgb, var(--field) 85%, var(--paper));
+  border-radius: 999px;
 }
 .confirmDialog {
   width: min(26rem, calc(100vw - 2rem));
@@ -1370,6 +1379,38 @@
 }
 .page[data-state="talk"] .dock .bar {
   box-shadow: 0 0.5rem 1.75rem rgb(16 19 33 / 0.1);
+}
+.quickLinks {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.5rem 1.125rem;
+  padding: 0.25rem 0.25rem 0;
+}
+.quickLinks a,
+.quickLinks button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--teal);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.quickLinks a:hover,
+.quickLinks button:hover {
+  text-decoration: underline;
+}
+.quickLinks :global(.icon) {
+  width: 1rem;
+  height: 1rem;
 }
 
 /* The message bar: show a paper, type, speak, send. The signs have their names for screen readers. */

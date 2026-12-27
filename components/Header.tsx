@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { UserMenu } from "./account/UserMenu";
 import { Button } from "./Button";
 import { LanguagePicker } from "./LanguagePicker";
@@ -16,6 +17,7 @@ import s from "./Header.module.css";
 export function Header({ landing = false }: { landing?: boolean }) {
   const { t } = useWords();
   const loggedIn = useLoggedIn();
+  const pathname = usePathname();
 
   return (
     <header className={`shell ${s.header}`} data-landing={landing}>
@@ -24,7 +26,7 @@ export function Header({ landing = false }: { landing?: boolean }) {
         <span>Marga</span>
       </Link>
       <div className={s.tools}>
-        <ReadAloud />
+        {pathname !== "/ask" && <ReadAloud />}
         <TextSizePicker />
         <div>
           <ThemeButton />

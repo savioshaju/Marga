@@ -5,7 +5,7 @@ import { Button } from "@/components/Button";
 import { hasPage } from "@/components/hasPage";
 import { Icon, type IconName } from "@/components/Icon";
 import { OfficialPage } from "@/components/plan/OfficialPage";
-import { SourceCards } from "@/lib/rag/Links";
+import { QuickLinks, SourceCards } from "@/lib/rag/Links";
 import { readNow } from "@/components/ReadAloud";
 import type { TextKey } from "@/components/words/files";
 import { useWords } from "@/components/words/WordsProvider";
@@ -74,6 +74,7 @@ export function Says({ about, isReply, keepKeyboard, aloud, busy, children }: Sa
       <div ref={box} className={s.words} aria-busy={busy}>
         {children}
       </div>
+      {!busy && <QuickLinks className={s.quickLinks} target={box} />}
       {busy && (
         <p className={s.thinking} role="status">
           {t("label.thinking")}

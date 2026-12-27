@@ -119,7 +119,7 @@ export default function HomePage() {
     {
       id: "welcome",
       role: "assistant",
-      text: "Hello! I'm Marga. Ask a question or tap + to upload a document or shrink a file (100 KB/page).",
+      text: "Hello! I'm Marga. Ask a question or tap + to upload a document.",
     },
   ]);
 
@@ -846,47 +846,21 @@ export default function HomePage() {
       style={{
         display: "flex",
         flexDirection: "column",
+        width: "100%",
         height: "100dvh",
         overflow: "hidden",
       }}
     >
-      <header
-        className="shell"
-        style={{
-          width: "100%",
-          flexShrink: 0,
-          display: "flex",
-          alignItems: "center",
-          paddingTop: "0.9rem",
-          paddingBottom: "0.9rem",
-          borderBottom: "1px solid var(--line)",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-          <svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true">
-            <circle cx="20" cy="22" r="12" fill="#F58B00" />
-            <path d="M4 28h32v4H4z" fill="#00584F" />
-          </svg>
-          <strong style={{ fontSize: "1.4rem", letterSpacing: "-0.02em" }}>
-            Marga
-          </strong>
-        </div>
-      </header>
-
       <main
-        className="shell"
         style={{
           width: "100%",
           flex: 1,
           minHeight: 0,
           display: "flex",
           flexDirection: "column",
-          paddingTop: "1rem",
-          paddingBottom: "1rem",
         }}
       >
         <section
-          className="task"
           style={{
             width: "100%",
             flex: 1,
@@ -894,9 +868,8 @@ export default function HomePage() {
             display: "flex",
             flexDirection: "column",
             background: "var(--white)",
-            border: "1px solid var(--line)",
-            borderRadius: 20,
-            padding: "1.25rem",
+            padding: "clamp(12px, 2vw, 24px)",
+            boxSizing: "border-box",
           }}
         >
           <h1
@@ -909,20 +882,27 @@ export default function HomePage() {
             Chat with Marga
           </h1>
 
-          {/* Scrollable messages area */}
+          {/* Scrollable messages area (full-width scroll, centered reading column) */}
           <div
             aria-live="polite"
             style={{
               flex: 1,
               minHeight: 0,
               overflowY: "auto",
-              display: "flex",
-              flexDirection: "column",
-              gap: "0.85rem",
-              paddingRight: "0.25rem",
               marginBottom: "1rem",
             }}
           >
+            <div
+              style={{
+                maxWidth: 820,
+                width: "100%",
+                margin: "0 auto",
+                display: "flex",
+                flexDirection: "column",
+                gap: "0.85rem",
+                paddingRight: "0.25rem",
+              }}
+            >
             {messages.map((m) => (
               <div
                 key={m.id}
@@ -1136,10 +1116,20 @@ export default function HomePage() {
               </p>
             )}
             <div ref={bottomRef} />
+            </div>
           </div>
 
-          {/* Pinned composer box */}
-          <form onSubmit={handleSend} style={{ flexShrink: 0, position: "relative" }}>
+          {/* Pinned composer box (centered, comfortable width) */}
+          <form
+            onSubmit={handleSend}
+            style={{
+              flexShrink: 0,
+              position: "relative",
+              maxWidth: 820,
+              width: "100%",
+              margin: "0 auto",
+            }}
+          >
             <input
               ref={fileInputRef}
               type="file"

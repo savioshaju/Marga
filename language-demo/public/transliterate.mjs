@@ -1,5 +1,6 @@
 // AI4Bharat IndicXlit, MIT. ONNX export by wasi-master. Model and runtime are hosted locally.
 import * as ort from "./mithi/vendor/ort/ort.wasm.min.mjs";
+import { makeDictionary, rankSpellings } from "./spelling-rank.mjs";
 
 const dir = "/mithi/indicxlit/";
 ort.env.wasm.numThreads = 1;
@@ -54,7 +55,7 @@ async function decode({encoder, decoder, s, t}, word, lang) {
   let k = new ort.Tensor("float32",new Float32Array(),[6,1,4,0,64]), v = k;
   let live = [{last:eos, text:"", score:0}];
   const finished = [];
-  const beam = 3;
+  const beam = 5;
   for (let step=0; step < 3*word.length+6 && live.length; step++) {
     const result = await decoder.run({...cross, token:ints(live.map(h=>h.last),[live.length,1]),
       pos:ints([step],[1]), self_k:k, self_v:v});
@@ -69,7 +70,7 @@ async function decode({encoder, decoder, s, t}, word, lang) {
     const next = [], parents = [];
     for (const {parent,last,score} of candidates.slice(0,beam*2)) {
       const text = live[parent].text;
-      if (last === eos) finished.push({text,score:score/(step+1)});
+      if (last === eos) finished.push({text:text.normalize("NFC"),score:score/(step+1)});
       else {
         next.push({last,score,text:text+t[last]});
         parents.push(parent);
@@ -82,24 +83,55 @@ async function decode({encoder, decoder, s, t}, word, lang) {
     live = next;
   }
   if (!finished.length) throw Error("No spelling found");
-  return finished.sort((a,b)=>b.score-a.score)[0].text.normalize("NFC");
+  return finished.sort((a,b)=>b.score-a.score)
+    .filter((item,i,list)=>list.findIndex(other=>other.text===item.text)===i)
+    .slice(0,beam);
+}
+
+// Retain only the most recent language pair. The model remains usable when
+// a dictionary is unavailable, including on browsers without gzip streams.
+const dictionaries = new Map();
+async function dictionary(lang) {
+  if (!Object.hasOwn(scripts,lang) || !scripts[lang]) throw Error("Unsupported language");
+  if (dictionaries.has(lang)) {
+    const hit = dictionaries.get(lang);
+    dictionaries.delete(lang);
+    dictionaries.set(lang,hit);
+    return hit;
+  }
+  try {
+    const response = await fetch("/dictionaries/"+lang+".json.gz",{signal:AbortSignal.timeout(6000)});
+    if (!response.ok) return null;
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    const stream = new Blob([bytes]).stream();
+    const body = bytes[0] === 31 ? stream.pipeThrough(new DecompressionStream("gzip")) : stream;
+    const dict = makeDictionary(lang,await new Response(body).json());
+    if (dictionaries.size >= 2) dictionaries.delete(dictionaries.keys().next().value);
+    dictionaries.set(lang,dict);
+    return dict;
+  } catch {
+    return null;
+  }
 }
 
 let model;
 let current;
 let work = Promise.resolve();
-self.onmessage = ({data:{id,lang,words}}) => {
+self.onmessage = ({data:{id,lang,words,inspect}}) => {
   current = id;
   if (!words) return;
   work = work.then(async () => {
     if (id !== current) return;
-    const sessions = await (model ??= initialize());
+    const [sessions, dict] = await Promise.all([model ??= initialize(),dictionary(lang)]);
     const output = [];
+    const candidates = [];
     for (const word of words) {
       if (id !== current) return;
-      output.push(await decode(sessions, word, lang));
+      const choices = await decode(sessions, word, lang);
+      if (inspect) candidates.push(choices);
+      output.push(rankSpellings(dict,word,choices)[0].text);
     }
-    if (id === current) self.postMessage({id,output});
+    if (id === current) self.postMessage({id,output,candidates,dictionaryLoaded:!!dict});
   }).catch(e => {
     model = undefined;
     if (id === current) self.postMessage({id,error:String(e.message)});

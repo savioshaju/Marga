@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { Icon, Wordmark } from "../../../components/Artwork";
 import { useLanguage } from "../../../components/LanguageProvider";
 import { languages, type Lang } from "../../../lib/language";
@@ -97,6 +98,7 @@ export default function LanguagePage() {
     <main>
       <h1>{t("label.title")}</h1>
       <p className="intro">{t("label.subtitle")}</p>
+      <Link href="/test/sources" lang="en" style={{color:"var(--teal)",fontSize:"1rem"}}>Find government sources →</Link>
       <div className="row">
         <label htmlFor="passage">{t("label.text")}</label>
         <button className="reset" onClick={() => edit(null)}>

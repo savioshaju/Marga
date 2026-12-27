@@ -1,0 +1,38 @@
+[
+  {
+    "age": 35,
+    "jurisdiction": "Chhattisgarh",
+    "context": "Endorsement of an existing licence, item 4",
+    "excerpt": "applicant age more than 35 years",
+    "url": "https://cgtransport.gov.in/EndosementofDrivingLicense.aspx",
+    "checkedOn": "2026-12-27",
+    "comparisonOnly": true
+  },
+  {
+    "age": 40,
+    "jurisdiction": "India",
+    "context": "Motor Vehicles Act, section 15(1). Statutory threshold includes 40. Direct PDF may redirect.",
+    "excerpt": "has attained the age of forty years",
+    "url": "https://www.indiacode.nic.in/bitstream/123456789/15636/1/a1988_59.pdf#page=17",
+    "checkedOn": "2026-12-27",
+    "comparisonOnly": true
+  },
+  {
+    "age": 50,
+    "jurisdiction": "Haryana",
+    "context": "Renewal checklist. Search-indexed government text. Direct connection unavailable, recheck before use.",
+    "excerpt": "Medical certificate in Form 1A (if the applicant > 50 years of age or the application is for transport vehicle)",
+    "url": "https://www.haryanatransport.gov.in/en/content/renewal-driving-licence-0",
+    "checkedOn": "2026-12-27",
+    "comparisonOnly": true
+  },
+  {
+    "age": 60,
+    "jurisdiction": "Bihar",
+    "context": "DTO services, page 2, item 2(b), renewal. State beta site.",
+    "excerpt": "Registered Medical Practitioner in case the age is above 60 years",
+    "url": "https://betastate.bihar.gov.in/file_2/FileUpload/2025/Jun/24-Jun-2025/29/DyPage/fb50b5bc-6ce5-4271-a5af-c8df172ad737.pdf#page=2",
+    "checkedOn": "2026-12-27",
+    "comparisonOnly": true
+  }
+]

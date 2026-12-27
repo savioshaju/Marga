@@ -1,4 +1,5 @@
 import profiles from "./profiles.json" with { type: "json" };
+import variants from "./variants.json" with { type: "json" };
 import type { Lang } from "./index";
 
 export type LanguageFound = {
@@ -79,10 +80,25 @@ for (const [lang, words] of Object.entries(cues)) {
   }
 }
 
+// Use a spelling hint before classification only if it is specific to one
+// language and does not conflict with a cue already used by another language.
+const canonical = new Map<string,string>();
+const seen = new Set<string>();
+for (const [lang, spellings] of Object.entries(variants)) {
+  for (const [alias,word] of Object.entries(spellings)) {
+    if (seen.has(alias)) { canonical.delete(alias); continue; }
+    seen.add(alias);
+    if (alias.length >= 4 && !hints.get(alias)?.some(l=>l!==lang)) canonical.set(alias,word);
+  }
+}
+function normalizeCue(word:string) {
+  return canonical.get(word) ?? word;
+}
+
 function latin(text: string): LanguageFound {
   const words = text.normalize("NFD").replace(/\p{M}/gu, "").replace(/([a-z])\1{2,}/g, "$1$1")
     .match(/[a-z]+/g)?.slice(0, 64) ?? [];
-  const useful = words.filter(word => !shared.has(word));
+  const useful = words.filter(word => !shared.has(word)).map(normalizeCue);
   if (!useful.length || useful.join("").length < 3) return {...uncertain};
   const scores = roman(useful);
   const matches = new Map<Lang, number>();
@@ -125,7 +141,7 @@ function compatible(text: string, previous: Lang) {
   if (!words.length || words.length > 4) return false;
   return words.every(word => {
     if (shared.has(word)) return true;
-    if (/^[a-z]+$/.test(word)) return hints.get(word)?.includes(previous);
+    if (/^[a-z]+$/.test(word)) return hints.get(normalizeCue(word))?.includes(previous);
     if (previous === "en") return false;
     const script = previous === "hi" || previous === "mr" ? "deva" : previous;
     return Array.from(word).every(c => scripts[script].test(c));

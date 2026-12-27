@@ -1,0 +1,36 @@
+{
+  "docType": "income_certificate",
+  "docLang": "ml",
+  "pages": 1,
+  "readable": true,
+  "readBy": "saved",
+  "noticeId": null,
+  "details": [
+    {
+      "name": "holder_name",
+      "value": "അനിൽ കുമാർ",
+      "original": "അനിൽ കുമാർ",
+      "lang": "ml",
+      "sure": "high",
+      "confirmed": true
+    },
+    {
+      "name": "issue_date",
+      "value": "2025-12-01",
+      "original": "01/12/2025",
+      "lang": "ml",
+      "sure": "high",
+      "confirmed": true
+    },
+    {
+      "name": "expiry_date",
+      "value": null,
+      "original": null,
+      "lang": "ml",
+      "sure": "high",
+      "confirmed": true
+    }
+  ],
+  "text": "SAMPLE - വരുമാന സർട്ടിഫിക്കറ്റ്. പേര്: അനിൽ കുമാർ. തീയതി: 01/12/2025.",
+  "isSample": true
+}

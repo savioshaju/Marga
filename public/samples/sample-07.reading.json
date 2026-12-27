@@ -1,0 +1,72 @@
+{
+  "docType": "scholarship_notice",
+  "docLang": "ml",
+  "pages": 1,
+  "readable": true,
+  "readBy": "saved",
+  "noticeId": "sample-scholarship",
+  "details": [
+    {
+      "name": "title",
+      "value": "മാതൃകാ സ്കോളർഷിപ്പ് 2027",
+      "original": "മാതൃകാ സ്കോളർഷിപ്പ് 2027",
+      "lang": "ml",
+      "sure": "high",
+      "confirmed": true
+    },
+    {
+      "name": "college_date",
+      "value": "2027-02-15",
+      "original": "കോളേജ് പരിശോധന 15/02/2027 വരെ",
+      "lang": "ml",
+      "sure": "high",
+      "confirmed": true
+    },
+    {
+      "name": "last_date",
+      "value": "2027-02-22",
+      "original": "അവസാന തീയതി 22/02/2027",
+      "lang": "ml",
+      "sure": "high",
+      "confirmed": true
+    },
+    {
+      "name": "certificate_from",
+      "value": null,
+      "original": null,
+      "lang": "ml",
+      "sure": "high",
+      "confirmed": true
+    },
+    {
+      "name": "fee_rupees",
+      "value": 0,
+      "original": "ഫീസ് ഇല്ല",
+      "lang": "ml",
+      "sure": "high",
+      "confirmed": true
+    },
+    {
+      "name": "eligibility",
+      "value": [
+        "വാർഷിക കുടുംബ വരുമാനം 2,50,000 രൂപയിൽ താഴെ"
+      ],
+      "original": "വാർഷിക കുടുംബ വരുമാനം 2,50,000 രൂപയിൽ താഴെ",
+      "lang": "ml",
+      "sure": "high",
+      "confirmed": true
+    },
+    {
+      "name": "papers",
+      "value": [
+        "income_certificate"
+      ],
+      "original": "വരുമാന സർട്ടിഫിക്കറ്റ്",
+      "lang": "ml",
+      "sure": "high",
+      "confirmed": true
+    }
+  ],
+  "text": "SAMPLE - മാതൃകാ സ്കോളർഷിപ്പ് 2027. കോളേജ് പരിശോധന 15/02/2027 വരെ. അവസാന തീയതി 22/02/2027. ഫീസ് ഇല്ല. വരുമാന സർട്ടിഫിക്കറ്റ്.",
+  "isSample": true
+}

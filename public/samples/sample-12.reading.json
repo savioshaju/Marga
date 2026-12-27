@@ -1,0 +1,44 @@
+{
+  "docType": "other_form",
+  "docLang": "en",
+  "pages": 1,
+  "readable": true,
+  "readBy": "saved",
+  "noticeId": null,
+  "details": [
+    {
+      "name": "form_name",
+      "value": "Instant Scholarship Fast-Track",
+      "original": "Instant Scholarship Fast-Track",
+      "lang": "en",
+      "sure": "high",
+      "confirmed": true
+    },
+    {
+      "name": "form_number",
+      "value": null,
+      "original": null,
+      "lang": "en",
+      "sure": "high",
+      "confirmed": true
+    },
+    {
+      "name": "web_address",
+      "value": "http://bit.ly/fake-gov-pay",
+      "original": "http://bit.ly/fake-gov-pay",
+      "lang": "en",
+      "sure": "high",
+      "confirmed": true
+    },
+    {
+      "name": "fee_rupees",
+      "value": 999,
+      "original": "Rs 999",
+      "lang": "en",
+      "sure": "high",
+      "confirmed": true
+    }
+  ],
+  "text": "SAMPLE - Instant Scholarship Fast-Track. Enter OTP and pay Rs 999 to UPI 9876543210@ybl. http://bit.ly/fake-gov-pay",
+  "isSample": true
+}

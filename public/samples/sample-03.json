@@ -1,0 +1,22 @@
+{
+  "id": "sample-03",
+  "title": "Income certificate, expired",
+  "docType": "income_certificate",
+  "docLang": "ml",
+  "file": "sample-03.svg",
+  "readingFile": "sample-03.reading.json",
+  "rightAnswers": [
+    {
+      "name": "holder_name",
+      "value": "അനിൽ കുമാർ"
+    },
+    {
+      "name": "issue_date",
+      "value": "2025-12-01"
+    },
+    {
+      "name": "expiry_date",
+      "value": null
+    }
+  ]
+}

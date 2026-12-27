@@ -1,0 +1,72 @@
+{
+  "docType": "scholarship_notice",
+  "docLang": "en",
+  "pages": 1,
+  "readable": true,
+  "readBy": "saved",
+  "noticeId": "sample-scholarship",
+  "details": [
+    {
+      "name": "title",
+      "value": "Sample Merit Scholarship 2027",
+      "original": "Sample Merit Scholarship 2027",
+      "lang": "en",
+      "sure": "high",
+      "confirmed": true
+    },
+    {
+      "name": "college_date",
+      "value": "2027-02-15",
+      "original": "College verification closes: 15 February 2027",
+      "lang": "en",
+      "sure": "high",
+      "confirmed": true
+    },
+    {
+      "name": "last_date",
+      "value": "2027-02-22",
+      "original": "Last date: 22 February 2027",
+      "lang": "en",
+      "sure": "high",
+      "confirmed": true
+    },
+    {
+      "name": "certificate_from",
+      "value": null,
+      "original": null,
+      "lang": "en",
+      "sure": "high",
+      "confirmed": true
+    },
+    {
+      "name": "fee_rupees",
+      "value": 0,
+      "original": "No fee",
+      "lang": "en",
+      "sure": "high",
+      "confirmed": true
+    },
+    {
+      "name": "eligibility",
+      "value": [
+        "Annual family income below Rs 2,50,000"
+      ],
+      "original": "Annual family income below Rs 2,50,000",
+      "lang": "en",
+      "sure": "high",
+      "confirmed": true
+    },
+    {
+      "name": "papers",
+      "value": [
+        "income_certificate"
+      ],
+      "original": "Income Certificate",
+      "lang": "en",
+      "sure": "high",
+      "confirmed": true
+    }
+  ],
+  "text": "SAMPLE - Sample Merit Scholarship 2027. College verification closes: 15 February 2027. Last date: 22 February 2027. Fee: No fee. Required: Income Certificate.",
+  "isSample": true
+}

@@ -1,0 +1,32 @@
+{
+  "id": "sample-06",
+  "title": "Scholarship notice in Hindi",
+  "docType": "scholarship_notice",
+  "docLang": "hi",
+  "file": "sample-06.svg",
+  "readingFile": "sample-06.reading.json",
+  "rightAnswers": [
+    {
+      "name": "title",
+      "value": "नमूना छात्रवृत्ति योजना 2027"
+    },
+    {
+      "name": "college_date",
+      "value": "2027-02-15"
+    },
+    {
+      "name": "last_date",
+      "value": "2027-02-22"
+    },
+    {
+      "name": "fee_rupees",
+      "value": 0
+    },
+    {
+      "name": "papers",
+      "value": [
+        "income_certificate"
+      ]
+    }
+  ]
+}

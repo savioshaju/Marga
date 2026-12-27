@@ -68,20 +68,29 @@ export function Ask() {
     [say],
   );
 
+  const openReading = useCallback(
+    async (reading: Reading, paper: Paper | null) => {
+      setSampleError(null);
+      setUpload(null);
+      from.current = "file";
+      if (reading.readable) await show(() => setWaiting({ reading, paper }));
+      else await send(shown(reading, paper));
+    },
+    [send],
+  );
+
   const openSample = useCallback(
     async (id: string, paper: Paper | null) => {
       setSampleError(null);
       setUpload(null);
       try {
         const reading = await readSample(id);
-        from.current = "file";
-        if (reading.readable) await show(() => setWaiting({ reading, paper }));
-        else await send(shown(reading, paper)); // nothing could be read, so there is nothing to confirm
+        await openReading(reading, paper);
       } catch {
         setSampleError({ id, paper });
       }
     },
-    [send],
+    [openReading],
   );
 
   // A sample that was opened on another page, such as the proof page.
@@ -261,6 +270,7 @@ export function Ask() {
           docType={upload.docType}
           paper={upload.paper}
           onSample={(id) => void openSample(id, upload.paper)}
+          onReading={(reading) => void openReading(reading, upload.paper)}
           onClose={() => setUpload(null)}
         />
       )}

@@ -1,0 +1,44 @@
+{
+  "docType": "form_2",
+  "docLang": "en",
+  "pages": 1,
+  "readable": true,
+  "readBy": "saved",
+  "noticeId": null,
+  "details": [
+    {
+      "name": "form_name",
+      "value": "Form 2",
+      "original": "FORM 2",
+      "lang": "en",
+      "sure": "high",
+      "confirmed": true
+    },
+    {
+      "name": "form_number",
+      "value": "Form 2",
+      "original": "FORM 2",
+      "lang": "en",
+      "sure": "high",
+      "confirmed": true
+    },
+    {
+      "name": "web_address",
+      "value": "https://parivahan.gov.in",
+      "original": "https://parivahan.gov.in",
+      "lang": "en",
+      "sure": "high",
+      "confirmed": true
+    },
+    {
+      "name": "fee_rupees",
+      "value": 200,
+      "original": "Rs 200",
+      "lang": "en",
+      "sure": "high",
+      "confirmed": true
+    }
+  ],
+  "text": "SAMPLE - FORM 2. Application for Renewal of Driving Licence. Portal: https://parivahan.gov.in. Official Fee: Rs 200.",
+  "isSample": true
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AuthCard, type AuthMode } from "@/components/account/AuthCard";
 import type { Lang } from "@/components/words/languages";
 import { useWords } from "@/components/words/WordsProvider";
@@ -13,11 +13,28 @@ export function Hero({ pointedAt }: { pointedAt: Lang | null }) {
   const { t } = useWords();
   const [authMode, setAuthMode] = useState<AuthMode | null>(null);
   const [cardMode, setCardMode] = useState<AuthMode>("login");
+  const [hasCard, setHasCard] = useState(false);
+  const opener = useRef<HTMLElement | null>(null);
 
   const openAuth = (mode: AuthMode) => {
+    opener.current = document.activeElement as HTMLElement | null;
+    setHasCard(true);
     setCardMode(mode);
     setAuthMode(mode);
   };
+
+  const closeAuth = () => {
+    setAuthMode(null);
+    // A moment later: at the very start of its return the headline does not count as visible yet.
+    setTimeout(() => opener.current?.focus({ preventScroll: true }), 80);
+  };
+
+  // The card stays on the page while it leaves, so it can be seen going.
+  useEffect(() => {
+    if (authMode !== null || !hasCard) return;
+    const later = setTimeout(() => setHasCard(false), 500);
+    return () => clearTimeout(later);
+  }, [authMode, hasCard]);
 
   return (
     <section className={s.hero} aria-labelledby="hero-title">
@@ -31,14 +48,14 @@ export function Hero({ pointedAt }: { pointedAt: Lang | null }) {
             <AccountButtons guest onOpenAuth={openAuth} />
           </div>
           <div className={s.authSlot} aria-hidden={authMode === null}>
-            {authMode !== null && (
+            {hasCard && (
               <AuthCard
                 mode={cardMode}
                 onModeChange={(next) => {
                   setCardMode(next);
                   setAuthMode(next);
                 }}
-                onClose={() => setAuthMode(null)}
+                onClose={closeAuth}
               />
             )}
           </div>

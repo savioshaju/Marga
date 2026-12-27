@@ -56,10 +56,15 @@ export function Says({ about, isReply, keepKeyboard, aloud, busy, children }: Sa
     seen.current = about;
     if (!isReply) return;
     if (!keepKeyboard) box.current!.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
-    // The person's own words go to the top, with the answer below them.
+    // The person's own words go to the top, with the answer below them. In a chat window only the chat scrolls.
     const thread = box.current!.closest<HTMLElement>(`.${s.thread}`)!;
-    const { top, bottom } = thread.getBoundingClientRect();
-    if (top < 0 || bottom > innerHeight) thread.scrollIntoView();
+    const log = thread.parentElement!;
+    if (log.scrollHeight > log.clientHeight + 1) {
+      log.scrollTo({ top: thread.offsetTop - 12, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+    } else {
+      const { top, bottom } = thread.getBoundingClientRect();
+      if (top < 0 || bottom > innerHeight) thread.scrollIntoView({ block: "nearest" });
+    }
     if (aloud) readNow(box.current!);
   }, [about, isReply, keepKeyboard, aloud, busy]);
 
@@ -111,7 +116,9 @@ export function Answer({ now, children }: AnswerProps) {
   const hintKey = need.kind === "detail" ? need.ask : null;
   const showKey = need.kind === "document" ? (need.docType === "old_licence" ? "show_licence" : "show_notice") : null;
   const hint = hintKey ?? showKey;
-  const done = need.kind === "done" && journey.plan !== null && headline === lines.at(-1);
+  // The page to apply on, a reminder and a slip belong to the summed-up plan, not to every reply after it.
+  const isSummary = /^reply\.(apply_by|too_late|all_ready|have_all)$/.test(lines.at(-1)?.key ?? "");
+  const done = need.kind === "done" && journey.plan !== null && headline === lines.at(-1) && isSummary;
   const official = journey.plan?.items.find((item) => item.state !== "ready" && item.link)?.link ?? null;
 
   return (

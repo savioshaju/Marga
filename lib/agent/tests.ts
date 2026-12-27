@@ -7,6 +7,7 @@ import * as parts from "./parts";
 import { mostMoves, runTurn } from "./runTurn";
 import { testWords } from "./testWords";
 import type { Journey, Reply, TestResult, UserMessage } from "./types";
+import { asksAbout, pickService, smallTalk } from "./understand";
 
 /** The story of our schema starts on this Monday. */
 const today = "2027-02-01";
@@ -195,6 +196,20 @@ export async function agentTests(): Promise<Check[]> {
   const challans = await play("en", [tap("button.go_on")], {}, { ...long.journey, whatIf: ["licence-test-challan@1"] });
   checks.push(check("A proposed rule never adds a fifth question", 4, challans.journey.questionsAsked));
 
+  // Misspelled words are still understood. A train ticket is turned down, and loose letters are not guessed at.
+  const said = async (words: string) => {
+    const { journey, last } = await play("en", [typed(words)]);
+    return { service: journey.service, text: last.text };
+  };
+  checks.push(
+    check("A missing letter is understood", "scholarship", (await said("i am applying for a scolarship")).service),
+    check("A wrong letter is understood", "licence_renewal", (await said("my driving lisence is old")).service),
+    check("A word cut short is understood", "income_certificate", (await said("I need an incom certificate")).service),
+    check("Something else is an invalid request", true, (await said("book a train ticket")).text.includes("invalid request")),
+    check("Loose letters are not understood", true, (await said("kd")).text.includes("did not understand")),
+    check("A greeting is only asked what is needed", false, (await said("hello")).text.includes("did not understand")),
+  );
+
   const unsure = await play("en", [tap("button.not_sure", "form_2")], {}, long.journey);
   const stateOf = (journey: Journey, paper: string) => journey.plan?.items.find((item) => item.paper === paper)?.state;
   const no = await play("en", [tap("button.no", "form_1a")], {}, long.journey);
@@ -221,6 +236,32 @@ export async function agentTests(): Promise<Check[]> {
     check("Another service: asks before it drops the plan", "question.new_plan", other.last.textKey),
     check("The old plan is still there", long.journey.plan, other.journey.plan),
   );
+
+  // The chat: a welcome, talk, and a question about the plan itself.
+  const applying = await play("en", [typed("I need to apply for a scholarship")]);
+  checks.push(check("A welcome says they can ask anything", true, applying.last.text.includes("ask me anything")));
+  const planned = await play("en", [await sample("sample-05"), tap("place.IN-KL"), date("2027-02-02")], {}, applying.journey);
+  const again = await play("en", [typed("I need to apply for a scholarship")], {}, planned.journey);
+  const which = await play("en", [typed("why you dont ask me for which scolarshiop im applying for")], {}, planned.journey);
+  const thanks = await play("en", [typed("ok thank you")], {}, planned.journey);
+  const who = await play("en", [typed("what can you do?")], {}, planned.journey);
+  checks.push(
+    check("The notice made a plan", true, planned.journey.plan !== null),
+    check("Applying again asks before dropping the plan", "question.new_plan", again.last.textKey),
+    check("Which scholarship: says which, and asks", true, which.last.text.includes("notice you showed") && which.last.textKey === "question.new_plan"),
+    check("Thanks is answered, not taken as yes", planned.journey.papers, thanks.journey.papers),
+    check("Thanks is answered", true, thanks.last.text.startsWith("You are welcome")),
+    check("Says what it can do", true, who.last.text.startsWith("I am Marga")),
+  );
+  // Every question the chat offers to tap is understood in every language.
+  for (const { code } of languages) {
+    const words = await fetchLanguage(code);
+    const missed = (["next", "papers", "fee", "deadline", "where", "days"] as const).filter((topic) => {
+      const asked = textFrom(words, `ask.${topic}`);
+      return asksAbout(asked) !== topic || pickService(asked) !== null || smallTalk(asked) !== null;
+    });
+    checks.push(check(`Offered questions are understood, ${code}`, [], missed));
+  }
 
   const asked = await play("en", [typed("How much is the fee?")], {}, long.journey);
   const noLine = await play("en", [typed("What colour is the licence?")], {}, long.journey);

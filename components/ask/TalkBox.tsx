@@ -16,12 +16,14 @@ type Props = {
   busy: boolean;
   /** True on the opening page, where the empty box shows what someone could ask. */
   examples: boolean;
+  /** True under a conversation, where it is the slim message bar of a chat. */
+  chat: boolean;
   onSay: (message: UserMessage) => Promise<boolean>;
   onUpload: () => void;
 };
 
 /** One box for everything: type it, say it or show a paper. Spoken words land in it first, so they can be corrected. */
-export function TalkBox({ busy, examples, onSay, onUpload }: Props) {
+export function TalkBox({ busy, examples, chat, onSay, onUpload }: Props) {
   const { t, lang } = useWords();
   const id = useId();
   const input = useRef<HTMLTextAreaElement>(null);
@@ -113,8 +115,51 @@ export function TalkBox({ busy, examples, onSay, onUpload }: Props) {
   }
 
   const listening = heard !== null;
+
+  // Keys let the same field and buttons change places when the opening box becomes a chat's message bar.
+  const write = (
+    <div key="write" className={s.write} data-read={t("label.type_question")}>
+      <textarea
+        ref={input}
+        id={id}
+        rows={1}
+        placeholder={chat ? t("label.type_question") : " "}
+        maxLength={500}
+        autoComplete="off"
+        enterKeyHint="send"
+        aria-invalid={problem === "error.empty_question"}
+        aria-describedby={problem ? `${id}-error` : undefined}
+        onInput={(event) => {
+          if (!event.currentTarget.value) wasSpoken.current = false;
+          setProblem(null);
+        }}
+        onFocus={() => setWriting(true)}
+        onBlur={(event) => setWriting(event.target.value !== "")}
+        onKeyDown={onKeyDown}
+      />
+      <label htmlFor={id}>{t("label.type_question")}</label>
+      {examples && <Example key={lang} paused={writing || listening} />}
+    </div>
+  );
+  const upload = (
+    <Button key="upload" kind="quiet" icon="upload" onClick={onUpload} disabled={busy} aria-haspopup="dialog" title={t("button.upload")} data-read>
+      {t("button.upload")}
+    </Button>
+  );
+  const speak = (
+    <Button key="speak" kind="quiet" icon="mic" onClick={start} disabled={busy} title={t("button.speak")} data-read>
+      {t("button.speak")}
+    </Button>
+  );
+  const submit = (
+    <button key="send" type="submit" className={`btn primary ${s.go}`} disabled={busy} aria-label={t("button.send_question")}>
+      <span>{t("button.send")}</span>
+      <Icon name="send" />
+    </button>
+  );
+
   return (
-    <div className={s.talk}>
+    <div className={s.talk} data-chat={chat}>
       {listening && (
         <div className={`${s.bar} ${s.listening}`} onKeyDown={(event) => event.key === "Escape" && cancel()}>
           <span className={s.waves} aria-hidden="true">
@@ -145,38 +190,7 @@ export function TalkBox({ busy, examples, onSay, onUpload }: Props) {
           void send();
         }}
       >
-        <div className={s.write} data-read={t("label.type_question")}>
-          <textarea
-            ref={input}
-            id={id}
-            rows={1}
-            placeholder=" "
-            maxLength={500}
-            autoComplete="off"
-            enterKeyHint="send"
-            aria-invalid={problem === "error.empty_question"}
-            aria-describedby={problem ? `${id}-error` : undefined}
-            onInput={(event) => {
-              if (!event.currentTarget.value) wasSpoken.current = false;
-              setProblem(null);
-            }}
-            onFocus={() => setWriting(true)}
-            onBlur={(event) => setWriting(event.target.value !== "")}
-            onKeyDown={onKeyDown}
-          />
-          <label htmlFor={id}>{t("label.type_question")}</label>
-          {examples && <Example key={lang} paused={writing || listening} />}
-        </div>
-        <Button kind="quiet" icon="upload" onClick={onUpload} disabled={busy} aria-haspopup="dialog" data-read>
-          {t("button.upload")}
-        </Button>
-        <Button kind="quiet" icon="mic" onClick={start} disabled={busy} data-read>
-          {t("button.speak")}
-        </Button>
-        <button type="submit" className={`btn primary ${s.go}`} disabled={busy} aria-label={t("button.send_question")}>
-          <span>{t("button.send")}</span>
-          <Icon name="send" />
-        </button>
+        {chat ? [upload, write, speak, submit] : [write, upload, speak, submit]}
       </form>
       {busy && examples && <p className={s.thinking} role="status">{t("label.thinking")}</p>}
       {problem && (

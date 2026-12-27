@@ -36,7 +36,90 @@ const services: [Service, string][] = [
   ],
 ];
 
-export const pickService = (text: string) => firstOf(text, services);
+/** Words of ours that people often misspell in English letters. */
+const spelled: [Service, string[]][] = [
+  ["scholarship", ["scholarship", "stipend"]],
+  ["licence_renewal", ["licence", "license", "driving"]],
+  ["income_certificate", ["income"]],
+];
+
+/** How many letters are wrong, missing, extra or swapped between two words. */
+function slips(a: string, b: string): number {
+  const rows = [Array.from({ length: b.length + 1 }, (_, j) => j)];
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) {
+      let fewest = Math.min(rows[i - 1][j] + 1, row[j - 1] + 1, rows[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) fewest = Math.min(fewest, rows[i - 2][j - 2] + 1);
+      row.push(fewest);
+    }
+    rows.push(row);
+  }
+  return rows[a.length][b.length];
+}
+
+/** One slip is forgiven in a word of five letters or more, two in a very long one. */
+const near = (word: string, meant: string) => slips(word, meant) <= (meant.length >= 9 ? 2 : 1);
+
+/** "Scolarship", "lisence" or "scholar ship" still say what is needed. */
+function misspelled(text: string): Service | null {
+  const words = clean(text).match(/[a-z]+/g) ?? [];
+  const tried = [...words, ...words.slice(1).map((word, i) => words[i] + word)];
+  return (
+    spelled.find(([, meant]) =>
+      meant.some((one) => tried.some((word) => word.length >= 4 && (near(word, one) || near(word.replace(/s$/, ""), one)))),
+    )?.[0] ?? null
+  );
+}
+
+export const pickService = (text: string) => firstOf(text, services) ?? misspelled(text);
+
+/** Things Marga is sometimes asked for and does not do. Other government services are caught by the refusals. */
+export const isOutside = (text: string) =>
+  has(
+    clean(text),
+    "ticket|train|flight|hotel|taxi|weather|movie|song|music|game|cricket|joke|news|recipe|food|pizza|shopping|recharge|loan|टिकट|मौसम|ट्रेन|ടിക്കറ്റ്|കാലാവസ്ഥ|സിനിമ|டிக்கெட்|வானிலை|టికెట్|వాతావరణం|ಟಿಕೆಟ್|ಹವಾಮಾನ|টিকিট|আবহাওয়া|तिकीट|हवामान|ટિકિટ|હવામાન|ਟਿਕਟ|ਮੌਸਮ",
+  );
+
+/** A greeting or a call for help is not a failed request: Marga simply asks what is needed. */
+export const isGreeting = (text: string) =>
+  text.trim().split(/\s+/).length <= 4 &&
+  has(
+    clean(text),
+    "hi|hello|hey|hlo|hai|namaste|namaskar|good morning|good evening|help|नमस्ते|നമസ്കാരം|வணக்கம்|నమస్కారం|ನಮಸ್ಕಾರ|নমস্কার|નમસ્તે|ਸਤ ਸ੍ਰੀ ਅਕਾਲ",
+  );
+
+/** Words said to Marga itself: thanks, "who are you?", a greeting. Null when the message is about something else. */
+export function smallTalk(text: string): "thanks" | "about" | "hello" | null {
+  if (text.trim().split(/\s+/).length > 7 || pickService(text)) return null;
+  const cleaned = clean(text);
+  if (has(cleaned, "thank|thanks|thank you|thankyou|thx|dhanyavad|shukriya|nandri|nanni|धन्यवाद|शुक्रिया|आभार|നന്ദി|நன்றி|ధన్యవాద|ಧನ್ಯವಾದ|ধন্যবাদ|આભાર|ધન્યવાદ|ਧੰਨਵਾਦ|ਸ਼ੁਕਰੀਆ")) return "thanks";
+  if (
+    has(
+      cleaned,
+      "who are you|what are you|your name|what can you do|what do you do|how can you help|can you help|help me|तुम कौन|आप कौन|क्या कर सकत|മദദ്|ആരാണ്|എന്ത് ചെയ്യാൻ|நீ யார்|நீங்கள் யார்|என்ன செய்ய முடியும்|ఎవరు మీరు|మీరు ఎవరు|ఏం చేయగల|ನೀವು ಯಾರು|ಏನು ಮಾಡಬಹುದು|আপনি কে|কী করতে পার|तुम्ही कोण|काय करू शकत|તમે કોણ|શું કરી શક|ਤੁਸੀਂ ਕੌਣ|ਕੀ ਕਰ ਸਕ",
+    )
+  )
+    return "about";
+  return isGreeting(text) ? "hello" : null;
+}
+
+/** Asking which one, as in "which scholarship is this for?" */
+export const asksWhich = (text: string) =>
+  has(clean(text), "which|कौन|किस|कोणत|ഏത്|ഏതു|எந்த|ఏ |ఏది|ಯಾವ|কোন|કઈ|કયા|ਕਿਹੜ");
+
+/** Saying that one wants to apply, which is how a new journey is usually begun. */
+export const wantsToApply = (text: string) =>
+  has(
+    clean(text),
+    "apply|applying|aplly|aply|appy|need a|need to|want to|want a|new scholarship|अप्लाई|आवेदन|അപേക്ഷ|விண்ணப்ப|దరఖాస్తు|ಅರ್ಜಿ|আবেদন|अर्ज|અરજી|ਅਰਜ਼ੀ",
+  );
+
+/** A few loose letters, such as "kd". There is nothing in them to ask the AI about. */
+export const isScrap = (text: string) => {
+  const only = text.trim();
+  return !/\s/.test(only) && (only.length <= 3 || /^[b-df-hj-np-tv-xz]+$/i.test(only));
+};
 
 export const pickPlace = (text: string) =>
   firstOf<"IN-KL" | "other">(text, [
@@ -60,7 +143,7 @@ export const yesOrNo = (text: string) =>
         ["yes", "yes|yeah|ok|haan|han|ji|undu|हाँ|हां|जी|होय|हो|आहे|ഉണ്ട്|അതെ|ஆம்|ஆமா|இருக்க|உள்ளது|అవును|ఉంది|ಹೌದು|ಇದೆ|হ্যাঁ|আছে|હા|છે|ਹਾਂ|ਹੈ"],
       ]);
 
-export type Topic = "medical" | "test" | "validity" | "days" | "fee" | "where" | "deadline" | "papers";
+export type Topic = "medical" | "test" | "validity" | "days" | "fee" | "where" | "deadline" | "papers" | "eligible" | "next";
 
 const topics: [Topic, string][] = [
   ["medical", "medical|doctor|form 1a|1a|मेडिकल|डॉक्टर|वैद्यकीय|മെഡിക്കൽ|ഡോക്ടർ|மருத்துவ|மெடிக்கல்|మెడికల్|వైద్య|ವೈದ್ಯಕೀಯ|ಮೆಡಿಕಲ್|মেডিকেল|ডাক্তার|તબીબી|મેડિકલ|ਮੈਡੀਕਲ|ਡਾਕਟਰ"],
@@ -70,7 +153,15 @@ const topics: [Topic, string][] = [
   ["fee", "fee|fees|cost|price|charge|how much|paisa|शुल्क|फीस|फ़ीस|पैसा|पैसे|फी|ഫീസ്|എത്ര രൂപ|கட்டணம்|ஃபீஸ்|ఫీజు|రుసుము|ಶುಲ್ಕ|ಫೀಸ್|ফি|খরচ|ફી|ਫੀਸ|ਫ਼ੀਸ"],
   ["where", "where|which office|kahan|कहाँ|कहां|कुठे|എവിടെ|எங்கே|எங்கு|ఎక్కడ|ಎಲ್ಲಿ|কোথায়|কোথায়|ક્યાં|ਕਿੱਥੇ"],
   ["deadline", "last date|last day|deadline|by when|aakhri|आखिरी|आख़िरी|अंतिम|शेवटची|അവസാന|கடைசி|చివరి|ಕೊನೆಯ|শেষ|છેલ્લી|ਆਖਰੀ|ਆਖ਼ਰੀ"],
-  ["papers", "paper|document|what do i need|kagaz|dastavez|दस्तावेज|दस्तावेज़|कागज|काग़ज़|रेख|രേഖ|ஆவண|పత్రా|ದಾಖಲೆ|নথি|কাগজ|દસ્તાવેજ|કાગળ|ਕਾਗਜ਼|ਦਸਤਾਵੇਜ਼"],
+  [
+    "eligible",
+    "eligible|eligibility|qualify|who can apply|can i apply|am i able|पात्र|योग्यता|അർഹത|അര്‍ഹത|தகுதி|అర్హత|ಅರ್ಹತೆ|যোগ্য|पात्रता|પાત્ર|લાયક|ਯੋਗ",
+  ],
+  [
+    "next",
+    "what next|next step|what now|what should i do|what do i do|do first|aage kya|आगे क्या|पहले क्या|अब क्या|क्या करूँ|क्या करूं|ഇനി എന്ത്|ആദ്യം എന്ത്|എന്ത് ചെയ്യണം|என்ன செய்ய வேண்டும்|முதலில் என்ன|ఏం చేయాలి|ఏమి చేయాలి|ఏమి చెయ్యాలి|ಏನು ಮಾಡಬೇಕು|কী করব|কি করব|আগে কী|काय करावे|काय करू|आधी काय|શું કરવું|પહેલાં શું|ਕੀ ਕਰਾਂ|ਪਹਿਲਾਂ ਕੀ",
+  ],
+  ["papers", "paper|document|what do i need|kagaz|dastavez|दस्तावेज|दस्तावेज़|कागज|काग़ज़|कागदपत्र|रेख|രേഖ|ஆவண|పత్రా|ದಾಖಲೆ|নথি|কাগজ|દસ્તાવેજ|કાગળ|ਕਾਗਜ਼|ਦਸਤਾਵੇਜ਼"],
 ];
 const asking =
   "how|what|which|when|where|who|do i|is|are|can|kya|kitna|kitne|kahan|kab|कितन|कितनी|कहाँ|कहां|कब|कौन|किती|कुठे|कधी|എത്ര|എവിടെ|എന്ത്|എപ്പോ|ഏത്|எவ்வளவு|எத்தனை|எங்கே|என்ன|எப்போ|ఎంత|ఎన్ని|ఎక్కడ|ఏమి|ఏ |ఎప్పుడు|ಎಷ್ಟು|ಎಲ್ಲಿ|ಏನು|ಯಾವ|কত|কোথায়|কোথায়|কী|কি |কবে|કેટલ|ક્યાં|શું|ક્યારે|ਕਿੰਨ|ਕਿੱਥੇ|ਕੀ|ਕਦੋਂ";

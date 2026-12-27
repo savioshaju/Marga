@@ -222,7 +222,9 @@ const plan: DoMove = async (turn) => {
     if (answer) turn.say.push(answer);
     else if (unknown) {
       turn.written = await askFreely(turn, unknown);
-      if (!turn.written) turn.say.push({ key: isQuestion(unknown) ? "reply.no_line" : "reply.not_understood" });
+      if (!turn.written) {
+        turn.say.push({ key: isQuestion(unknown) ? "reply.no_line" : "reply.not_understood" }, { key: "reply.you_can_ask" });
+      }
     }
     askNext(turn);
     return true;

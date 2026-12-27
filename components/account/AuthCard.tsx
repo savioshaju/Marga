@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { languages } from "@/components/words/languages";
@@ -27,6 +27,27 @@ type Props = {
   onModeChange?: (mode: AuthMode) => void;
 };
 
+/** Glides to the height of what is inside, so the card never jumps when log in and sign up change places. */
+function Glide({ children }: { children: ReactNode }) {
+  const outer = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // Held here: the card can be taken off the page before the watching stops.
+    const box = outer.current!;
+    const content = inner.current!;
+    const watch = new ResizeObserver(() => {
+      box.style.height = `${content.offsetHeight}px`;
+    });
+    watch.observe(content);
+    return () => watch.disconnect();
+  }, []);
+  return (
+    <div ref={outer} className={s.glide}>
+      <div ref={inner}>{children}</div>
+    </div>
+  );
+}
+
 export function AuthCard({
   initialMode = "login",
   onClose,
@@ -39,7 +60,7 @@ export function AuthCard({
   const [internalMode, setInternalMode] = useState<AuthMode>(initialMode);
   const mode = controlledMode ?? internalMode;
   const setMode = (next: AuthMode) => {
-    setError(null);
+    setFailed(false);
     if (onModeChange) {
       onModeChange(next);
     } else {
@@ -49,20 +70,30 @@ export function AuthCard({
 
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
   const [pendingAccount, setPendingAccount] = useState<Account | null>(null);
   const [pendingIsNewUser, setPendingIsNewUser] = useState(false);
+
+  // Inside the landing page the card takes the headline's place, so the keyboard goes to it.
+  const inline = onClose !== undefined;
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!inline) return;
+    // A moment later: at the very start of its entrance the card does not count as visible yet.
+    const soon = setTimeout(() => title.current?.focus({ preventScroll: true }), 80);
+    return () => clearTimeout(soon);
+  }, [inline]);
 
   const afterAuthRoute = "/ask";
 
   async function handleGoogleLogin() {
-    setError(null);
+    setFailed(false);
     setBusy(true);
     const res = await logIn();
     setBusy(false);
 
     if (!res.ok) {
-      setError("Login did not finish. Try again, or continue without an account.");
+      setFailed(true);
       return;
     }
     if (res.needsAgreement) {
@@ -77,7 +108,7 @@ export function AuthCard({
 
   async function handleGoogleSignUp() {
     if (!agreed) return;
-    setError(null);
+    setFailed(false);
 
     // Arrived from Login already signed in with Google -> save agreement without reopening popup
     if (pendingAccount && !pendingAccount.isGuest && pendingAccount.uid) {
@@ -91,7 +122,7 @@ export function AuthCard({
     setBusy(false);
 
     if (!res.ok) {
-      setError("Login did not finish. Try again, or continue without an account.");
+      setFailed(true);
       return;
     }
     completeSignUpAgreement(res.account);
@@ -109,174 +140,123 @@ export function AuthCard({
     router.push(afterAuthRoute);
   }
 
+  // The landing page has its own h1, so there the card's title is one step down.
+  const Title = inline ? "h2" : "h1";
+  const isLogin = mode === "login";
+
   return (
     <section
       className={s.card}
-      aria-label={mode === "login" ? "Log in to Marga" : "Create your account"}
+      data-inline={inline}
+      aria-labelledby="auth-title"
+      onKeyDown={(event) => event.key === "Escape" && onClose?.()}
     >
-      <div className={s.top}>
-        <span className={s.brandRow}>
-          <Logo className={s.miniLogo} />
-          <span className={s.eyebrow}>MARGA · ACCOUNT</span>
-        </span>
-        {onClose ? (
-          <button
-            type="button"
-            className={s.closeBtn}
-            onClick={onClose}
-            aria-label="Back to welcome"
-          >
-            <Icon name="cross" />
-          </button>
-        ) : (
-          <Link href="/" className={s.closeBtn} aria-label="Back to home">
-            <Icon name="cross" />
-          </Link>
-        )}
-      </div>
-
-      <h2 className={s.heading} data-read>
-        {mode === "login" ? (
-          <>
-            Log in to{" "}
-            <span className={s.accentWord}>
-              Marga
-              <svg viewBox="0 0 120 14" preserveAspectRatio="none" aria-hidden="true">
-                <path pathLength={1} d="M3 10.5Q60 2.5 117 9" />
-              </svg>
-            </span>
-          </>
-        ) : (
-          <>
-            Create your{" "}
-            <span className={s.accentWord}>
-              account
-              <svg viewBox="0 0 120 14" preserveAspectRatio="none" aria-hidden="true">
-                <path pathLength={1} d="M3 10.5Q60 2.5 117 9" />
-              </svg>
-            </span>
-          </>
-        )}
-      </h2>
-      {mode === "login" && (
-        <p className={s.subtitle} data-read>
-          Your papers and your plan stay on this device. We keep only your name,
-          email and profile picture.
-        </p>
+      {onClose && (
+        <button type="button" className={s.close} onClick={onClose} aria-label={t("button.back")}>
+          <Icon name="cross" />
+        </button>
       )}
 
-      {/* Segmented pill toggle */}
-      <div className={s.switcher} role="tablist" aria-label="Account mode" data-mode={mode}>
+      <div key={mode} className={s.head}>
+        <Logo className={s.sun} />
+        <Title id="auth-title" ref={title} tabIndex={-1} data-read>
+          {t(isLogin ? "page.login_title" : "page.signup_title")}
+        </Title>
+        <svg className={s.stroke} viewBox="0 0 120 14" aria-hidden="true" focusable="false">
+          <path pathLength={1} d="M4 10Q60 1 116 8" />
+        </svg>
+        {isLogin && <p data-read>{t("page.login_text")}</p>}
+      </div>
+
+      <div className={s.switcher} role="tablist" aria-label={t("button.log_in")} data-mode={mode}>
         <span className={s.thumb} aria-hidden="true" />
-        <button
-          type="button"
-          role="tab"
-          className={s.tab}
-          aria-selected={mode === "login"}
-          onClick={() => setMode("login")}
-        >
-          {t("button.log_in")}
+        <button type="button" role="tab" className={s.tab} aria-selected={isLogin} onClick={() => setMode("login")}>
+          <Icon name="person" />
+          <span>{t("button.log_in")}</span>
         </button>
-        <button
-          type="button"
-          role="tab"
-          className={s.tab}
-          aria-selected={mode === "signup"}
-          onClick={() => setMode("signup")}
-        >
-          {t("button.sign_up")}
+        <button type="button" role="tab" className={s.tab} aria-selected={!isLogin} onClick={() => setMode("signup")}>
+          <Icon name="personAdd" />
+          <span>{t("button.sign_up")}</span>
         </button>
       </div>
 
-      {error && (
-        <div className={s.errorBox} role="alert">
+      {failed && (
+        <div className={s.error} role="alert">
           <Icon name="alert" />
-          <span>{error}</span>
+          <span>{t("error.login_failed")}</span>
         </div>
       )}
 
-      {mode === "login" ? (
-        <div key="login" className={s.panel} role="tabpanel">
-          <GoogleButton
-            label="Continue with Google"
-            onClick={handleGoogleLogin}
-            loading={busy}
-          />
-          <div className={s.divider}>or</div>
-          <button
-            type="button"
-            className={s.guestBtn}
-            onClick={handleContinueAsGuest}
-            disabled={busy}
-          >
-            <Icon name="home" />
-            <span>{t("button.without_account")}</span>
-          </button>
-        </div>
-      ) : (
-        <div key="signup" className={s.panel} role="tabpanel">
-          {pendingAccount && (
-            <div className={s.pendingNote}>
-              {pendingIsNewUser
-                ? `You’re new here (${pendingAccount.email ?? pendingAccount.name}). Tick the box below to finish creating your account.`
-                : `Welcome back (${pendingAccount.email ?? pendingAccount.name}). Tick the box below to continue on this device.`}
-            </div>
-          )}
-
-          <div className={s.langBlock}>
-            <span className={s.langLabel}>{t("question.language")}</span>
-            <div className={s.langGrid} role="group" aria-label={t("question.language")}>
-              {languages.map((item) => (
-                <button
-                  key={item.code}
-                  type="button"
-                  lang={item.code}
-                  className={`${s.langPill} scripts`}
-                  aria-pressed={lang === item.code}
-                  onClick={() => {
-                    setLang(item.code).catch(() => {});
-                  }}
-                >
-                  {item.ownName}
-                </button>
-              ))}
-            </div>
+      <Glide>
+        {isLogin ? (
+          <div key="login" className={s.panel} data-mode="login" role="tabpanel">
+            <GoogleButton label={t("button.google_log_in")} onClick={handleGoogleLogin} loading={busy} />
+            <div className={s.or}>{t("label.or")}</div>
+            <Button kind="secondary" icon="home" onClick={handleContinueAsGuest} disabled={busy}>
+              {t("button.without_account")}
+            </Button>
           </div>
+        ) : (
+          <div key="signup" className={s.panel} data-mode="signup" role="tabpanel">
+            {pendingAccount && (
+              <p className={s.pending}>
+                {t(pendingIsNewUser ? "label.new_here" : "label.welcome_back", {
+                  who: pendingAccount.email ?? pendingAccount.name ?? "",
+                })}
+              </p>
+            )}
 
-          <label className={s.agree} data-checked={agreed}>
-            <input
-              type="checkbox"
-              checked={agreed}
-              onChange={(e) => setAgreed(e.target.checked)}
-            />
-            <span>
-              I agree that Marga keeps my name, email and profile picture, so I
-              can log in and get reminders.
-            </span>
-          </label>
+            <div className={s.languages}>
+              <p data-read>
+                <Icon name="globe" />
+                <span>{t("question.language")}</span>
+              </p>
+              <div role="group" aria-label={t("question.language")}>
+                {languages.map((item) => (
+                  <button
+                    key={item.code}
+                    type="button"
+                    lang={item.code}
+                    className="scripts"
+                    aria-pressed={lang === item.code}
+                    onClick={() => {
+                      setLang(item.code).catch(() => {});
+                    }}
+                  >
+                    {item.ownName}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-          <GoogleButton
-            label={pendingAccount ? "Finish sign up" : "Sign up with Google"}
-            onClick={handleGoogleSignUp}
-            disabled={!agreed}
-            loading={busy}
-          />
+            <label className={s.agree} data-checked={agreed}>
+              <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+              <span data-read>{t("page.signup_agree")}</span>
+            </label>
 
-          <button
-            type="button"
-            className={s.guestLink}
-            onClick={handleContinueAsGuest}
-            disabled={busy}
-          >
-            <Icon name="home" />
-            <span>{t("button.without_account")}</span>
-          </button>
-        </div>
-      )}
+            <div>
+              <GoogleButton
+                label={t(pendingAccount ? "button.finish_sign_up" : "button.google_sign_up")}
+                onClick={handleGoogleSignUp}
+                disabled={!agreed}
+                loading={busy}
+              />
+              {/* Says why the button does not work yet. It folds away once the box is ticked. */}
+              <p className={s.first} data-done={agreed}>
+                <span>{t("label.tick_first")}</span>
+              </p>
+            </div>
+
+            <Button kind="quiet" icon="home" onClick={handleContinueAsGuest} disabled={busy}>
+              {t("button.without_account")}
+            </Button>
+          </div>
+        )}
+      </Glide>
 
       <p className={s.safety}>
         <Icon name="shield" />
-        <span>Marga never asks for your OTP or password.</span>
+        <span>{t("page.never_ask")}</span>
       </p>
     </section>
   );

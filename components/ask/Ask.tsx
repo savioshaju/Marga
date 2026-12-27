@@ -11,7 +11,7 @@ import { WhatIf } from "@/components/plan/WhatIf";
 import { show } from "@/components/show";
 import { useWords } from "@/components/words/WordsProvider";
 import type { Journey, Paper, UserMessage } from "@/lib/agent";
-import { shown, tap } from "@/lib/agent/messages";
+import { shown, tap, typed } from "@/lib/agent/messages";
 import type { Need } from "@/lib/agent/nextNeed";
 import { readSample, type DocType, type Reading } from "@/lib/agent/parts";
 import { clearStart, readStart } from "@/lib/agent/start";
@@ -19,7 +19,9 @@ import { todayInIndia } from "@/lib/planner/dates";
 import { papersNeeded } from "@/lib/planner/makePlan";
 import { Answers } from "./Answers";
 import { IsThisRight } from "./IsThisRight";
+import { Mark } from "./Mark";
 import { NewPlanDialog } from "./NewPlanDialog";
+import { Past } from "./Past";
 import { Said } from "./Said";
 import { Answer, Says } from "./Says";
 import { TalkBox } from "./TalkBox";
@@ -46,10 +48,10 @@ function jumpTo(id: "plan-title" | "conversation") {
   target?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
 }
 
-/** The ask page. It opens with one box in front of our village. Then one question at a time, beside the plan it builds. */
+/** The ask page. It opens with one box in front of our village. Then it is a chat, beside the plan it builds. */
 export function Ask() {
   const { t } = useWords();
-  const { now, said, busy, failed, canUndo, say, undo, startNew } = useMarga();
+  const { now, said, past, asking, busy, failed, canUndo, say, undo, startNew } = useMarga();
   const [waiting, setWaiting] = useState<Waiting | null>(null);
   const [upload, setUpload] = useState<Upload | null>(null);
   const [sampleError, setSampleError] = useState<{ id: string; paper: Paper | null } | null>(null);
@@ -106,9 +108,8 @@ export function Ask() {
   const plan = journey?.plan ?? null;
   const planned = useMemo(() => journey && plan ? { ...journey, plan } : null, [journey, plan]);
   const paper = now && "paper" in now.need ? now.need.paper : null;
-  // Until Marga knows what is needed, the village stays and the choices stand in its sky.
-  const isOpen = !waiting && (!now || now.need.kind === "service");
-  const isStart = isOpen && !said;
+  // The village stays until the first message. Then the page is a chat.
+  const isStart = !waiting && !said && !asking && (!now || now.need.kind === "service");
   const mine = waiting ? { message: shown(waiting.reading, waiting.paper), words: null, need: null } : said;
   const about = waiting ?? now;
 
@@ -124,14 +125,11 @@ export function Ask() {
     wasTalking.current = !isStart;
   }, [isStart]);
 
-  // On a laptop the conversation stays in view beside a long plan. To stop at the right place, the page must know its height.
-  const left = useRef<HTMLDivElement>(null);
+  // A message just sent, and the dots under it, are brought into view.
+  const dots = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const side = left.current!;
-    const watch = new ResizeObserver(() => side.style.setProperty("--tall", `${side.offsetHeight}px`));
-    watch.observe(side);
-    return () => watch.disconnect();
-  }, []);
+    if (asking) dots.current?.scrollIntoView({ block: "nearest" });
+  }, [asking]);
 
   /** At a desk the typing goes on, so the keyboard stays in the box. */
   const isTyping = () => from.current === "typed" && matchMedia("(pointer: fine)").matches;
@@ -141,7 +139,7 @@ export function Ask() {
       <div
         className={s.page}
         data-state={isStart ? "start" : "talk"}
-        data-scene={isOpen}
+        data-scene={isStart}
         data-plan={plan !== null || ahead.length > 0}
       >
         <div className={s.top}>
@@ -162,64 +160,103 @@ export function Ask() {
         </div>
 
         <div className={s.columns}>
-          <div ref={left} className={s.left}>
-            {isStart || !about ? (
-              <div className={s.hello}>
+          <div className={s.left}>
+            {isStart ? (
+              <div key="hello" className={s.hello}>
                 <h1 ref={hello} tabIndex={-1} data-read>
                   {t("question.what_do_you_need")}
                 </h1>
                 <p data-read>{t("hint.what_do_you_need")}</p>
               </div>
             ) : (
-              <div className={s.thread} id="conversation" tabIndex={-1}>
-                {mine && <Said said={mine} onChange={waiting || !canUndo ? null : () => void undo()} />}
-                <Says
-                  about={about}
-                  isReply={mine !== null || (from.current === "button" && !plan)}
-                  keepKeyboard={isTyping()}
-                  aloud={from.current === "spoken"}
-                  busy={busy}
-                >
-                  {waiting ? (
-                    <IsThisRight
-                      reading={waiting.reading}
-                      onYes={() => void send(shown(waiting.reading, waiting.paper))}
-                      onNo={() => show(() => setWaiting(null))}
-                    />
-                  ) : (
-                    <Answer now={now!}>
-                      <Answers
-                        now={now!}
-                        onSay={(message) => void send(message)}
-                        onUpload={() => setUpload({ docType: wantedDocument(now!.need), paper })}
-                        onStartNew={() => void startNew(true)}
+              // The head of the chat window says who is talking.
+              <header key="head" className={s.chatHead}>
+                <Mark busy={busy} />
+                <div>
+                  <p className={s.chatName}>Marga</p>
+                  <p className={s.chatStatus}>{t(busy ? "label.thinking" : "hint.what_do_you_need")}</p>
+                </div>
+              </header>
+            )}
+            {!isStart && about && (
+              <div key="log" className={s.log}>
+                {past.map((turn) => (
+                  <Past key={turn.id} turn={turn} />
+                ))}
+                {/* While a document waits to be confirmed, the answer before it stays in the chat. */}
+                {waiting && now && <Past turn={{ id: 0, said, lines: now.lines }} />}
+                <div className={s.thread} id="conversation" tabIndex={-1}>
+                  {mine && <Said said={mine} onChange={waiting || !canUndo || asking ? null : () => void undo()} />}
+                  <Says
+                    about={about}
+                    isReply={mine !== null || (from.current === "button" && !plan)}
+                    keepKeyboard={isTyping()}
+                    aloud={from.current === "spoken"}
+                    busy={busy}
+                  >
+                    {waiting ? (
+                      <IsThisRight
+                        reading={waiting.reading}
+                        onYes={() => void send(shown(waiting.reading, waiting.paper))}
+                        onNo={() => show(() => setWaiting(null))}
                       />
-                    </Answer>
+                    ) : (
+                      <Answer now={now!}>
+                        <Answers
+                          now={now!}
+                          onSay={(message) => void send(message)}
+                          onUpload={() => setUpload({ docType: wantedDocument(now!.need), paper })}
+                          onStartNew={() => void startNew(true)}
+                        />
+                      </Answer>
+                    )}
+                  </Says>
+                  {plan && !waiting && (
+                    <button className={`btn ${s.jump}`} type="button" onClick={() => jumpTo("plan-title")}>
+                      <span>{t("label.plan")}</span>
+                      <span>
+                        {t("label.ready_count", {
+                          done: String(plan.items.filter((item) => item.state === "ready").length),
+                          all: String(plan.items.length),
+                        })}
+                      </span>
+                      <Icon name="down" />
+                    </button>
                   )}
-                </Says>
-                {plan && !waiting && (
-                  <button className={`btn ${s.jump}`} type="button" onClick={() => jumpTo("plan-title")}>
-                    <span>{t("label.plan")}</span>
-                    <span>
-                      {t("label.ready_count", {
-                        done: String(plan.items.filter((item) => item.state === "ready").length),
-                        all: String(plan.items.length),
-                      })}
-                    </span>
-                    <Icon name="down" />
-                  </button>
+                </div>
+                {/* What was just sent shows at once, with dots while Marga answers. */}
+                {asking && (
+                  <>
+                    <Said said={asking} onChange={null} />
+                    <div ref={dots} className={s.typing} role="status">
+                      <Mark />
+                      <span aria-hidden="true">
+                        <i />
+                        <i />
+                        <i />
+                      </span>
+                      <b className="hidden-text">{t("label.thinking")}</b>
+                    </div>
+                  </>
                 )}
               </div>
             )}
-            <div className={s.dock}>
-              {isOpen && (
-                <div className={s.scenery}>
-                  <Village />
+            <div key="dock" className={s.dock}>
+              {isStart && <Village />}
+              {/* Questions to tap, for someone who does not know what to ask. */}
+              {!isStart && !waiting && now && now.canAsk.length > 0 && (
+                <div className={s.asks} role="group" aria-label={t("label.you_can_ask")}>
+                  {now.canAsk.map((topic) => (
+                    <button key={topic} className={s.ask} type="button" onClick={() => void send(typed(t(`ask.${topic}`)))}>
+                      {t(`ask.${topic}`)}
+                    </button>
+                  ))}
                 </div>
               )}
               <TalkBox
                 busy={busy}
                 examples={isStart}
+                chat={!isStart}
                 onSay={send}
                 onUpload={() => setUpload({ docType: null, paper: null })}
               />
@@ -236,7 +273,11 @@ export function Ask() {
             </div>
           </div>
 
-          {journey && ahead.length > 0 && <PlanOutline papers={ahead} journey={journey} asking={paper} />}
+          {journey && ahead.length > 0 && (
+            <div className={s.right}>
+              <PlanOutline papers={ahead} journey={journey} asking={paper} />
+            </div>
+          )}
           {planned && (
             <div className={s.right}>
               <PlanPath

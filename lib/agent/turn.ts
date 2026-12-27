@@ -34,6 +34,8 @@ export type Turn = {
   answer: Say | null;
   /** Words that no plain code understood. */
   unknown: string | null;
+  /** The message was only talk, such as thanks. A finished plan is not said again after it. */
+  onlyTalk: boolean;
   /** A paper they have just said they do not have. */
   missing: Paper | null;
   /** What Marga will say, in order, and the buttons below it. */
@@ -98,6 +100,6 @@ export async function askFreely(turn: Turn, question: string): Promise<Turn["wri
     image: null,
     visitorId: visitorId(),
   });
-  if ("error" in answer || !answer.text) return null;
+  if ("error" in answer || !answer.text || /^\W*none\W*$/i.test(answer.text)) return null;
   return (await turn.parts.checkAnswer(answer.text, rules)) ? { text: answer.text, by: answer.answeredBy } : null;
 }

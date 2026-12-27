@@ -15,6 +15,21 @@ export function answerRule(topic: Topic, journey: Journey, rules: RuleRecord[], 
   const needed = findNeededBy(journey, rules);
 
   switch (topic) {
+    case "eligible": {
+      // Who may apply stands only in the person's own notice, so its own words are shown.
+      const line = journey.notice?.details.find((detail) => detail.name === "eligibility" && detail.confirmed)?.original;
+      return line ? { key: "reply.notice_says", values: { line }, sources: ["notice:eligibility"] } : null;
+    }
+    case "next": {
+      const first = journey.plan?.items.find((item) => item.state !== "ready");
+      return first?.lastSafeDay
+        ? {
+            key: first.isLate ? "reply.too_late" : "reply.apply_by",
+            values: { paper: { paper: first.paper }, date: { date: first.lastSafeDay } },
+            sources: first.sources,
+          }
+        : null;
+    }
     case "medical":
       return fromRule((rule) => rule.kind === "paper_needed" && rule.value.paper === "form_1a");
     case "test":

@@ -1,3 +1,14 @@
+/* Beside the chat the plan scrolls in its own panel, and its name and progress stay at the top. */
+@container page (min-width: 58rem) {
+  .headBox {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    margin-inline: -0.25rem;
+    padding: 1rem 0.25rem 0.75rem;
+    background: color-mix(in srgb, var(--field) 45%, var(--paper));
+  }
+}
 .head {
   display: flex;
   flex-wrap: wrap;

@@ -14,5 +14,5 @@ export { askAi } from "./ai"; // lib/ai, Savio
 export { hidePrivate } from "./privacy"; // lib/privacy, Savio
 export { checkDocument, pictureOf, readSample, samples } from "./documents"; // lib/documents, Savio
 export { getRules, officeLanguage, officeToApplyAt, proposedRules } from "./rules"; // lib/rules, Pranav
-export { checkForm } from "./checks"; // lib/checks, Pranav
+export { checkForm } from "@/lib/checks"; // lib/checks, Pranav
 export type * from "./types";

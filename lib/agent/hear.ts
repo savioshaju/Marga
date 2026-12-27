@@ -3,6 +3,7 @@ import { answerRule } from "./answerRule";
 import { newJourney, visitorId } from "./journey";
 import { nextNeed, type Detail } from "./nextNeed";
 import type { DocType, MaskedText, Paper, Reading, Service, WhoAnswered } from "./parts/types";
+import { readScam } from "./scam";
 import { sayTestLimit } from "./testLimit";
 import { refresh, type Turn } from "./turn";
 import { asksAbout, asksHow, asksWhich, isAboutBirth, isGreeting, isOutside, isQuestion, isScrap, pickPlace, pickService, smallTalk, wantsToApply, yesOrNo } from "./understand";
@@ -157,7 +158,8 @@ async function pickAnyService(turn: Turn, text: string): Promise<{ service: Want
   const found = pickService(text);
   if (found) return { service: found, by: "code" };
   if (isOutside(text)) return { service: "another_service", by: "code" };
-  if (isGreeting(text) || isScrap(text)) return null;
+  // A plain question goes straight to the AI for an answer: asking it to pick first would only make the person wait.
+  if (isGreeting(text) || isScrap(text) || (isQuestion(text) && !wantsToApply(text))) return null;
   const options: Wanted[] = ["scholarship", "income_certificate", "licence_renewal", "another_service"];
   const answer = await turn.parts.askAi({
     job: "pick",
@@ -177,6 +179,11 @@ async function pickAnyService(turn: Turn, text: string): Promise<{ service: Want
 
 async function hearWords(turn: Turn, text: string): Promise<WhoAnswered> {
   const { need, parts } = turn;
+  // One odd thing in a longer message: the AI reads all of it and says whether it is a trick.
+  if (readScam(text).verdict === "doubtful") {
+    turn.unknown = text;
+    return "code";
+  }
   const topic = asksAbout(text);
   const asks = isQuestion(text) && !asksHow(text); // "How do I renew it?" is answered by the next step
   const talk = topic ? null : smallTalk(text);
@@ -205,9 +212,10 @@ async function hearWords(turn: Turn, text: string): Promise<WhoAnswered> {
   let outside = false; // asked for something Marga does not do
   if (!service) {
     const picked = await pickAnyService(turn, text);
+    // Only plain code turns a request away. When the AI thinks it is something else, the AI answers it in words,
+    // so that an honest question is never called invalid.
     if (picked?.service === "another_service") {
-      outside = true;
-      by = picked.by;
+      outside = picked.by === "code";
     } else if (picked) {
       offer(turn, picked.service);
       by = picked.by;
@@ -249,7 +257,7 @@ async function hearWords(turn: Turn, text: string): Promise<WhoAnswered> {
   } else if (!turn.journey.service) {
     // A question or a sentence that plain code cannot place is put to the AI. "What do you need?" follows either way.
     const sentence = isQuestion(text) || text.trim().split(/\s+/).length > 2;
-    if (!outside && !understood && !topic && sentence && !isScrap(text) && !isOutside(text)) turn.unknown = text;
+    if (!outside && !understood && sentence && !isScrap(text) && !isOutside(text)) turn.unknown = text;
     else {
       // Say which of the two it was, then what Marga can do.
       if (outside) turn.say.push({ key: "error.invalid_request" });
@@ -264,7 +272,13 @@ async function hearWords(turn: Turn, text: string): Promise<WhoAnswered> {
 export async function hear(turn: Turn, masked: MaskedText): Promise<WhoAnswered> {
   const { message, parts } = turn;
   if (message.from !== "button") turn.refusal = await parts.findRefusal(masked, Boolean(message.reading));
-  if (turn.refusal) return "code"; // nothing in a refused message or document is used
+  // A trick is warned about first, whatever else it mentions. A person in danger, or asking to break the law, is not.
+  const scam = message.from === "button" || message.reading ? null : readScam(masked.text);
+  if (scam?.verdict === "warn" && !["need_help", "fake_paper", "bribe"].includes(turn.refusal ?? "")) {
+    turn.refusal = null;
+    turn.scam = { signs: scam.signs, text: masked.text };
+  }
+  if (turn.refusal || turn.scam) return "code"; // nothing in a refused message or document is used
   if (message.reading) hearDocument(turn, message.reading);
   else if (message.from === "button") await hearButton(turn);
   else if (masked.text.trim()) return hearWords(turn, masked.text);

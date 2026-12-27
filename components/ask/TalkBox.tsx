@@ -190,7 +190,8 @@ export function TalkBox({ busy, examples, chat, onSay, onUpload }: Props) {
           void send();
         }}
       >
-        {chat ? [upload, write, speak, submit] : [write, upload, speak, submit]}
+        {/* In a chat, Marga offers Upload under the question that needs a paper, so the bar has no button for it. */}
+        {chat ? [write, speak, submit] : [write, upload, speak, submit]}
       </form>
       {busy && examples && <p className={s.thinking} role="status">{t("label.thinking")}</p>}
       {problem && (

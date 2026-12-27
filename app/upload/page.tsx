@@ -47,6 +47,7 @@ export default function UploadPage() {
   const [docCheck, setDocCheck] = useState<DocumentCheck | null>(null);
   const [status, setStatus] = useState<TextKey | "">("");
   const [error, setError] = useState<TextKey | "">("");
+  const [readAgain, setReadAgain] = useState(false);
 
   // The text reader is started while the person is still choosing a file.
   useEffect(warmOcr, []);
@@ -72,6 +73,30 @@ export default function UploadPage() {
     setDocCheck(null);
     setStatus("");
     setError("");
+    setReadAgain(false);
+  }
+
+  /** The first "No" has the paper read again, with more care. The second asks for a new upload. */
+  async function handleReadingNo() {
+    const file = maskedReadyFile;
+    if (!file || readAgain) return lost();
+    setReadAgain(true);
+    setReading(null);
+    setStatus("status.reading_again");
+    // "Checking again" stays long enough to be seen.
+    const [second] = await Promise.all([
+      readDocument(file, { visitorId: "local-visitor", alreadyMasked: isImageMasked, deep: true }).catch(() => null),
+      new Promise((done) => setTimeout(done, 1800)),
+    ]);
+    if (!second?.readable) return lost();
+    setFormCheck(checkForm(second));
+    setReading(second);
+    setStatus("");
+  }
+
+  function lost() {
+    resetAll();
+    setError("error.cannot_detect");
   }
 
   async function prepareAndMaskFile(file: File) {
@@ -240,7 +265,9 @@ export default function UploadPage() {
 
           {error && <Problem error={error} />}
 
-          {checking && (
+          {readAgain && status && <Working status={status} />}
+
+          {checking && !readAgain && (
             <Preview
               picture={previewUrl}
               hidden={maskedItems}
@@ -266,7 +293,8 @@ export default function UploadPage() {
               <IsThisRight
                 reading={reading as unknown as AgentReading}
                 onYes={handleReadingYes}
-                onNo={resetAll}
+                checked={readAgain}
+                onNo={() => void handleReadingNo()}
               />
             </div>
           )}

@@ -65,6 +65,7 @@ const icons = {
     </g>
   ),
   open: <path {...line} d="M10.5 5H5v14h14v-5.5M14 4h6v6M20 4l-9 9" />,
+  download: <path {...line} strokeWidth={2.4} d="M12 4v11.5m-4.8-4.6 4.8 4.8 4.8-4.8M4 14.8v4.4a1.5 1.5 0 0 0 1.5 1.5h13a1.5 1.5 0 0 0 1.5-1.5v-4.4" />,
   undo: <path {...line} strokeWidth={2.4} d="M8.5 4.5 4 9l4.5 4.5M4 9h10a5.5 5.5 0 0 1 0 11H9" />,
   plus: <path {...line} strokeWidth={2.6} d="M12 4.5v15M4.5 12h15" />,
   clock: (

@@ -1604,3 +1604,26 @@
   }
   .reviewSteps li + li::before { display: none; }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .reviewSteps span {
+    animation: stepIn 340ms 100ms var(--ease-out) backwards;
+  }
+  .reviewSteps li:nth-child(2) span { animation-delay: 260ms; }
+  .reviewSteps [aria-current] span {
+    animation-delay: 430ms;
+    box-shadow: 0 0 0 4px var(--mint);
+  }
+  .reviewSteps li + li::before {
+    transform-origin: left;
+    animation: connectSteps 200ms 170ms ease-out backwards;
+  }
+  .reviewSteps li[aria-current]::before { animation-delay: 330ms; }
+  @keyframes stepIn {
+    from { opacity: 0; transform: scale(0.55); }
+    70% { transform: scale(1.13); }
+  }
+  @keyframes connectSteps {
+    from { transform: scaleX(0); }
+  }
+}

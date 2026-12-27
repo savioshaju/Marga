@@ -193,10 +193,19 @@
   padding-inline-start: 0.875rem;
   border-inline-start: 4px solid var(--sun);
   font-size: 1.125rem;
-  animation: original 220ms var(--ease-out);
 }
-@keyframes original {
-  from { opacity: 0; transform: translateY(-0.25rem); }
+.original {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+}
+.original > div {
+  min-height: 0;
+  overflow: hidden;
+}
+.original[aria-hidden="false"] {
+  grid-template-rows: 1fr;
+  visibility: visible;
 }
 .value {
   display: grid;
@@ -268,5 +277,64 @@
   }
   .page {
     font-size: min(1rem, 2cqi);
+  }
+}
+
+/* Compare a field with its source, even when motion is disabled. */
+.details button:is(:focus-visible, [aria-expanded="true"]) .detailIcon {
+  background: var(--teal);
+  color: var(--on-teal);
+}
+.page[data-comparing="true"] mark[data-muted="false"] {
+  border-radius: 0.2em;
+  box-shadow: 0 0 0 2px #b46e0a;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .page figure {
+    animation: placeDocument 480ms var(--ease-out) backwards;
+  }
+  /* A single sweep over readable text. Never cover an active comparison. */
+  .page figure:has(mark)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(transparent 78%, rgb(0 155 133 / 18%) 99%, #008772 99%);
+    animation: scanDocument 760ms 180ms ease-in-out both;
+  }
+  .page[data-comparing="true"] figure::after { visibility: hidden; }
+  .page[data-comparing="true"] mark[data-muted="false"] {
+    animation: traceLine 320ms var(--ease-out);
+  }
+  .details li {
+    animation: showField 360ms var(--ease-out) backwards;
+    animation-delay: 560ms;
+  }
+  .details li:nth-child(1) { animation-delay: 210ms; }
+  .details li:nth-child(2) { animation-delay: 300ms; }
+  .details li:nth-child(3) { animation-delay: 390ms; }
+  .details li:nth-child(4) { animation-delay: 480ms; }
+  .details li:focus-within { animation: none; }
+  .original {
+    transition: grid-template-rows 260ms var(--ease-out), visibility 260ms;
+  }
+  .detailIcon {
+    transition: background-color 180ms, color 180ms, transform 220ms var(--ease-out);
+  }
+  .details button[aria-expanded="true"] .detailIcon { transform: scale(1.08); }
+  @keyframes placeDocument {
+    from { opacity: 0; transform: translateY(0.7rem) rotate(-2deg) scale(0.95); }
+  }
+  @keyframes scanDocument {
+    0% { transform: translateY(-100%); opacity: 0; }
+    20%, 80% { opacity: 1; }
+    100% { transform: translateY(0); opacity: 0; }
+  }
+  @keyframes showField {
+    from { opacity: 0; transform: translateX(-0.6rem); }
+  }
+  @keyframes traceLine {
+    from { box-shadow: 0 0 0 6px transparent; }
   }
 }

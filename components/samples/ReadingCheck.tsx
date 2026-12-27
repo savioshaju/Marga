@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Icon, type IconName } from "@/components/Icon";
 import type { TextKey } from "@/components/words/files";
 import { useDay } from "@/components/words/useDay";
@@ -26,6 +26,7 @@ const detailIcons: Partial<Record<Detail["name"], IconName>> = {
 export function ReadingCheck({ reading }: { reading: Reading }) {
   const { t, lang } = useWords();
   const day = useDay();
+  const reviewId = useId();
   const [open, setOpen] = useState<Detail | null>(null);
   const [preview, setPreview] = useState<Detail | null>(null);
 
@@ -42,7 +43,7 @@ export function ReadingCheck({ reading }: { reading: Reading }) {
 
   return (
     <div className={s.check}>
-      <div className={s.page}>
+      <div className={s.page} data-comparing={!!(preview ?? open)?.original}>
         <SampleDocument reading={reading} marked active={(preview ?? open)?.original} />
       </div>
       <ul className={s.details}>
@@ -69,6 +70,7 @@ export function ReadingCheck({ reading }: { reading: Reading }) {
                     <button
                       type="button"
                       aria-expanded={expanded}
+                      aria-controls={`${reviewId}-${detail.name}`}
                       onPointerEnter={(event) => event.pointerType === "mouse" && setPreview(detail)}
                       onPointerLeave={() => setPreview(null)}
                       onFocus={() => setPreview(detail)}
@@ -81,7 +83,11 @@ export function ReadingCheck({ reading }: { reading: Reading }) {
                       {value}
                       <Icon className={s.chevron} name="down" />
                     </button>
-                    {expanded && <blockquote lang={detail.lang}>{detail.original}</blockquote>}
+                    <div className={s.original} id={`${reviewId}-${detail.name}`} aria-hidden={!expanded}>
+                      <div>
+                        <blockquote lang={detail.lang}>{detail.original}</blockquote>
+                      </div>
+                    </div>
                   </>
                 ) : value}
               </li>

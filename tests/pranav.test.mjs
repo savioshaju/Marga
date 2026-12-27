@@ -37,6 +37,16 @@ const { compareOfficialLine, computeRuleState, checkRuleUrl } = await import(
 const { buildReminderRows, formatReminderMessage } = await import(
   "../lib/reminders/index.ts"
 );
+const {
+  GUEST_ACCOUNT,
+  ACCOUNT_STORAGE_KEY,
+  GUEST_JOURNEY_KEY,
+  getAccount,
+  saveAccount,
+  clearAccount,
+  journeyStorageKey,
+  migrateGuestJourneyToUser,
+} = await import("../lib/account/index.ts");
 const { checkMessage, checkForm } = await import("../lib/checks/index.ts");
 
 const EXPECTED_RULE_KEYS = [
@@ -541,4 +551,42 @@ test("P5: watcher compares lines, computes RuleState, and respects report_only m
   // checkRuleUrl returns null for relative URL when no baseUrl is passed
   const skipped = await checkRuleUrl(rule, "2027-02-01");
   assert.equal(skipped, null);
+});
+
+test("P10: account helpers handle guest fallback, storage keys, and guest migration", () => {
+  const store = new Map();
+  const mockStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => {
+      store.set(k, v);
+    },
+    removeItem: (k) => {
+      store.delete(k);
+    },
+  };
+
+  // Defaults to guest when nothing saved
+  assert.deepEqual(getAccount(mockStorage), GUEST_ACCOUNT);
+  assert.equal(journeyStorageKey(GUEST_ACCOUNT), GUEST_JOURNEY_KEY);
+
+  // Saves and loads signed-in example account
+  const anil = readJson("lib/account/examples/account.json");
+  saveAccount(anil, mockStorage);
+  assert.deepEqual(getAccount(mockStorage), anil);
+  assert.equal(journeyStorageKey(anil), "marga.journey.firebase-id-1");
+
+  // Migrates guest journey only when user has no plan yet
+  mockStorage.setItem(GUEST_JOURNEY_KEY, '{"id":"guest-j"}');
+  assert.equal(migrateGuestJourneyToUser("firebase-id-1", mockStorage), true);
+  assert.equal(mockStorage.getItem("marga.journey.firebase-id-1"), '{"id":"guest-j"}');
+  assert.equal(mockStorage.getItem(GUEST_JOURNEY_KEY), null);
+
+  // Does not overwrite existing user journey
+  mockStorage.setItem(GUEST_JOURNEY_KEY, '{"id":"new-guest-j"}');
+  assert.equal(migrateGuestJourneyToUser("firebase-id-1", mockStorage), false);
+  assert.equal(mockStorage.getItem("marga.journey.firebase-id-1"), '{"id":"guest-j"}');
+
+  // Clear resets back to guest
+  assert.deepEqual(clearAccount(mockStorage), GUEST_ACCOUNT);
+  assert.equal(mockStorage.getItem(ACCOUNT_STORAGE_KEY), null);
 });

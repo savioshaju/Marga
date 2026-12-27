@@ -21,10 +21,10 @@ Citizens in India often receive government notices or forms in a language they d
 
 | Stage | Scope | Status |
 |---|---|---|
-| 1. Set up | PPT, empty Next.js app + live link, shared UI parts, landing page, shared examples, DB schema, starter README | In progress |
-| 2. Licence in English | Core planner, licence rules, automatic tests, AI order, privacy shield, English UI, refusals, optional Google login/sign-up | Pending |
-| 3. Second journey | Hindi, voice, OCR/notice reading, document checks, income certificate, email reminders, homepage | Pending |
-| 4. Everything else | More languages, rule watcher, rule-change page, message check, spam-form warning, SMS/WhatsApp reminders, what-if switch, printed slip, form help, proof page | Pending |
+| 1. Set up | PPT, empty Next.js app + live link, shared UI parts, landing page, shared examples, DB schema (`P1` applied & tested in Neon), starter README (`P9`) | In progress (Pranav core ready) |
+| 2. Licence in English | Core planner, licence rules & engine (`P2`), automatic tests (`P3`), AI order, privacy shield, English UI, refusals, optional Google login/sign-up (`P10` Firebase + storage helpers ready; UI pages pending `main`) | In progress |
+| 3. Second journey | Hindi, voice, OCR/notice reading, document checks, income certificate, email reminders (`P4` helpers ready; API/UI pending `main`), homepage (`P11` pending `main`) | In progress |
+| 4. Everything else | More languages, rule watcher (`P5` logic ready), rule-change logic (`P6` `findChanges` ready), message check (`P7` logic ready), spam-form warning (`P8` logic ready), SMS/WhatsApp reminders, what-if switch, printed slip, form help, proof page | In progress |
 | 5. Fix and test | Full tests, accessibility, no-AI mode verification, backup video, watcher set to `report_only` | Pending |
 | 6. Write-up | Final README and slides | Pending |
 | 7. Submit | Text fixes and final submission | Pending |
@@ -71,7 +71,11 @@ _To be completed once the Next.js + TypeScript app is initialized on `main`._
 
 ## Test Results
 
-_TBD — updated as team tests (`test_1`–`test_5`, refusals, rule change, reminder, spam form, AI off, landing page, login) complete._
+- **Pranav unit & schema suite (`P3`):** `node --test tests/pranav.test.mjs` — **9/9 passing**
+  - All 20 `RuleRecord` example JSONs + 8 shared example JSONs verified against schema keys and `SAMPLE_RULES`
+  - `getRules` (`P2`), `findChanges` (`P6`), `checkMessage` (`P7` including Test 5), `checkForm` (`P8` 6 spam signs + real Form 2), `buildReminderRows` / `formatReminderMessage` (`P4`), `compareOfficialLine` / `computeRuleState` / `checkRuleUrl` (`P5` including `report_only`), and account/guest migration helpers (`P10`)
+- **Neon Postgres (`P1`):** Schema applied with 4 tables (`saved_answers`, `daily_counts`, `reminders`, `rule_checks`), `CHECK` constraints, and 2 indexes; insert/read/delete verified.
+- _Full end-to-end tests (`test_1`–`test_5`, refusals, rule change, reminder, spam form, AI off, landing page, login) to be added once all branches merge into `main`._
 
 ## Known Limits
 

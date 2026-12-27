@@ -90,10 +90,17 @@ export const isGreeting = (text: string) =>
   );
 
 /** Words said to Marga itself: thanks, "who are you?", a greeting. Null when the message is about something else. */
-export function smallTalk(text: string): "thanks" | "about" | "hello" | null {
+export function smallTalk(text: string): "thanks" | "ai" | "about" | "hello" | null {
   if (text.trim().split(/\s+/).length > 7 || pickService(text)) return null;
   const cleaned = clean(text);
   if (has(cleaned, "thank|thanks|thank you|thankyou|thx|dhanyavad|shukriya|nandri|nanni|धन्यवाद|शुक्रिया|आभार|നന്ദി|நன்றி|ధన్యవాద|ಧನ್ಯವಾದ|ধন্যবাদ|આભાર|ધન્યવાદ|ਧੰਨਵਾਦ|ਸ਼ੁਕਰੀਆ")) return "thanks";
+  if (
+    has(
+      cleaned,
+      "are you an ai|are you ai|are you a bot|are you a robot|are you a chatbot|are you human|are you a human|are you a person|are you real|are you chatgpt|are you gemini|क्या तुम एआई|क्या आप एआई|क्या तुम इंसान|क्या आप इंसान|रोबोट|എഐ ആണോ|മനുഷ്യനാണോ|റോബോട്ട്|ரோபோ|நீங்கள் ஏஐ|మీరు ఏఐ|రోబోట్|ನೀವು ಎಐ|ರೋಬೋಟ್|আপনি কি এআই|রোবট|तुम्ही एआय|तुम्ही माणूस|તમે ai|રોબોટ|ਤੁਸੀਂ ਏਆਈ|ਰੋਬੋਟ",
+    )
+  )
+    return "ai";
   if (
     has(
       cleaned,
@@ -175,8 +182,12 @@ export const asksHow = (text: string) =>
     "how do i|how can i|how to|kaise|kasa|kashi|eppadi|engane|ela|hege|kivabe|kibhabe|kiven|कैसे|कसे|कसं|कशी|എങ്ങനെ|எப்படி|ఎలా|ಹೇಗೆ|কীভাবে|কিভাবে|કેવી રીતે|કેમ|ਕਿਵੇਂ",
   );
 
+/** "Why?", "can I do it online?" and "is it hard?" want more than the one line about a fee or a test. */
+const wantsMore = (text: string) =>
+  has(clean(text), "why|mean|means|meaning|online|hard|difficult|easy|क्यों|क्यूँ|मतलब|ऑनलाइन|ऑनलाईन|ഓൺലൈൻ|ஆன்லைன்|ఆన్‌లైన్|ಆನ್‌ಲೈನ್|অনলাইন|ઑનલાઇન|ਆਨਲਾਈਨ");
+
 /** What a question is about. "My licence is not valid any more" is not a question, so it gives null. */
-export const asksAbout = (text: string): Topic | null => (isQuestion(text) ? firstOf(text, topics) : null);
+export const asksAbout = (text: string): Topic | null => (isQuestion(text) && !wantsMore(text) ? firstOf(text, topics) : null);
 
 export const isAboutBirth = (text: string) =>
   has(clean(text), "born|birth|dob|janm|जन्म|பிறந்த|பிறப்பு|పుట్టిన|జన్మ|ಹುಟ್ಟಿದ|ಜನ್ಮ|ജനന|ജനിച്ച|জন্ম|જન્મ|ਜਨਮ");

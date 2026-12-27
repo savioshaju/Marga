@@ -309,6 +309,10 @@
   color: var(--error);
   font-weight: 700;
 }
+.line[data-tone="care"] {
+  color: var(--teal);
+  font-weight: 700;
+}
 .line[data-tone="good"] {
   color: var(--teal);
   font-weight: 700;
@@ -1187,39 +1191,6 @@
   background: var(--field);
 }
 
-/* Questions to tap. A phone shows them in one row to swipe through, a wider screen lets them wrap. */
-.asks {
-  display: flex;
-  gap: 0.5rem;
-  margin: 0 -0.625rem 0.5rem;
-  padding: 0.1875rem 0.625rem;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-}
-.ask {
-  flex: none;
-  min-height: 3rem;
-  padding: 0.375rem 1.125rem;
-  border: 1.5px solid var(--line);
-  border-radius: 999px;
-  background: var(--paper);
-  color: var(--teal);
-  font: inherit;
-  font-size: 1rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-.ask:hover {
-  border-color: var(--teal);
-  background: var(--mint);
-}
-@container page (min-width: 40rem) {
-  .asks {
-    flex-wrap: wrap;
-  }
-}
-
 /* The message bar: show a paper, type, speak, send. The signs have their names for screen readers. */
 .talk[data-chat="true"] .bar:not(.listening) {
   grid-template-columns: auto minmax(0, 1fr) auto auto;
@@ -1293,5 +1264,51 @@
 @media (forced-colors: active) {
   .mine {
     border: 1.5px solid;
+  }
+}
+
+/* What was just said flies in from the writer's side. */
+.log .thread .mine {
+  transform-origin: right bottom;
+  animation: sent 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
+}
+@keyframes sent {
+  from {
+    opacity: 0;
+    translate: 1.5rem 0.75rem;
+    scale: 0.9;
+  }
+}
+
+/* Large letters on a phone: the message box gets a line to itself, above the three buttons. */
+@container talk (max-width: 18rem) {
+  .talk[data-chat="true"] .bar:not(.listening) > .write {
+    grid-area: 1 / 1 / 2 / -1;
+    padding-inline: 0.5rem;
+  }
+  .talk[data-chat="true"] .bar:not(.listening) > :global(.btn.quiet):nth-of-type(1) {
+    grid-area: 2 / 1;
+  }
+  .talk[data-chat="true"] .bar:not(.listening) > :global(.btn.quiet):nth-of-type(2) {
+    grid-area: 2 / 3;
+  }
+  .talk[data-chat="true"] .bar:not(.listening) > .go {
+    grid-area: 2 / 4;
+  }
+}
+/* And Marga's card takes the whole width, without her mark beside it. */
+@container page (max-width: 22rem) {
+  .log .says {
+    grid-template: "words" auto / minmax(0, 1fr);
+  }
+  .log .says .mark {
+    display: none;
+  }
+  .log .words {
+    padding: 0.75rem;
+  }
+  .log .line {
+    flex-direction: column;
+    gap: 0.25rem;
   }
 }

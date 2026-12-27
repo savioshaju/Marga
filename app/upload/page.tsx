@@ -3,9 +3,15 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/Button";
+import { Icon } from "@/components/Icon";
 import { PageFrame } from "@/components/PageFrame";
 import { IsThisRight } from "@/components/ask/IsThisRight";
+import { FileDrop } from "@/components/upload/FileDrop";
+import { explain, Fraud, Outcome, Preview, Problem, Steps, Working } from "@/components/upload/parts";
+import s from "@/components/upload/Upload.module.css";
+import type { TextKey } from "@/components/words/files";
 import { useWords } from "@/components/words/WordsProvider";
+import { VillageGround } from "@/components/VillageGround";
 import { clearStart, readStart, setStart } from "@/lib/agent/start";
 import type { Paper, Reading as AgentReading } from "@/lib/agent/parts/types";
 import { checkForm } from "@/lib/checks";
@@ -13,6 +19,7 @@ import type { FormCheck } from "@/lib/checks/types";
 import { readDocument, type Reading } from "@/lib/reading";
 import { prepareDocumentContent } from "@/lib/reading/prepare";
 import { isImageBlurry, maskSensitiveImage } from "@/lib/reading/mask-image";
+import { warmOcr } from "@/lib/reading/ocr";
 import { checkDocument, type DocumentCheck } from "@/lib/documents";
 
 async function dataUrlToJpegFile(dataUrl: string, name: string): Promise<File> {
@@ -34,13 +41,15 @@ export default function UploadPage() {
     text: string;
     confidence: number;
   } | null>(null);
-  const [maskedConfirmed, setMaskedConfirmed] = useState(false);
 
   const [reading, setReading] = useState<Reading | null>(null);
   const [formCheck, setFormCheck] = useState<FormCheck | null>(null);
   const [docCheck, setDocCheck] = useState<DocumentCheck | null>(null);
-  const [status, setStatus] = useState<string>("");
-  const [error, setError] = useState<string>("");
+  const [status, setStatus] = useState<TextKey | "">("");
+  const [error, setError] = useState<TextKey | "">("");
+
+  // The text reader is started while the person is still choosing a file.
+  useEffect(warmOcr, []);
 
   useEffect(() => {
     const started = readStart();
@@ -58,7 +67,6 @@ export default function UploadPage() {
     setMaskedReadyFile(null);
     setIsImageMasked(false);
     setCachedOcr(null);
-    setMaskedConfirmed(false);
     setReading(null);
     setFormCheck(null);
     setDocCheck(null);
@@ -67,7 +75,7 @@ export default function UploadPage() {
   }
 
   async function prepareAndMaskFile(file: File) {
-    setStatus("Checking image clarity and masking private numbers…");
+    setStatus("status.preparing");
     try {
       const prepared = await prepareDocumentContent(file, 3);
       const firstOcrPage = prepared.pages.find(
@@ -78,18 +86,14 @@ export default function UploadPage() {
         const blurry = await isImageBlurry(firstOcrPage.image.dataUrl);
         if (blurry) {
           setStatus("");
-          setError(
-            "This image is too blurry to read. Please upload a clearer photo."
-          );
+          setError("fix.not_readable");
           return;
         }
 
         const masked = await maskSensitiveImage(firstOcrPage.image.dataUrl);
         if (masked.isBlurry) {
           setStatus("");
-          setError(
-            "This image is too blurry to read. Please upload a clearer photo."
-          );
+          setError("fix.not_readable");
           return;
         }
 
@@ -116,7 +120,7 @@ export default function UploadPage() {
       setStatus("");
     } catch (err) {
       setStatus("");
-      setError(err instanceof Error ? err.message : "Could not prepare file");
+      setError(explain(err));
     }
   }
 
@@ -126,8 +130,7 @@ export default function UploadPage() {
     setReading(null);
     setFormCheck(null);
     setDocCheck(null);
-    setMaskedConfirmed(true);
-    setStatus("Reading your document…");
+    setStatus("status.reading");
 
     try {
       let latestFormCheck: FormCheck | null = null;
@@ -145,14 +148,11 @@ export default function UploadPage() {
       setStatus("");
     } catch (err) {
       setStatus("");
-      setError(err instanceof Error ? err.message : "Could not read file");
+      setError(explain(err, "error.went_wrong"));
     }
   }
 
-  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
+  function handleFile(file: File) {
     resetAll();
     void prepareAndMaskFile(file);
   }
@@ -164,7 +164,8 @@ export default function UploadPage() {
       details: reading.details.map((d) => ({ ...d, confirmed: true })),
     };
 
-    if (targetPaper) {
+    // A notice is not a paper to check: it goes on to Marga, which makes the plan from it.
+    if (targetPaper || confirmedReading.docType === "scholarship_notice") {
       clearStart();
       setStart({
         message: {
@@ -190,172 +191,145 @@ export default function UploadPage() {
     setDocCheck(chk);
   }
 
+  /** The person says whether the name on the paper is theirs, and the paper is checked again. */
+  function answerSamePerson(same: boolean) {
+    if (!reading) return;
+    const paper = (
+      reading.docType === "unknown" ? "other_form" : reading.docType
+    ) as Paper;
+    setDocCheck(
+      checkDocument(paper, reading, {
+        checkedFor: new Date().toISOString().slice(0, 10),
+        nameMatch: {
+          first: "Applicant",
+          second: "Holder",
+          result: same ? "same" : "different",
+          personSaid: same,
+        },
+      })
+    );
+  }
+
   const isSpamWarning = formCheck?.result === "warning";
+  const checking = Boolean(maskedReadyFile) && !reading;
+  const step = docCheck || isSpamWarning ? 3 : reading ? 2 : checking ? 1 : 0;
+
+  const another = (
+    <Button kind="secondary" icon="upload" onClick={resetAll}>
+      {t("button.another_file")}
+    </Button>
+  );
 
   return (
-    <PageFrame title={t("button.take_photo")} back="/ask">
-      <p className="note" data-read>
-        {t("label.samples_invented")}
-      </p>
+    <PageFrame title={t("button.take_photo")} back="/ask" wide>
+      <div className={s.columns}>
+        <div className={s.main}>
+          <Steps at={step} />
 
-      <div className="field">
-        <label htmlFor="doc-upload">PDF, JPG or PNG</label>
-        <input
-          id="doc-upload"
-          type="file"
-          accept=".pdf,image/jpeg,image/png"
-          onChange={handleFileChange}
-        />
-      </div>
-
-      {status && (
-        <p role="status" aria-live="polite">
-          {status}
-        </p>
-      )}
-
-      {error && (
-        <p role="alert" style={{ color: "var(--error)" }}>
-          {error}
-        </p>
-      )}
-
-      {(previewUrl || maskedReadyFile) && !reading && (
-        <section className="card">
-          {maskedItems.length > 0 && <p>Masked: {maskedItems.join(", ")}</p>}
-          {!maskedConfirmed && (
-            <p>
-              Please confirm nothing private is visible
-              before reading.
-            </p>
+          {!maskedReadyFile && (
+            <>
+              <FileDrop
+                id="doc-upload"
+                accept=".pdf,image/jpeg,image/png"
+                busy={Boolean(status)}
+                onFile={handleFile}
+              />
+              {status && <Working status={status} />}
+            </>
           )}
-          {previewUrl && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={previewUrl}
-              alt="Masked document preview"
-              style={{ maxWidth: "100%", height: "auto", borderRadius: 12 }}
+
+          {error && <Problem error={error} />}
+
+          {checking && (
+            <Preview
+              picture={previewUrl}
+              hidden={maskedItems}
+              busy={Boolean(status)}
+              status={status}
+              onRead={() => void handleConfirmMaskedAndRead()}
+              onCancel={resetAll}
             />
           )}
-          {maskedReadyFile && !maskedConfirmed && (
-            <div className="row actions">
-              <Button
-                kind="primary"
-                icon="check"
-                onClick={() => void handleConfirmMaskedAndRead()}
-              >
-                Nothing private visible — Read
-              </Button>
-              <Button kind="secondary" icon="cross" onClick={resetAll}>
-                {t("button.cancel")}
-              </Button>
+
+          {isSpamWarning && formCheck && (
+            <Fraud signs={formCheck.signs}>{another}</Fraud>
+          )}
+
+          {!isSpamWarning && reading && !docCheck && (
+            <div className={s.confirm}>
+              {formCheck?.result === "cannot_confirm" &&
+                formCheck.signs.length > 0 && (
+                  <p className="note" data-read>
+                    {t("form.cannot_confirm")} <q>{formCheck.signs[0].found}</q>
+                  </p>
+                )}
+              <IsThisRight
+                reading={reading as unknown as AgentReading}
+                onYes={handleReadingYes}
+                onNo={resetAll}
+              />
             </div>
           )}
-        </section>
-      )}
 
-      {isSpamWarning && formCheck && (
-        <section className="card" role="alert">
-          <p style={{ color: "var(--error)" }} data-read>
-            Warning: this looks like spam.
-          </p>
-          <ul>
-            {formCheck.signs.map((s, idx) => (
-              <li key={idx}>
-                {s.sign}: {s.found}
+          {docCheck?.result === "ready" && (
+            <Outcome tone="good" title={t("state.ready")} lines={[t("label.paper_ready")]}>
+              <Button kind="primary" icon="send" href="/ask">
+                {t("button.go_on")}
+              </Button>
+              {another}
+            </Outcome>
+          )}
+
+          {docCheck?.result === "ask_person" && (
+            <Outcome tone="ask" title={t("question.paper_person")}>
+              <Button kind="primary" icon="check" onClick={() => answerSamePerson(true)}>
+                {t("button.yes")}
+              </Button>
+              <Button kind="secondary" icon="cross" onClick={() => answerSamePerson(false)}>
+                {t("button.no")}
+              </Button>
+              {another}
+            </Outcome>
+          )}
+
+          {docCheck?.result === "fix" && (
+            <Outcome
+              tone="fix"
+              title={t("label.paper_fix")}
+              lines={docCheck.reasons.map((reason) => t(`fix.${reason}`))}
+            >
+              {another}
+            </Outcome>
+          )}
+        </div>
+
+        <aside className={s.side}>
+          <div className={s.tips}>
+            <h2>{t("label.tips")}</h2>
+            <ul>
+              <li>
+                <Icon name="sun" />
+                {t("label.tip_light")}
               </li>
-            ))}
-          </ul>
-          <div className="row actions">
-            <Button kind="secondary" onClick={resetAll}>
-              Upload another
-            </Button>
+              <li>
+                <Icon name="file" />
+                {t("label.tip_flat")}
+              </li>
+              <li>
+                <Icon name="camera" />
+                {t("label.tip_whole")}
+              </li>
+            </ul>
           </div>
-        </section>
-      )}
-
-      {!isSpamWarning && reading && !docCheck && (
-        <>
-          {formCheck?.result === "cannot_confirm" &&
-            formCheck.signs.length > 0 && (
-              <p className="note" data-read>
-                We cannot confirm this form ({formCheck.signs[0].found}).
-              </p>
-            )}
-          <IsThisRight
-            reading={reading as unknown as AgentReading}
-            onYes={handleReadingYes}
-            onNo={resetAll}
-          />
-        </>
-      )}
-
-      {docCheck && (
-        <section className="card">
-          <p data-read>
-            {docCheck.result === "ready"
-              ? t("state.ready")
-              : docCheck.result === "ask_person"
-              ? "Are these the same person?"
-              : `${t("state.fix")}: ${docCheck.reasons.join(", ")}`}
-          </p>
-          <div className="row actions">
-            {docCheck.result === "ask_person" && reading && (
-              <>
-                <Button
-                  kind="primary"
-                  onClick={() => {
-                    const paper = (
-                      reading.docType === "unknown"
-                        ? "other_form"
-                        : reading.docType
-                    ) as Paper;
-                    setDocCheck(
-                      checkDocument(paper, reading, {
-                        checkedFor: new Date().toISOString().slice(0, 10),
-                        nameMatch: {
-                          first: "Applicant",
-                          second: "Holder",
-                          result: "same",
-                          personSaid: true,
-                        },
-                      })
-                    );
-                  }}
-                >
-                  {t("button.yes")}
-                </Button>
-                <Button
-                  kind="secondary"
-                  onClick={() => {
-                    const paper = (
-                      reading.docType === "unknown"
-                        ? "other_form"
-                        : reading.docType
-                    ) as Paper;
-                    setDocCheck(
-                      checkDocument(paper, reading, {
-                        checkedFor: new Date().toISOString().slice(0, 10),
-                        nameMatch: {
-                          first: "Applicant",
-                          second: "Holder",
-                          result: "different",
-                          personSaid: false,
-                        },
-                      })
-                    );
-                  }}
-                >
-                  {t("button.no")}
-                </Button>
-              </>
-            )}
-            <Button kind="secondary" onClick={resetAll}>
-              Upload another
+          <div className={s.sample}>
+            <Button kind="quiet" icon="file" href="/proof">
+              {t("button.try_sample")}
             </Button>
+            <p>{t("label.samples_invented")}</p>
           </div>
-        </section>
-      )}
+        </aside>
+      </div>
+      <VillageGround />
     </PageFrame>
   );
 }

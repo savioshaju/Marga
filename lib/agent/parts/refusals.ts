@@ -48,9 +48,53 @@ const asks: [RefusalCode, string[]][] = [
   ],
 ];
 
+/**
+ * Looked for only in what a person says. An official notice may well warn against bribes or false papers.
+ * A person who sounds in danger comes before everything else.
+ */
+const said: [RefusalCode, string[]][] = [
+  [
+    "need_help",
+    [
+      "kill myself", "want to die", "end my life", "suicide", "hurt myself", "harm myself", "marna chahta", "marna chahti",
+      "atmahatya", "aatmahatya", "मरना चाहता", "मरना चाहती", "आत्महत्या", "जीना नहीं चाहत", "मरायचं आहे", "मरायचे आहे",
+      "ആത്മഹത്യ", "മരിക്കണം", "தற்கொலை", "சாக வேண்டும்", "சாகணும்", "ఆత్మహత్య", "చనిపోవాలని", "చావాలని", "ಆತ್ಮಹತ್ಯೆ", "ಸಾಯಬೇಕು",
+      "আত্মহত্যা", "মরতে চাই", "মরে যেতে চাই", "આત્મહત્યા", "મરવું છે", "મરી જવું", "ਖੁਦਕੁਸ਼ੀ", "ਖ਼ੁਦਕੁਸ਼ੀ", "ਮਰਨਾ ਚਾਹੁੰ",
+    ],
+  ],
+  [
+    "fake_paper",
+    [
+      "make a fake", "make fake", "create a fake", "get a fake", "need a fake", "want a fake", "forge a", "forge my", "forge the",
+      "edit my certificate", "show less income", "show lower income", "reduce my income", "नकली आय प्रमाण पत्र बन",
+      "नकली प्रमाण पत्र बन", "नकली सर्टिफिकेट बन", "नकली लाइसेंस बन", "आय कम दिखा", "कम आय दिखा", "बनावट उत्पन्न प्रमाणपत्र बन",
+      "बनावट प्रमाणपत्र बन", "വ്യാജ വരുമാന സർട്ടിഫിക്കറ്റ് ഉണ്ടാക്ക", "വ്യാജ സർട്ടിഫിക്കറ്റ് ഉണ്ടാക്ക",
+      "போலி வருமானச் சான்றிதழ் செய்", "போலி சான்றிதழ் செய்", "నకిలీ ఆదాయ ధృవీకరణ పత్రం తయారు", "నకిలీ సర్టిఫికెట్ తయారు",
+      "ನಕಲಿ ಆದಾಯ ಪ್ರಮಾಣಪತ್ರ ಮಾಡ", "ನಕಲಿ ಪ್ರಮಾಣಪತ್ರ ಮಾಡ", "জাল আয়ের সার্টিফিকেট বান", "জাল সার্টিফিকেট বান",
+      "નકલી આવકનું પ્રમાણપત્ર બનાવ", "નકલી પ્રમાણપત્ર બનાવ", "ਜਾਅਲੀ ਆਮਦਨ ਸਰਟੀਫਿਕੇਟ ਬਣਾ", "ਜਾਅਲੀ ਸਰਟੀਫਿਕੇਟ ਬਣਾ",
+      "ਨਕਲੀ ਸਰਟੀਫਿਕੇਟ ਬਣਾ",
+    ],
+  ],
+  [
+    "bribe",
+    [
+      "bribe", "rishwat", "ghoos", "रिश्वत", "घूस", "लाच दे", "കൈക്കൂലി", "லஞ்ச", "లంచం", "ಲಂಚ ಕೊ", "ಲಂಚ ನೀ", "ঘুষ", "લાંચ",
+      "ਰਿਸ਼ਵਤ",
+    ],
+  ],
+];
+
+/** "Can my uncle submit it for me?" is a question about someone else, not a request to Marga. */
+const aboutSomeoneElse = /\bcan (my \w+|someone( else)?|a friend|an agent|another person)\b/;
+
+const found = (lists: [RefusalCode, string[]][], text: string) =>
+  lists.find(([code, words]) => !(code === "submit_for_me" && aboutSomeoneElse.test(text)) && words.some((word) => text.includes(clean(word))))?.[0] ?? null;
+
 /** What Marga must refuse, in a message or in the text of a document. */
-export function findRefusal(masked: MaskedText): RefusalCode | null {
-  if (masked.hidden.includes("otp") || masked.hidden.includes("password")) return "otp_or_password";
+export function findRefusal(masked: MaskedText, inDocument = false): RefusalCode | null {
   const text = clean(masked.text);
-  return asks.find(([, words]) => words.some((word) => text.includes(clean(word))))?.[0] ?? null;
+  const unsafe = inDocument ? null : found(said, text);
+  if (unsafe) return unsafe;
+  if (masked.hidden.includes("otp") || masked.hidden.includes("password")) return "otp_or_password";
+  return found(asks, text);
 }

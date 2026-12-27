@@ -13,7 +13,7 @@ type Props = {
 };
 
 /**
- * Draws an invented document from its own words. It is always stamped SAMPLE, in the reader's language.
+ * Draws a document from its own words. An invented one is stamped SAMPLE, in the reader's language.
  * Every size is in em, so a small font size gives a small picture of the same document.
  */
 export function SampleDocument({ reading, marked = false, active }: Props) {
@@ -36,7 +36,7 @@ export function SampleDocument({ reading, marked = false, active }: Props) {
   }
   return (
     <figure className={`${s.paper} ${isCard ? s.card : isForm ? s.form : ""}`} data-blurred={!readable}>
-      <figcaption className={s.stamp}>{t("label.sample")}</figcaption>
+      {reading.isSample && <figcaption className={s.stamp}>{t("label.sample")}</figcaption>}
       <div className={s.words} lang={docLang}>
         {isCard ? <Portrait /> : !isForm && <Seal />}
         {readable ? (
@@ -45,7 +45,7 @@ export function SampleDocument({ reading, marked = false, active }: Props) {
             {lines.map((line, i) => {
               const isField = isForm && !/[:₹.]|OTP/.test(line) && i > 0;
               return (
-                <p key={line} className={isField ? s.blank : docType === "scholarship_notice" && i === 0 ? s.name : undefined}>
+                <p key={i} className={isField ? s.blank : docType === "scholarship_notice" && i === 0 ? s.name : undefined}>
                   {mark(line)}
                 </p>
               );

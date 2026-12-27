@@ -108,6 +108,9 @@ export type RefusalCode =
   | "change_date"
   | "will_i_get_it"
   | "not_covered"
+  | "need_help"
+  | "fake_paper"
+  | "bribe"
   | "hidden_instructions";
 
 // ---------- lib/reading, lib/documents, lib/privacy, lib/ai (Savio) ----------

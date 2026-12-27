@@ -1,14 +1,11 @@
+import { readPicture } from "./ocr";
+
 export interface MaskedImageResult {
   maskedDataUrl: string;
   ocrText: string;
   confidence: number;
   isBlurry: boolean;
   maskedItems: string[];
-}
-
-interface OcrWord {
-  text: string;
-  bbox: { x0: number; y0: number; x1: number; y1: number };
 }
 
 /**
@@ -55,7 +52,26 @@ function findQrLikeBoxes(
     }
   }
 
-  return boxes;
+  // A letter can fill one square like that by chance. A real code fills many squares that touch each other.
+  const found = boxes.filter(
+    (box) => boxes.filter((other) => other !== box && Math.abs(other.x - box.x) <= cell && Math.abs(other.y - box.y) <= cell).length >= 2,
+  );
+
+  // Squares that touch belong to one code. The whole of it is covered, edges and all.
+  let codes: typeof boxes = [];
+  for (const box of found) {
+    let whole = box;
+    codes = codes.filter((other) => {
+      const touches = whole.x <= other.x + other.w && other.x <= whole.x + whole.w && whole.y <= other.y + other.h && other.y <= whole.y + whole.h;
+      if (!touches) return true;
+      const x = Math.min(whole.x, other.x);
+      const y = Math.min(whole.y, other.y);
+      whole = { x, y, w: Math.max(whole.x + whole.w, other.x + other.w) - x, h: Math.max(whole.y + whole.h, other.y + other.h) - y };
+      return false;
+    });
+    codes.push(whole);
+  }
+  return codes.map(({ x, y, w, h }) => ({ x: x - step, y: y - step, w: w + 2 * step, h: h + 2 * step }));
 }
 
 /**
@@ -152,23 +168,7 @@ export async function maskSensitiveImage(
 
   const sharpness = computeSharpnessVariance(ctx, canvas.width, canvas.height);
 
-  const { createWorker } = await import("tesseract.js");
-  const worker = await createWorker("eng+hin+mal");
-  let ocrText = "";
-  let confidence = 0;
-  let words: OcrWord[] = [];
-
-  try {
-    const res = await worker.recognize(dataUrl);
-    ocrText = res.data.text ?? "";
-    confidence = res.data.confidence ?? 0;
-    const rawWords = (res.data as unknown as { words?: OcrWord[] }).words;
-    if (Array.isArray(rawWords)) {
-      words = rawWords;
-    }
-  } finally {
-    await worker.terminate();
-  }
+  const { text: ocrText, confidence, words } = await readPicture(dataUrl);
 
   const maskedItems = new Set<string>();
   ctx.fillStyle = "#000000";

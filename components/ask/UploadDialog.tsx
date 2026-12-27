@@ -1,10 +1,13 @@
 "use client";
 
-import { useId, useLayoutEffect, useRef, useState } from "react";
-import { Button } from "@/components/Button";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { SampleTile } from "@/components/samples/SampleTile";
 import tiles from "@/components/samples/Samples.module.css";
+import { FileDrop } from "@/components/upload/FileDrop";
+import { explain, Fraud, Preview, Problem, Working } from "@/components/upload/parts";
+import { Button } from "@/components/Button";
+import type { TextKey } from "@/components/words/files";
 import { useWords } from "@/components/words/WordsProvider";
 import {
   samples,
@@ -17,6 +20,7 @@ import type { FormCheck } from "@/lib/checks/types";
 import { readDocument } from "@/lib/reading";
 import { prepareDocumentContent } from "@/lib/reading/prepare";
 import { isImageBlurry, maskSensitiveImage } from "@/lib/reading/mask-image";
+import { warmOcr } from "@/lib/reading/ocr";
 import s from "./Ask.module.css";
 
 type Props = {
@@ -46,7 +50,6 @@ export function UploadDialog({
   const id = useId();
   const wanted = samples.filter((sample) => sample.docType === docType);
   const dialog = useRef<HTMLDialogElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [maskedItems, setMaskedItems] = useState<string[]>([]);
@@ -57,8 +60,11 @@ export function UploadDialog({
     confidence: number;
   } | null>(null);
   const [spamWarning, setSpamWarning] = useState<FormCheck | null>(null);
-  const [status, setStatus] = useState("");
-  const [error, setError] = useState("");
+  const [status, setStatus] = useState<TextKey | "">("");
+  const [error, setError] = useState<TextKey | "">("");
+
+  // The text reader is started while the person is still choosing a file.
+  useEffect(warmOcr, []);
 
   // showModal keeps the keyboard inside, closes on Escape and gives focus back to the opener afterwards.
   useLayoutEffect(() => {
@@ -81,12 +87,9 @@ export function UploadDialog({
     setError("");
   }
 
-  async function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
+  async function handleFile(file: File) {
     resetUpload();
-    setStatus("Checking image clarity and masking private numbers…");
+    setStatus("status.preparing");
 
     try {
       const prepared = await prepareDocumentContent(file, 3);
@@ -98,18 +101,14 @@ export function UploadDialog({
         const blurry = await isImageBlurry(firstOcrPage.image.dataUrl);
         if (blurry) {
           setStatus("");
-          setError(
-            "This image is too blurry to read. Please upload a clearer photo."
-          );
+          setError("fix.not_readable");
           return;
         }
 
         const masked = await maskSensitiveImage(firstOcrPage.image.dataUrl);
         if (masked.isBlurry) {
           setStatus("");
-          setError(
-            "This image is too blurry to read. Please upload a clearer photo."
-          );
+          setError("fix.not_readable");
           return;
         }
 
@@ -136,7 +135,7 @@ export function UploadDialog({
       setStatus("");
     } catch (err) {
       setStatus("");
-      setError(err instanceof Error ? err.message : "Could not prepare file");
+      setError(explain(err));
     }
   }
 
@@ -144,7 +143,7 @@ export function UploadDialog({
     if (!maskedReadyFile || status) return;
     setError("");
     setSpamWarning(null);
-    setStatus("Reading your document…");
+    setStatus("status.reading");
 
     try {
       let latestFormCheck: FormCheck | null = null;
@@ -167,7 +166,7 @@ export function UploadDialog({
       onReading(result as unknown as AgentReading);
     } catch (err) {
       setStatus("");
-      setError(err instanceof Error ? err.message : "Could not read file");
+      setError(explain(err, "error.went_wrong"));
     }
   }
 
@@ -194,98 +193,36 @@ export function UploadDialog({
           </button>
         </header>
 
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".pdf,image/jpeg,image/png"
-          onChange={(e) => void handleFileSelect(e)}
-          style={{ display: "none" }}
-        />
-
         {!maskedReadyFile && !spamWarning && (
-          <Button
-            kind="primary"
-            icon="camera"
-            disabled={Boolean(status)}
-            onClick={() => fileInputRef.current?.click()}
-          >
-            {t("button.take_photo")}
-          </Button>
+          <FileDrop
+            compact
+            accept=".pdf,image/jpeg,image/png"
+            busy={Boolean(status)}
+            onFile={(file) => void handleFile(file)}
+          />
         )}
 
-        {status && (
-          <div role="status" aria-live="polite" className="marga-loading-pill">
-            <span className="marga-dots" aria-hidden="true">
-              <span className="marga-dot" />
-              <span className="marga-dot" />
-              <span className="marga-dot" />
-            </span>
-            <span>{status}</span>
-          </div>
-        )}
+        {status && !maskedReadyFile && <Working status={status} />}
 
-        {error && (
-          <p role="alert" style={{ color: "var(--error)" }}>
-            {error}
-          </p>
-        )}
+        {error && <Problem error={error} />}
 
         {maskedReadyFile && !spamWarning && (
-          <div className="card">
-            {maskedItems.length > 0 && (
-              <p>Masked: {maskedItems.join(", ")}</p>
-            )}
-            <p>
-              Please confirm nothing private is visible
-              before reading.
-            </p>
-            {previewUrl && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={previewUrl}
-                alt="Masked document preview"
-                style={{ maxWidth: "100%", height: "auto", borderRadius: 12 }}
-              />
-            )}
-            <div className="row actions">
-              <Button
-                kind="primary"
-                icon="check"
-                disabled={Boolean(status)}
-                onClick={() => void handleConfirmMaskedAndRead()}
-              >
-                Read
-              </Button>
-              <Button
-                kind="secondary"
-                icon="cross"
-                disabled={Boolean(status)}
-                onClick={resetUpload}
-              >
-                {t("button.cancel")}
-              </Button>
-            </div>
-          </div>
+          <Preview
+            picture={previewUrl}
+            hidden={maskedItems}
+            busy={Boolean(status)}
+            status={status}
+            onRead={() => void handleConfirmMaskedAndRead()}
+            onCancel={resetUpload}
+          />
         )}
 
         {spamWarning && (
-          <div className="card" role="alert">
-            <p style={{ color: "var(--error)" }}>
-              Warning: this looks like spam.
-            </p>
-            <ul>
-              {spamWarning.signs.map((sign, idx) => (
-                <li key={idx}>
-                  {sign.sign}: {sign.found}
-                </li>
-              ))}
-            </ul>
-            <div className="row actions">
-              <Button kind="secondary" onClick={resetUpload}>
-                {t("button.cancel")}
-              </Button>
-            </div>
-          </div>
+          <Fraud signs={spamWarning.signs}>
+            <Button kind="secondary" icon="cross" onClick={resetUpload}>
+              {t("button.cancel")}
+            </Button>
+          </Fraud>
         )}
 
         {!maskedReadyFile && !spamWarning && (

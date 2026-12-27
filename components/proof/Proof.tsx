@@ -10,6 +10,7 @@ import tiles from "@/components/samples/Samples.module.css";
 import { languages, type Lang } from "@/components/words/languages";
 import { useDay } from "@/components/words/useDay";
 import { useWords } from "@/components/words/WordsProvider";
+import { VillageGround } from "@/components/VillageGround";
 import { samples } from "@/lib/agent/parts";
 import { testResults, trialResults } from "@/lib/agent/results";
 import { setStart } from "@/lib/agent/start";
@@ -61,6 +62,7 @@ export function Proof() {
       <LiveTests />
       {testResults.length > 0 && <HandTests results={testResults} />}
       {trialResults.length > 0 && <Trial results={trialResults} />}
+      <VillageGround />
     </PageFrame>
   );
 }

@@ -17,6 +17,7 @@ const vector=()=>[1,...Array(767).fill(0)];
 test.beforeEach(()=>{
   process.env.RAG_EMBEDDINGS="gemini";
   delete process.env.SAVIO_AI_URL;
+  delete process.env.GEMINI_API;
   delete process.env.GEMINI_API_KEY;
   delete process.env.QDRANT_URL;
   delete process.env.QDRANT_API_KEY;
@@ -24,7 +25,7 @@ test.beforeEach(()=>{
 });
 test.afterEach(()=>{
   globalThis.fetch=original;
-  for(const key of ["RAG_EMBEDDINGS","SAVIO_AI_URL","GEMINI_API_KEY","QDRANT_URL","QDRANT_API_KEY","QDRANT_WRITE_KEY"]) {
+  for(const key of ["RAG_EMBEDDINGS","SAVIO_AI_URL","GEMINI_API","GEMINI_API_KEY","QDRANT_URL","QDRANT_API_KEY","QDRANT_WRITE_KEY"]) {
     if(config[key]===undefined) delete process.env[key];
     else process.env[key]=config[key];
   }
@@ -112,14 +113,15 @@ test("Gemini + Qdrant routing uses filters, masks identifiers and validates refe
   expect(result.retrieval).toBe("hybrid");
   expect(result.cards[0].source).toBe("gov-income-validity@1");
   expect(result.text).not.toContain("invented");
-  expect(calls).toHaveLength(2);
+  expect(calls).toHaveLength(3);
+  expect(calls[2].url).toContain("flash-lite:generateContent");
   expect(calls[0].body.taskType).toBe("RETRIEVAL_QUERY");
   expect(JSON.stringify(calls[0])).not.toContain("37");
   expect(calls[1].body.filter.must).toEqual([{key:"service",match:{value:"income_certificate"}},{key:"place",match:{any:["IN","IN-KL"]}}]);
   await ask("Kerala income certificate validity for 1234 5678 9123");
   await ask("Kerala income certificate validity for person@example.org");
   await ask("unrelated text");
-  expect(calls).toHaveLength(2);
+  expect(calls).toHaveLength(3);
   globalThis.fetch=async()=>{throw Error("offline")};
   expect(await ask("Kerala income certificate validity")).toMatchObject({retrieval:"degraded",status:"found"});
 });
@@ -146,4 +148,67 @@ test("real isolated loopback Qdrant indexes and filters fixture embeddings",asyn
   expect(scores.size).toBeGreaterThan(0);
   for(const id of scores.keys()) expect(records.find(r=>r.id===id)).toMatchObject({place:"IN",service:"licence_renewal"});
   expect(await ask("Kerala income certificate validity")).toMatchObject({status:"found",retrieval:"hybrid"});
+});
+
+test("auto routing indexes separate collections and recovers across all speech languages",async()=>{
+  test.skip(!process.env.TEST_LOCAL_QDRANT,"Uses isolated Qdrant on port 16333");
+  test.setTimeout(90000);
+  process.env.QDRANT_URL="http://127.0.0.1:16333";
+  delete process.env.RAG_EMBEDDINGS;
+  process.env.GEMINI_API="fixture";
+  let fail=false;
+  let calls=0;
+  globalThis.fetch=async(url,init)=>{
+    if(String(url).startsWith("http://127.0.0.1:16333/")) return original(url,init);
+    if(!String(url).startsWith("https://generativelanguage.googleapis.com/")) throw Error("Unexpected URL");
+    calls++;
+    if(fail) return new Response(null,{status:429});
+    if(String(url).endsWith(":embedContent")) return Response.json({embedding:{values:vector()}});
+    const body=JSON.parse(String(init?.body));
+    const text=JSON.parse(body.contents[0].parts[0].text).statements.join(" ");
+    return Response.json({candidates:[{finishReason:"STOP",content:{parts:[{text}]}}]});
+  };
+  const cloud=vectorStore(records,true);
+  const e5=vectorStore(records,true,null,"e5");
+  expect(cloud.collection).not.toBe(e5.collection);
+  await cloud.index();
+  await e5.index();
+  for(const lang of Object.keys(languages) as Lang[]) {
+    const question="Kerala income certificate processing time";
+    fail=false;
+    const answer=await ask(question,lang);
+    expect(answer).toMatchObject({lang,status:"found",retrieval:"hybrid",vectorBackend:"qdrant",
+      embeddingModel:"gemini",answeredBy:"flash_lite"});
+    fail=true;
+    const backup=await ask(question,lang);
+    expect(backup).toMatchObject({lang,embeddingModel:"e5",vectorBackend:"qdrant",answeredBy:"template"});
+    expect(backup.claims).toEqual(answer.claims);
+    delete process.env.GEMINI_API;
+    const before=calls;
+    expect(await ask(question,lang)).toMatchObject({lang,embeddingModel:"e5",vectorBackend:"qdrant"});
+    expect(calls).toBe(before);
+    process.env.GEMINI_API="fixture";
+  }
+});
+
+test("live certificate rows replace stale values and failures give an honest next step",async()=>{
+  const question="Latest income certificate processing time in Kerala";
+  const row="<tr><td>9</td><td>Income Certificate</td><td>8 Working days</td></tr>";
+  let page=row;
+  globalThis.fetch=async url=>{
+    if(!String(url).startsWith("https://edistrict.kerala.gov.in/")) throw Error("unexpected");
+    return new Response(page,{headers:{"Content-Type":"text/html"}});
+  };
+  for(const lang of Object.keys(languages) as Lang[]){
+    const answer=await ask(question,lang);
+    expect(answer).toMatchObject({lang,answeredBy:"government",status:"found"});
+    expect(answer.text).toContain("8");
+    expect(answer.cards[0].officialLine).toContain("8 Working days");
+  }
+  page=row+row.replace("8 Working","9 Working");
+  const result=await ask(question);
+  expect(result).toMatchObject({status:"unavailable",claims:[],cards:[]});
+  expect(result.text).toContain("I don’t know");
+  expect(result.text).toContain("issuing office");
+  expect((await ask("Latest income certificate processing time")).status).toBe("clarify");
 });

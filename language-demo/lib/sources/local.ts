@@ -1,3 +1,4 @@
+import {needsCertificateState} from "./updates";
 import {nationalCard,nationalTopic} from "./national";
 import {translatedLine} from "./index";
 import type {Lang} from "../language";
@@ -22,6 +23,11 @@ export type Question = {
 export async function localAnswer(input:Question,search?:SemanticSearch) {
   const {question,previousLang,defaultLang,service,place}=input;
   const refusal=findRefusal({text:question,hidden:[]});
+  if(!place && !refusal && needsCertificateState(question)) {
+    const lang=input.lang??previousLang??defaultLang??"en";
+    const result:Retrieval={lang,service:null,status:"clarify",cards:[]};
+    return {...result,...localize(result,lang),detectedLang:lang,answeredBy:"template" as const};
+  }
   const topic=(!refusal || refusal==="not_covered") && nationalTopic(question);
   if(topic) {
     const detectedLang=questionLanguage(question,previousLang);

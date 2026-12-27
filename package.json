@@ -1,0 +1,52 @@
+{
+  "name": "marga",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Marga, a multilingual public-service navigation agent (HLT-AG-27)",
+  "scripts": {
+    "dev": "node language-demo/scripts/dev.mjs",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test:plan": "vitest run lib/agent/plan.test.ts",
+    "predev": "node language-demo/scripts/root-setup.mjs",
+    "prebuild": "node language-demo/scripts/root-setup.mjs",
+    "test:rag": "node language-demo/scripts/check-root.mjs"
+  },
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "dependencies": {
+    "@google/genai": "^1.0.0",
+    "@neondatabase/serverless": "^1.2.2",
+    "firebase": "^13.5.1",
+    "groq-sdk": "^0.20.0",
+    "next": "16.5.3",
+    "nodemailer": "^11.4.1",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^5.0.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tesseract.js": "^6.0.0",
+    "@fontsource-variable/dm-sans": "^6.0.0",
+    "@fontsource-variable/noto-sans-bengali": "^6.0.0",
+    "@fontsource-variable/noto-sans-devanagari": "^6.0.0",
+    "@fontsource-variable/noto-sans-gujarati": "^6.0.0",
+    "@fontsource-variable/noto-sans-gurmukhi": "^6.0.0",
+    "@fontsource-variable/noto-sans-kannada": "^6.0.0",
+    "@fontsource-variable/noto-sans-malayalam": "^6.0.0",
+    "@fontsource-variable/noto-sans-oriya": "^6.0.0",
+    "@fontsource-variable/noto-sans-tamil": "^6.0.0",
+    "@fontsource-variable/noto-sans-telugu": "^6.0.0",
+    "@huggingface/tokenizers": "0.2.0",
+    "onnxruntime-node": "1.30.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "@types/nodemailer": "^8.0.2",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "typescript": "5.9.3",
+    "vitest": "^3.1.0"
+  }
+}

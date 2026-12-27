@@ -1,0 +1,351 @@
+/* The drawing is 2880 x 900. A narrow screen shows a part of it: from --from, --wide pixels wide.
+   It hangs on the message box, so the box always stands in the field, on any screen and in any language. */
+
+.village {
+  --from: 0;
+  --wide: 2880;
+  --sun-at: 1440;
+  --field: 1.5rem; /* how much of the field shows above the message box */
+  position: absolute;
+  z-index: -1;
+  /* The trees stand 520 pixels down in the drawing. --sink is set by the ask page on short screens. */
+  top: calc(100cqi * -520 / var(--wide) - var(--field) + var(--sink, 0px));
+  left: 50%;
+  width: 100cqi;
+  translate: -50%;
+  overflow-x: clip;
+  pointer-events: none;
+}
+.world {
+  position: relative;
+  left: calc(-100% * var(--from) / var(--wide));
+  width: calc(100% * 2880 / var(--wide));
+  aspect-ratio: 2880 / 900;
+}
+.world img {
+  position: absolute;
+  display: block;
+  height: auto;
+}
+
+/* ---------- Sky: cut to the shape of the hills, so the sun and the moon stand behind them ---------- */
+
+.sky {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  -webkit-mask: url("/art/village-sky.webp") 0 0 / 100% 100% no-repeat;
+  mask: url("/art/village-sky.webp") 0 0 / 100% 100% no-repeat;
+}
+.sun,
+.moon {
+  top: 15%;
+  left: calc((var(--sun-at) - 200) / 2880 * 100%);
+  width: calc(400 / 2880 * 100%);
+  transition: transform 0.8s cubic-bezier(0.45, 0.05, 0.2, 1);
+}
+.sun {
+  animation: rise 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+.moon {
+  transform: translateY(110%);
+}
+@keyframes rise {
+  from {
+    transform: translateY(90%);
+  }
+}
+:global([data-theme="dark"]) .sun {
+  transform: translateY(110%);
+  animation: none;
+}
+:global([data-theme="dark"]) .moon {
+  transform: none;
+  animation: rise 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+
+/* ---------- Birds by day, fireflies by night ---------- */
+
+.flock {
+  position: absolute;
+  top: -1.5cqi;
+  left: calc(var(--from) / 2880 * 100%);
+  animation: fly 29s 0.4s linear infinite backwards;
+  transition: opacity 0.4s;
+}
+.flock[data-far="true"] {
+  top: -4cqi;
+  opacity: 0.55;
+  animation: fly-back 37s 6s linear infinite backwards;
+}
+/* A flock is 14rem long. It waits for its next flight outside the picture, so no bird ever hangs in the air. */
+@keyframes fly {
+  from {
+    transform: translate(-15rem, 5cqi);
+  }
+  80%,
+  to {
+    transform: translate(102cqi, 0);
+  }
+}
+@keyframes fly-back {
+  from {
+    transform: translate(calc(102cqi + 15rem), 4cqi) scale(-0.7, 0.7);
+  }
+  80%,
+  to {
+    transform: translate(-2rem, 0) scale(-0.7, 0.7);
+  }
+}
+/* A person who asked the device for less movement sees an open sky, never birds that hang still. */
+@media (prefers-reduced-motion: reduce) {
+  .flock {
+    display: none;
+  }
+}
+.bird {
+  position: absolute;
+  aspect-ratio: 20 / 17;
+  overflow: hidden;
+  animation: float 3.1s var(--late) ease-in-out infinite alternate;
+}
+@keyframes float {
+  to {
+    transform: translateY(0.625rem);
+  }
+}
+/* The drawings stand side by side, and only one of them shows. Five beats, then a short glide. */
+.bird img {
+  width: 2500%;
+  max-width: none;
+  height: 100%;
+  animation: beat 5.4s var(--late) infinite;
+}
+@keyframes beat {
+  0%,
+  17.01%,
+  34.01%,
+  51.01%,
+  68.01% {
+    transform: none;
+    animation-timing-function: steps(24);
+  }
+  17%,
+  34%,
+  51%,
+  68%,
+  85%,
+  to {
+    transform: translateX(-96%);
+  }
+}
+.fireflies {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden; /* what nobody sees must not cost a phone any work */
+  transition:
+    opacity 0.6s 0.4s,
+    visibility 0s 1s;
+}
+.fireflies i {
+  position: absolute;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 1rem;
+  background: #ffe9a3;
+  box-shadow: 0 0 calc(var(--size) * 2.5) calc(var(--size) * 0.75) rgb(255 214 92 / 0.7); /* a bigger one is a nearer one */
+  animation: firefly var(--round) var(--start) ease-in-out infinite;
+}
+@keyframes firefly {
+  0%,
+  45%,
+  to {
+    opacity: 0;
+  }
+  12%,
+  70% {
+    opacity: 1;
+  }
+  30% {
+    opacity: 0.4;
+    transform: translate(calc(var(--right) * 1.25rem), calc(var(--up) * -1rem));
+  }
+  45% {
+    transform: translate(calc(var(--right) * 1.75rem), calc(var(--up) * -0.25rem));
+  }
+  70% {
+    transform: translate(calc(var(--right) * 0.5rem), calc(var(--up) * 0.5rem));
+  }
+}
+/* Fewer where they stand close together: on a phone, and for someone who asked for less movement. */
+@media (max-width: 47.99rem) {
+  .fireflies i:nth-child(even) {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fireflies i:not(:nth-child(3n + 1)) {
+    display: none;
+  }
+}
+:global([data-theme="dark"]) .flock {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.4s,
+    visibility 0s 0.4s;
+}
+:global([data-theme="dark"]) .fireflies {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.6s 0.4s;
+}
+
+/* The light of the sun or the moon, up into the page and down onto the water. */
+.glow {
+  --light: color-mix(in srgb, var(--sun) 30%, transparent);
+  position: absolute;
+  bottom: 42%;
+  left: calc((var(--sun-at) - var(--from)) / var(--wide) * 100%);
+  width: 84cqi;
+  aspect-ratio: 1.9;
+  translate: -50%;
+  background: radial-gradient(50% 100% at 50% 100%, var(--light), transparent);
+  animation:
+    dawn 1.6s ease-out backwards,
+    breathe 6s 1.6s ease-in-out infinite alternate;
+}
+@keyframes breathe {
+  to {
+    opacity: 0.65;
+  }
+}
+:global([data-theme="dark"]) .glow {
+  --light: rgb(150 185 230 / 0.2);
+}
+@keyframes dawn {
+  from {
+    opacity: 0;
+  }
+}
+.shine {
+  position: absolute;
+  top: 57.8%;
+  left: calc((var(--sun-at) - 420) / 2880 * 100%);
+  width: calc(840 / 2880 * 100%);
+  height: 34%;
+  background: radial-gradient(50% 100% at 50% 0, rgb(255 166 48 / 0.42), transparent);
+  animation: dawn 1.6s ease-out backwards;
+}
+:global([data-theme="dark"]) .shine {
+  background: radial-gradient(50% 100% at 50% 0, rgb(255 244 214 / 0.28), transparent);
+}
+
+.stars {
+  position: absolute;
+  bottom: 50%;
+  width: 100%;
+  height: 50rem;
+  opacity: 0;
+  background-image:
+    radial-gradient(circle at 12% 22%, #ffe9bd 1.4px, transparent 2.1px),
+    radial-gradient(circle at 68% 71%, #ffe9bd 1px, transparent 1.7px),
+    radial-gradient(circle at 37% 83%, #ffe9bd 1.1px, transparent 1.8px),
+    radial-gradient(circle at 84% 34%, #ffe9bd 1.6px, transparent 2.3px),
+    radial-gradient(circle at 51% 48%, #ffe9bd 0.9px, transparent 1.6px);
+  background-size:
+    23rem 19rem,
+    17rem 23rem,
+    29rem 17rem,
+    31rem 27rem,
+    13rem 21rem;
+  mask: linear-gradient(transparent, #000 20%);
+  transition: opacity 0.6s 0.2s;
+}
+:global([data-theme="dark"]) .stars {
+  opacity: 0.8;
+}
+
+/* ---------- Land ---------- */
+
+.land {
+  left: 0;
+  top: 0;
+  width: 100%;
+  -webkit-mask: linear-gradient(#000 76%, transparent 95%);
+  mask: linear-gradient(#000 76%, transparent 95%); /* the field ends softly, so the words below it are easy to read */
+  transition: filter 0.4s;
+}
+:global([data-theme="dark"]) .land {
+  filter: brightness(0.78) saturate(0.85);
+}
+.palm[data-turned="true"] {
+  scale: -1 1;
+}
+
+/* Someone is home at night. */
+.house {
+  position: absolute;
+  aspect-ratio: 272 / 122;
+}
+.house i {
+  position: absolute;
+  border-radius: 1px;
+  background: #ffc766;
+  box-shadow: 0 0 0.6em 0.1em rgb(255 180 70 / 0.75);
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.house i:nth-of-type(1) {
+  left: 26%;
+  top: 51%;
+  width: 4.3%;
+  height: 15%;
+}
+.house i:nth-of-type(2) {
+  left: 54%;
+  top: 68%;
+  width: 2.6%;
+  height: 22%;
+}
+.house i:nth-of-type(3) {
+  left: 61.8%;
+  top: 65%;
+  width: 4.4%;
+  height: 13.5%;
+}
+.house i:nth-of-type(4) {
+  left: 73.2%;
+  top: 67%;
+  width: 3.8%;
+  height: 11.3%;
+}
+:global([data-theme="dark"]) .house i {
+  opacity: 1;
+  transition-delay: 0.5s;
+}
+
+/* ---------- Smaller screens stand closer to the house ---------- */
+
+@media (max-width: 71.99rem) {
+  .village {
+    --from: 860;
+    --wide: 1960;
+  }
+}
+@media (max-width: 47.99rem) {
+  .village {
+    --from: 1440;
+    --wide: 1140;
+    --sun-at: 1668;
+    --field: 2.25rem;
+  }
+  .land {
+    left: 50%;
+    width: calc(1140 / 2880 * 100%);
+  }
+  .glow {
+    width: 170cqi;
+  }
+}

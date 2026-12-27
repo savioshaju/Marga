@@ -1,0 +1,19 @@
+{
+  "id": "licence-form-2",
+  "version": 1,
+  "service": "licence_renewal",
+  "place": "IN",
+  "kind": "paper_needed",
+  "when": [],
+  "value": { "paper": "form_2" },
+  "plainRule": "Form 2 (application form) is required for driving licence renewal.",
+  "officialLine": "SAMPLE LINE: Application for renewal of driving licence shall be made in Form 2.",
+  "officialLang": "en",
+  "url": "/sample-authority",
+  "status": "in_force",
+  "startsOn": "2026-12-26",
+  "endsOn": null,
+  "lastChecked": "2026-12-26",
+  "office": null,
+  "isSample": true
+}

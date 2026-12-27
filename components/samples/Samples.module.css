@@ -1,0 +1,340 @@
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.tile {
+  --folder: var(--sand);
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  padding: 0;
+  border: 1.5px solid var(--line);
+  border-radius: var(--corner);
+  background: var(--field);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    border-color 0.18s,
+    box-shadow var(--fast),
+    transform 0.25s var(--ease-out);
+}
+.tile[data-kind="income_certificate"] {
+  --folder: var(--mint);
+}
+.tile[data-kind="scholarship_notice"] {
+  --folder: var(--sky);
+}
+.tile:is(:hover, :focus-visible) {
+  border-color: var(--teal);
+}
+@media (hover: hover) {
+  .tile:hover {
+    box-shadow: var(--lift);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @media (hover: hover) {
+    .tile:hover {
+      transform: translateY(-3px);
+    }
+  }
+  .tile:is(:hover, :focus-visible) .picture > * {
+    transform: translateY(-0.35rem) rotate(-1deg);
+  }
+  .tile:is(:hover, :focus-visible) .name svg {
+    transform: translateX(0.2rem);
+  }
+  .tile:active {
+    transform: scale(0.985);
+  }
+}
+/* The tiles are laid out one after another. */
+.list > li {
+  animation: tile 0.4s var(--ease-out) backwards;
+}
+.list > li:nth-child(2) { animation-delay: 40ms; }
+.list > li:nth-child(3) { animation-delay: 80ms; }
+.list > li:nth-child(4) { animation-delay: 120ms; }
+.list > li:nth-child(5) { animation-delay: 160ms; }
+.list > li:nth-child(6) { animation-delay: 200ms; }
+.list > li:nth-child(7) { animation-delay: 240ms; }
+.list > li:nth-child(8) { animation-delay: 280ms; }
+.list > li:nth-child(n + 9) { animation-delay: 320ms; }
+/* The top of the document looks out of the tile, as from an open folder. */
+.picture {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-items: start;
+  flex-shrink: 0;
+  overflow: hidden;
+  height: 7.5rem;
+  padding: 0.75rem 0.5rem 0;
+  background: var(--folder);
+  font-size: 0.45rem;
+}
+.picture figure,
+.picture > div {
+  width: 21em;
+  max-width: none;
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.name {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  gap: 0.5rem;
+  padding: 0.875rem 1rem 1rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.name svg {
+  color: var(--teal);
+  transition: transform var(--enter) var(--ease-out);
+}
+.tile small {
+  grid-column: 1 / -1;
+  color: var(--soft);
+  font-size: 1rem;
+  font-weight: 500;
+}
+@container (max-width: 23rem) {
+  .name {
+    padding: 0.75rem;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .name svg {
+    display: none;
+  }
+}
+
+/* ---------- Is this right? The document on one side, what Marga read on the other. ---------- */
+
+.check {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: safe center;
+  padding: 1rem;
+  border-radius: var(--corner);
+  background-color: color-mix(in srgb, var(--mint) 60%, var(--field));
+  background-image: radial-gradient(color-mix(in srgb, var(--teal) 13%, transparent) 1px, transparent 1px);
+  background-size: 12px 12px;
+  max-height: min(26rem, 52dvh);
+  overflow: auto;
+  scrollbar-width: thin;
+  font-size: min(1rem, 4cqi);
+}
+.details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.details li {
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--line);
+}
+.details li:last-child { border: none; }
+@keyframes tile {
+  from {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
+}
+.details button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.75rem;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+  text-align: start;
+  transition: background-color var(--fast);
+}
+.details button:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  background: var(--mint);
+}
+.details .chevron {
+  color: var(--teal);
+  margin-inline-end: 0.5rem;
+  transition: transform var(--enter) var(--ease-out);
+}
+.details [aria-expanded="true"] .chevron {
+  transform: rotate(180deg);
+}
+.details blockquote {
+  margin: 0.5rem 0.625rem 1rem;
+  padding-inline-start: 0.875rem;
+  border-inline-start: 4px solid var(--sun);
+  font-size: 1.125rem;
+}
+.original {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+}
+.original > div {
+  min-height: 0;
+  overflow: hidden;
+}
+.original[aria-hidden="false"] {
+  grid-template-rows: 1fr;
+  visibility: visible;
+}
+.value {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.75rem;
+  row-gap: 0.125rem;
+  padding: 0.75rem 0.5rem;
+  overflow-wrap: anywhere;
+}
+.value .detailIcon {
+  grid-row: 1 / 3;
+  align-self: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0.5rem;
+  border-radius: 0.75rem;
+  background: var(--mint);
+  color: var(--teal);
+}
+.value > span:first-of-type {
+  color: var(--soft);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.value b {
+  line-height: 1.4;
+}
+.details .missing {
+  color: var(--soft);
+  font-weight: 500;
+}
+
+/* On a phone the picture stands beside the name, because some Tamil and Malayalam words are long. */
+@container (min-width: 19rem) and (max-width: 29.99rem) {
+  .tile {
+    flex-direction: row;
+    align-items: center;
+  }
+  .picture {
+    contain: size; /* the paper is cut off at the bottom of the tile, it never makes the tile taller */
+    flex: none;
+    align-self: stretch;
+    width: min(7rem, 26cqi);
+    height: auto;
+    min-height: 5.5rem;
+    padding-top: 0.625rem;
+    font-size: min(0.3rem, 1.05cqi);
+  }
+  /* These lines lie below the tile. */
+  .picture p:nth-of-type(n + 6) {
+    visibility: hidden;
+  }
+}
+@container (min-width: 30rem) {
+  .list {
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    gap: 1rem;
+  }
+  .picture {
+    height: 9rem;
+    font-size: 0.5rem;
+  }
+}
+@container comparison (min-width: 38rem) {
+  .check {
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+  .page {
+    font-size: min(1rem, 2cqi);
+  }
+}
+
+/* Compare a field with its source, even when motion is disabled. */
+.details button:is(:focus-visible, [aria-expanded="true"]) .detailIcon {
+  background: var(--teal);
+  color: var(--on-teal);
+}
+.page[data-comparing="true"] mark[data-muted="false"] {
+  border-radius: 0.2em;
+  box-shadow: 0 0 0 2px #b46e0a;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .page figure {
+    animation: placeDocument 480ms var(--ease-out) backwards;
+  }
+  /* A single sweep over readable text. Never cover an active comparison. */
+  .page figure:has(mark)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(transparent 78%, rgb(0 155 133 / 18%) 99%, #008772 99%);
+    animation: scanDocument 760ms 180ms ease-in-out both;
+  }
+  .page[data-comparing="true"] figure::after { visibility: hidden; }
+  .page[data-comparing="true"] mark[data-muted="false"] {
+    animation: traceLine 320ms var(--ease-out);
+  }
+  .details li {
+    animation: showField 360ms var(--ease-out) backwards;
+    animation-delay: 560ms;
+  }
+  .details li:nth-child(1) { animation-delay: 210ms; }
+  .details li:nth-child(2) { animation-delay: 300ms; }
+  .details li:nth-child(3) { animation-delay: 390ms; }
+  .details li:nth-child(4) { animation-delay: 480ms; }
+  .details li:focus-within { animation: none; }
+  .original {
+    transition: grid-template-rows 260ms var(--ease-out), visibility 260ms;
+  }
+  .detailIcon {
+    transition: background-color 180ms, color 180ms, transform 220ms var(--ease-out);
+  }
+  .details button[aria-expanded="true"] .detailIcon { transform: scale(1.08); }
+  @keyframes placeDocument {
+    from { opacity: 0; transform: translateY(0.7rem) rotate(-2deg) scale(0.95); }
+  }
+  @keyframes scanDocument {
+    0% { transform: translateY(-100%); opacity: 0; }
+    20%, 80% { opacity: 1; }
+    100% { transform: translateY(0); opacity: 0; }
+  }
+  @keyframes showField {
+    from { opacity: 0; transform: translateX(-0.6rem); }
+  }
+  @keyframes traceLine {
+    from { box-shadow: 0 0 0 6px transparent; }
+  }
+}

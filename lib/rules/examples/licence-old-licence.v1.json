@@ -1,0 +1,19 @@
+{
+  "id": "licence-old-licence",
+  "version": 1,
+  "service": "licence_renewal",
+  "place": "IN",
+  "kind": "paper_needed",
+  "when": [],
+  "value": { "paper": "old_licence" },
+  "plainRule": "The old driving licence is required for renewal.",
+  "officialLine": "SAMPLE LINE: Applicants must submit the existing driving licence.",
+  "officialLang": "en",
+  "url": "/sample-authority",
+  "status": "in_force",
+  "startsOn": "2026-12-26",
+  "endsOn": null,
+  "lastChecked": "2026-12-26",
+  "office": null,
+  "isSample": true
+}

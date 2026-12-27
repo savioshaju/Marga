@@ -1,0 +1,26 @@
+{
+  "id": "sample-08",
+  "title": "Form 2",
+  "docType": "form_2",
+  "docLang": "en",
+  "file": "sample-08.svg",
+  "readingFile": "sample-08.reading.json",
+  "rightAnswers": [
+    {
+      "name": "form_name",
+      "value": "Form 2"
+    },
+    {
+      "name": "form_number",
+      "value": "Form 2"
+    },
+    {
+      "name": "web_address",
+      "value": "https://parivahan.gov.in"
+    },
+    {
+      "name": "fee_rupees",
+      "value": 200
+    }
+  ]
+}

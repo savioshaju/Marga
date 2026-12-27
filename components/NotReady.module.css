@@ -1,0 +1,48 @@
+/* A page that is not built yet: the message stands in the sky, and our village lies below it, as on the ask page. */
+
+.page {
+  --sky: calc(40cqi + 2.75rem); /* how high the palms stand, see the ask page */
+  --land: 20cqi;
+  position: relative;
+  z-index: 0;
+  overflow-wrap: anywhere;
+}
+
+.words {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 0.875rem;
+  padding-top: clamp(1.5rem, 6cqi, 4rem);
+  text-align: center;
+}
+.words h1 {
+  font-size: calc(var(--heading, 1) * clamp(2rem, 1.4rem + 3cqi, 3.75rem));
+}
+.words > p {
+  color: var(--soft);
+}
+.words > :global(.row.actions) {
+  justify-content: center;
+  margin-top: 0.75rem;
+}
+
+/* The village hangs from this line, the trees above it and the field below. */
+.ground {
+  position: relative;
+  height: var(--land);
+  margin-top: var(--sky);
+}
+
+@media (min-width: 48rem) {
+  .page {
+    --sky: calc(23.5cqi + 2rem);
+    --land: 12cqi;
+  }
+}
+@media (min-width: 72rem) {
+  .page {
+    --sky: calc(13.4cqi + 2.25rem);
+    --land: 7cqi;
+  }
+}

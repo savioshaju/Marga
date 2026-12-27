@@ -1,0 +1,19 @@
+{
+  "id": "licence-test-late",
+  "version": 1,
+  "service": "licence_renewal",
+  "place": "IN",
+  "kind": "test_needed",
+  "when": [{ "fact": "months_after_expiry", "is": "over", "value": 12 }],
+  "value": { "test": "driving_test" },
+  "plainRule": "If renewing more than 12 months after expiry, a driving test is needed again.",
+  "officialLine": "SAMPLE LINE: Applicants renewing more than one year after expiry must take the driving test again.",
+  "officialLang": "en",
+  "url": "/sample-authority",
+  "status": "in_force",
+  "startsOn": "2026-12-26",
+  "endsOn": null,
+  "lastChecked": "2026-12-26",
+  "office": null,
+  "isSample": true
+}

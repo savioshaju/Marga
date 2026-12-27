@@ -1,0 +1,9 @@
+{
+  "job": "write",
+  "lang": "hi",
+  "text": "How long does an income certificate take?",
+  "options": [],
+  "rules": ["income-days@1"],
+  "image": null,
+  "visitorId": "visitor-91c2"
+}

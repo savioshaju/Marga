@@ -1,0 +1,19 @@
+{
+  "id": "income-validity",
+  "version": 1,
+  "service": "income_certificate",
+  "place": "IN-KL",
+  "kind": "validity",
+  "when": [],
+  "value": { "paper": "income_certificate", "months": 12 },
+  "plainRule": "An income certificate is valid for 12 months from its issue date.",
+  "officialLine": "SAMPLE LINE: An income certificate is valid for 1 year from the date of issue.",
+  "officialLang": "en",
+  "url": "/sample-authority",
+  "status": "in_force",
+  "startsOn": "2026-12-26",
+  "endsOn": null,
+  "lastChecked": "2026-12-26",
+  "office": null,
+  "isSample": true
+}

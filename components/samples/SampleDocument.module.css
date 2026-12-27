@@ -1,0 +1,170 @@
+/* Paper stays paper, also at night. Every size is in em, so the font size alone makes it a page or a small picture. */
+.paper {
+  position: relative;
+  overflow: hidden;
+  width: 21em;
+  max-width: 100%;
+  min-height: 15em;
+  padding: 1.6em 1.5em 1.8em;
+  border-radius: 0.2em;
+  background: #fffdf8;
+  color: #101321;
+  line-height: 1.5;
+  text-align: start;
+  box-shadow:
+    0 0 0 1px rgb(16 19 33 / 0.14),
+    0 0.6em 1.6em rgb(16 19 33 / 0.16);
+}
+.paper p {
+  margin-top: 0.55em;
+  font-weight: 400;
+}
+.paper .title {
+  margin: 0 auto 0.8em;
+  text-align: center;
+  font-size: 1.25em;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.paper .name {
+  margin-block: -0.6em 0.9em;
+  text-align: center;
+  font-weight: 700;
+}
+.stamp {
+  position: absolute;
+  z-index: 1;
+  top: 1.1em;
+  inset-inline-end: 0.9em;
+  padding: 0.05em 0.5em;
+  border: 0.15em solid #99291f;
+  border-radius: 0.35em;
+  background: #fffdf8;
+  color: #99291f;
+  font-size: 0.85em;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  transform: rotate(7deg);
+}
+.seal {
+  display: block;
+  width: 3.4em;
+  height: 3.4em;
+  margin: 0 auto 0.4em;
+  fill: none;
+  stroke: #4a4b55;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.teeth {
+  stroke-width: 5;
+  stroke-linecap: butt;
+  stroke-dasharray: 2 6.55;
+}
+.signature {
+  display: block;
+  width: 6.5em;
+  margin: 1em 0 0 auto;
+  border-bottom: 1px solid #76746e;
+  fill: none;
+  stroke: #0b4a86;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.paper mark {
+  padding: 0.1em 0.2em;
+  margin-inline: -0.2em;
+  background: #ffd27a;
+  color: inherit;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: background-color 180ms ease-out;
+}
+.paper mark[data-muted="true"] {
+  background-color: transparent;
+}
+
+/* A form has no seal on top, so its title starts below the stamp. */
+.form {
+  padding-top: 2.9em;
+}
+/* A box to write in, under its label. */
+.paper .blank::after {
+  content: "";
+  display: block;
+  height: 1.7em;
+  margin-top: 0.2em;
+  border: 1px solid #76746e;
+  border-radius: 0.2em;
+}
+
+/* A licence or a ration card. */
+.card {
+  min-height: 13em;
+  padding: 0 1.4em 1.4em;
+  border-radius: 0.9em;
+  background: linear-gradient(#fbe3b0 0 3.4em, #fff6df 3.4em);
+}
+.card .words {
+  display: grid;
+  grid-template-columns: 5em minmax(0, 1fr);
+  column-gap: 1.1em;
+}
+.card .title {
+  grid-area: 1 / 1 / 2 / -1;
+  margin: 0 0 1em;
+  padding-inline-end: 4.5em; /* room for the stamp */
+  line-height: 2.72em;
+  text-align: start;
+  white-space: nowrap;
+}
+.card .portrait {
+  grid-area: 2 / 1 / span 9 / 2;
+  width: 100%;
+}
+.card p:not(.title) {
+  grid-column: 2;
+  margin: 0 0 0.45em;
+}
+.card .stamp {
+  top: 0.95em;
+}
+.portrait rect {
+  fill: #dceff9;
+}
+.portrait circle,
+.portrait path {
+  fill: #6d90a6;
+}
+
+.photo {
+  display: grid;
+  place-items: center;
+  width: 13em;
+  min-height: 0;
+  padding: 1.1em;
+}
+.photo .portrait {
+  width: 100%;
+}
+
+.smudges {
+  display: grid;
+  gap: 1.1em;
+  margin-top: 1.4em;
+}
+.smudges i {
+  height: 1em;
+  border-radius: 1em;
+  background: #4a4b55;
+}
+.paper[data-blurred="true"] .words {
+  filter: blur(0.28em);
+  opacity: 0.75;
+}
+
+@media (forced-colors: active) {
+  .paper {
+    border: 1px solid;
+  }
+}

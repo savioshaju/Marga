@@ -1,0 +1,8 @@
+{
+  "oldRule": "scholarship-college-date@1",
+  "newRule": "scholarship-college-date@2",
+  "oldLine": "SAMPLE LINE: College verification closes on 15 February 2027.",
+  "newLine": "SAMPLE LINE: College verification closes on 12 February 2027.",
+  "newDate": "2027-02-12",
+  "approvedOn": null
+}

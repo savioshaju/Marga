@@ -1,0 +1,44 @@
+{
+  "docType": "other_form",
+  "docLang": "ta",
+  "pages": 1,
+  "readable": true,
+  "readBy": "saved",
+  "noticeId": null,
+  "details": [
+    {
+      "name": "form_name",
+      "value": "வருமான சான்றிதழ் விண்ணப்பம்",
+      "original": "வருமான சான்றிதழ் விண்ணப்பம்",
+      "lang": "ta",
+      "sure": "high",
+      "confirmed": true
+    },
+    {
+      "name": "form_number",
+      "value": "EDIST-TN-101",
+      "original": "EDIST-TN-101",
+      "lang": "ta",
+      "sure": "high",
+      "confirmed": true
+    },
+    {
+      "name": "web_address",
+      "value": "https://tnedistrict.tn.gov.in",
+      "original": "https://tnedistrict.tn.gov.in",
+      "lang": "ta",
+      "sure": "high",
+      "confirmed": true
+    },
+    {
+      "name": "fee_rupees",
+      "value": 60,
+      "original": "Rs 60",
+      "lang": "ta",
+      "sure": "high",
+      "confirmed": true
+    }
+  ],
+  "text": "SAMPLE - வருமான சான்றிதழ் விண்ணப்பம். படிவம்: EDIST-TN-101. https://tnedistrict.tn.gov.in. கட்டணம்: Rs 60.",
+  "isSample": true
+}

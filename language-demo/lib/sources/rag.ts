@@ -1,8 +1,11 @@
-import {searchGovernment} from "./web";
+import {certificateQuery,wantsUpdate,nextStep} from "./updates";
+import {unknown} from "./messages";
+import {composeWithFlashLite} from "./flash-lite";
+import {searchGovernment,verifyPublishedLine} from "./web";
 import {localAnswer,type Question} from "./local";
 import {localize} from "./localize";
 import {readJson} from "./bounded";
-import {vectorStore} from "./vectors.mjs";
+import {vectorStore,geminiKey,preferredEncoder} from "./vectors.mjs";
 import {embeddingReady} from "./e5.mjs";
 import type {SemanticSearch} from "./hybrid";
 import records from "./government.json";
@@ -20,35 +23,70 @@ function maskedQuery(text:string) {
 export async function answerQuestion(input:RagInput,signal=AbortSignal.timeout(14000)) {
   const {question,visitorId}=input;
   let retrieval:"local"|"hybrid"|"degraded"="local";
+  let embeddingModel:string|undefined;
+  const encoderChoice=preferredEncoder();
+  // Do not send disputed guidance to an external model, even for vector search.
+  const disputed=encoderChoice==="gemini" && (await localAnswer(input)).status==="confirm";
   const search:SemanticSearch=async(text,service,place)=>{
-    if(!process.env.QDRANT_URL || !maskedQuery(question)) return new Map();
+    if(!maskedQuery(question)) return new Map();
     const safe=maskedQuery(text);
     if(!safe) return new Map();
-    try {
-      // Loading the local ONNX session is a one-time cost shared by cold queries.
-      const cold=process.env.RAG_EMBEDDINGS!=="gemini" && !embeddingReady();
-      const scores=await vectorStore(records).search(safe,service,place,
-        AbortSignal.any([signal,AbortSignal.timeout(cold?7500:3000)]));
-      retrieval="hybrid";
-      return scores;
-    } catch {
-      retrieval="degraded";
-      return new Map();
+    const preferred=disputed?"e5":encoderChoice;
+    for(const encoder of preferred==="gemini"?["gemini","e5"]:["e5"]) {
+      if(signal.aborted) break;
+      try {
+        const timeout=encoder==="gemini"?3500:embeddingReady()?3000:7500;
+        const scores=await vectorStore(records,false,null,encoder).search(safe,service,place,
+          AbortSignal.any([signal,AbortSignal.timeout(timeout)]));
+        embeddingModel=encoder;
+        retrieval="hybrid";
+        return scores;
+      } catch {
+        // A missing Gemini collection, quota error or timeout must not disable E5.
+      }
     }
+    retrieval="degraded";
+    return new Map();
   };
   const answer=await localAnswer(input,search);
-  const local={...answer,retrieval:retrieval as "local"|"hybrid"|"degraded"};
-  if(answer.cards.some(c=>c.source.startsWith("national-"))) return local;
-  if(answer.answeredBy==="directory" || ("refusal" in answer && answer.refusal) || signal.aborted) return local;
-  if(answer.status==="unavailable" && question.length<=512 && (!input.place || /\b(?:itr[ -]?1|income tax return)\b/i.test(question))) {
-    const web=await searchGovernment(question,signal);
-    if(!web) return local;
+  const mode=retrieval as "local"|"hybrid"|"degraded";
+  const local={...answer,retrieval:mode,
+    ...(mode==="hybrid"?{embeddingModel,vectorBackend:process.env.QDRANT_URL?"qdrant":"memory"}:{})};
+  const fresh=wantsUpdate(question);
+  const missing=answer.status==="unavailable";
+  const uncertain={...local,text:unknown[answer.lang]+" "+nextStep(answer.lang),
+    status:"unavailable" as const,claims:[],cards:[],answeredBy:"template" as const};
+  const national=answer.cards.some(c=>c.source.startsWith("national-"));
+  if(("refusal" in answer && answer.refusal && answer.refusal!=="not_covered") || signal.aborted) return local;
+  if(answer.status==="clarify" || answer.status==="confirm") return local;
+  if(answer.answeredBy==="directory" && !fresh && !certificateQuery(question)) return local;
+  const lookup=certificateQuery(question,input.place==="IN-KL");
+  if(fresh || (lookup && (missing || answer.answeredBy==="directory")) ||
+      (missing && (!input.place || /\b(?:itr[ -]?1|income tax return)\b/i.test(question)))) {
+    // A known intent lets a freshness request in any speech language use the same live table.
+    const ref=answer.cards.length===1 ? answer.cards[0].source : "";
+    const verifiedIntent=fresh && !lookup && !/[a-z]{3}/i.test(question) &&
+      (ref==="gov-income-days@1" || ref==="gov-income-validity@1");
+    const query=verifiedIntent ? "Kerala income certificate "+(ref==="gov-income-days@1"?"time":"validity") : question;
+    const web=await searchGovernment(query,signal,input.place==="IN-KL");
+    if(!web && fresh && !lookup && answer.status==="found" && answer.cards.length===1 &&
+        await verifyPublishedLine(answer.cards[0],signal)) {
+      const checked=new Date().toISOString().slice(0,10);
+      return {...local,answeredBy:"government" as const,cards:[{...answer.cards[0],lastChecked:checked}]};
+    }
+    if(!web) return lookup || (fresh && (!missing || /certificate|passport|licen[cs]e|aadhaar|scholarship|tax|itr|\bpan\b/i.test(question))) ? uncertain : local;
     const localized=localize(web,answer.lang);
-    if(!localized.claims.length) return local;
+    if(!localized.claims.length) return uncertain;
     return {...web,...localized,detectedLang:answer.detectedLang,retrieval:"local" as const};
   }
-  const url = process.env.SAVIO_AI_URL;
-  if (!url || answer.status !== "found" || !answer.claims.length) return local;
+  if(answer.status!=="found" || !answer.claims.length || !maskedQuery(national ? question.replace(/\b(pan|aadhaar|aadhar)\b/gi,"") : question)) return local;
+  const key=geminiKey();
+  if(key) {
+    const text=await composeWithFlashLite(answer,key,signal);
+    return text ? {...local,text,answeredBy:"flash_lite" as const} : local;
+  }
+  const url=process.env.SAVIO_AI_URL;
+  if(!url || national) return local;
 
   // Keep the raw question local. Savio's keyword shortcuts inspect text, not rules.
   const request = {

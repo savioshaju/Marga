@@ -1,0 +1,22 @@
+{
+  "id": "sample-12",
+  "title": "A spam form",
+  "docType": "other_form",
+  "docLang": "en",
+  "file": "sample-12.svg",
+  "readingFile": "sample-12.reading.json",
+  "rightAnswers": [
+    {
+      "name": "form_name",
+      "value": "Instant Scholarship Fast-Track"
+    },
+    {
+      "name": "web_address",
+      "value": "http://bit.ly/fake-gov-pay"
+    },
+    {
+      "name": "fee_rupees",
+      "value": 999
+    }
+  ]
+}

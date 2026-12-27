@@ -1,0 +1,475 @@
+[
+  {
+    "id": "scholarship-needs-income",
+    "version": 1,
+    "service": "scholarship",
+    "place": "IN-KL",
+    "kind": "paper_needed",
+    "when": [],
+    "value": {
+      "paper": "income_certificate"
+    },
+    "plainRule": "The scholarship needs an income certificate.",
+    "officialLine": "SAMPLE LINE: Applicants must attach a valid income certificate.",
+    "officialLang": "en",
+    "url": "/sample-authority",
+    "status": "in_force",
+    "startsOn": "2026-12-26",
+    "endsOn": null,
+    "lastChecked": "2026-12-26",
+    "office": null,
+    "isSample": true
+  },
+  {
+    "id": "scholarship-college-date",
+    "version": 1,
+    "service": "scholarship",
+    "place": "IN-KL",
+    "kind": "last_date",
+    "when": [],
+    "value": {
+      "notice": "sample-scholarship",
+      "what": "college_date",
+      "date": "2027-02-15"
+    },
+    "plainRule": "The college stops checking papers on 15 February 2027.",
+    "officialLine": "SAMPLE LINE: College verification closes on 15 February 2027.",
+    "officialLang": "en",
+    "url": "/sample-authority",
+    "status": "in_force",
+    "startsOn": "2026-12-26",
+    "endsOn": null,
+    "lastChecked": "2026-12-26",
+    "office": null,
+    "isSample": true
+  },
+  {
+    "id": "scholarship-last-date",
+    "version": 1,
+    "service": "scholarship",
+    "place": "IN-KL",
+    "kind": "last_date",
+    "when": [],
+    "value": {
+      "notice": "sample-scholarship",
+      "what": "last_date",
+      "date": "2027-02-22"
+    },
+    "plainRule": "The last date to apply is 22 February 2027.",
+    "officialLine": "SAMPLE LINE: The last date to apply is 22 February 2027.",
+    "officialLang": "en",
+    "url": "/sample-authority",
+    "status": "in_force",
+    "startsOn": "2026-12-26",
+    "endsOn": null,
+    "lastChecked": "2026-12-26",
+    "office": null,
+    "isSample": true
+  },
+  {
+    "id": "income-days",
+    "version": 1,
+    "service": "income_certificate",
+    "place": "IN-KL",
+    "kind": "working_days",
+    "when": [],
+    "value": {
+      "paper": "income_certificate",
+      "days": 6
+    },
+    "plainRule": "An income certificate takes 6 working days.",
+    "officialLine": "SAMPLE LINE: Income certificates are issued within 6 working days.",
+    "officialLang": "en",
+    "url": "/sample-authority",
+    "status": "in_force",
+    "startsOn": "2026-12-26",
+    "endsOn": null,
+    "lastChecked": "2026-12-26",
+    "office": {
+      "name": "Sample Village Office",
+      "days": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri",
+        "sat"
+      ],
+      "closedDates": []
+    },
+    "isSample": true
+  },
+  {
+    "id": "income-validity",
+    "version": 1,
+    "service": "income_certificate",
+    "place": "IN-KL",
+    "kind": "validity",
+    "when": [],
+    "value": {
+      "paper": "income_certificate",
+      "months": 12
+    },
+    "plainRule": "An income certificate is valid for 12 months.",
+    "officialLine": "SAMPLE LINE: An income certificate is valid for 12 months from the date of issue.",
+    "officialLang": "en",
+    "url": "/sample-authority",
+    "status": "in_force",
+    "startsOn": "2026-12-26",
+    "endsOn": null,
+    "lastChecked": "2026-12-26",
+    "office": null,
+    "isSample": true
+  },
+  {
+    "id": "income-upload-limit",
+    "version": 1,
+    "service": "income_certificate",
+    "place": "IN-KL",
+    "kind": "upload_limit",
+    "when": [],
+    "value": {
+      "kbPerPage": 100,
+      "pagesPerFile": 10
+    },
+    "plainRule": "A file can have 10 pages of 100 KB each.",
+    "officialLine": "SAMPLE LINE: Each page must be under 100 KB and each file under 10 pages.",
+    "officialLang": "en",
+    "url": "/sample-authority",
+    "status": "in_force",
+    "startsOn": "2026-12-26",
+    "endsOn": null,
+    "lastChecked": "2026-12-26",
+    "office": null,
+    "isSample": true
+  },
+  {
+    "id": "income-where",
+    "version": 1,
+    "service": "income_certificate",
+    "place": "IN-KL",
+    "kind": "where_to_get",
+    "when": [],
+    "value": {
+      "paper": "income_certificate",
+      "from": "Sample Village Office",
+      "link": "/sample-authority"
+    },
+    "plainRule": "The village office gives the income certificate.",
+    "officialLine": "SAMPLE LINE: Apply for the income certificate at the Sample Village Office.",
+    "officialLang": "en",
+    "url": "/sample-authority",
+    "status": "in_force",
+    "startsOn": "2026-12-26",
+    "endsOn": null,
+    "lastChecked": "2026-12-26",
+    "office": null,
+    "isSample": true
+  },
+  {
+    "id": "income-needs-ration-card",
+    "version": 1,
+    "service": "income_certificate",
+    "place": "IN-KL",
+    "kind": "paper_needed",
+    "when": [],
+    "value": {
+      "paper": "ration_card"
+    },
+    "plainRule": "An income certificate needs a ration card.",
+    "officialLine": "SAMPLE LINE: The applicant must show a ration card.",
+    "officialLang": "en",
+    "url": "/sample-authority",
+    "status": "in_force",
+    "startsOn": "2026-12-26",
+    "endsOn": null,
+    "lastChecked": "2026-12-26",
+    "office": null,
+    "isSample": true
+  },
+  {
+    "id": "licence-old-licence",
+    "version": 1,
+    "service": "licence_renewal",
+    "place": "IN",
+    "kind": "paper_needed",
+    "when": [],
+    "value": {
+      "paper": "old_licence"
+    },
+    "plainRule": "The renewal needs the old licence.",
+    "officialLine": "SAMPLE LINE: The application must come with the old driving licence.",
+    "officialLang": "en",
+    "url": "/sample-authority",
+    "status": "in_force",
+    "startsOn": "2026-12-26",
+    "endsOn": null,
+    "lastChecked": "2026-12-26",
+    "office": null,
+    "isSample": true
+  },
+  {
+    "id": "licence-form-2",
+    "version": 1,
+    "service": "licence_renewal",
+    "place": "IN",
+    "kind": "paper_needed",
+    "when": [],
+    "value": {
+      "paper": "form_2"
+    },
+    "plainRule": "The renewal needs Form 2.",
+    "officialLine": "SAMPLE LINE: An application for renewal is made in Form 2.",
+    "officialLang": "en",
+    "url": "/sample-authority",
+    "status": "in_force",
+    "startsOn": "2026-12-26",
+    "endsOn": null,
+    "lastChecked": "2026-12-26",
+    "office": null,
+    "isSample": true
+  },
+  {
+    "id": "licence-form-1",
+    "version": 1,
+    "service": "licence_renewal",
+    "place": "IN",
+    "kind": "paper_needed",
+    "when": [],
+    "value": {
+      "paper": "form_1"
+    },
+    "plainRule": "The renewal needs Form 1.",
+    "officialLine": "SAMPLE LINE: The applicant declares physical fitness in Form 1.",
+    "officialLang": "en",
+    "url": "/sample-authority",
+    "status": "in_force",
+    "startsOn": "2026-12-26",
+    "endsOn": null,
+    "lastChecked": "2026-12-26",
+    "office": null,
+    "isSample": true
+  },
+  {
+    "id": "licence-photo",
+    "version": 1,
+    "service": "licence_renewal",
+    "place": "IN",
+    "kind": "paper_needed",
+    "when": [],
+    "value": {
+      "paper": "photo"
+    },
+    "plainRule": "The renewal needs a photo.",
+    "officialLine": "SAMPLE LINE: The applicant must give a recent photo.",
+    "officialLang": "en",
+    "url": "/sample-authority",
+    "status": "in_force",
+    "startsOn": "2026-12-26",
+    "endsOn": null,
+    "lastChecked": "2026-12-26",
+    "office": null,
+    "isSample": true
+  },
+  {
+    "id": "licence-medical-age",
+    "version": 1,
+    "service": "licence_renewal",
+    "place": "IN",
+    "kind": "paper_needed",
+    "when": [
+      {
+        "fact": "age",
+        "is": "over",
+        "value": 40
+      }
+    ],
+    "value": {
+      "paper": "form_1a"
+    },
+    "plainRule": "Form 1A is needed above age 40.",
+    "officialLine": "SAMPLE LINE: A medical certificate in Form 1A is needed from applicants above 40 years of age.",
+    "officialLang": "en",
+    "url": "/sample-authority",
+    "status": "in_force",
+    "startsOn": "2026-12-26",
+    "endsOn": null,
+    "lastChecked": "2026-12-26",
+    "office": null,
+    "isSample": true
+  },
+  {
+    "id": "licence-medical-age",
+    "version": 2,
+    "service": "licence_renewal",
+    "place": "IN",
+    "kind": "paper_needed",
+    "when": [
+      {
+        "fact": "age",
+        "is": "over",
+        "value": 60
+      }
+    ],
+    "value": {
+      "paper": "form_1a"
+    },
+    "plainRule": "Proposed: Form 1A is needed only above age 60.",
+    "officialLine": "SAMPLE LINE: A medical certificate will be needed from applicants above 60 years of age.",
+    "officialLang": "en",
+    "url": "/sample-authority",
+    "status": "proposed",
+    "startsOn": null,
+    "endsOn": null,
+    "lastChecked": "2026-12-26",
+    "office": null,
+    "isSample": true
+  },
+  {
+    "id": "licence-fee",
+    "version": 1,
+    "service": "licence_renewal",
+    "place": "IN",
+    "kind": "fee",
+    "when": [],
+    "value": {
+      "rupees": 200
+    },
+    "plainRule": "The renewal fee is 200 rupees.",
+    "officialLine": "SAMPLE LINE: The fee for renewal is 200 rupees.",
+    "officialLang": "en",
+    "url": "/sample-authority",
+    "status": "in_force",
+    "startsOn": "2026-12-26",
+    "endsOn": null,
+    "lastChecked": "2026-12-26",
+    "office": null,
+    "isSample": true
+  },
+  {
+    "id": "licence-window",
+    "version": 1,
+    "service": "licence_renewal",
+    "place": "IN",
+    "kind": "time_window",
+    "when": [],
+    "value": {
+      "monthsBefore": 12,
+      "monthsAfter": 12
+    },
+    "plainRule": "Renew from 12 months before the expiry date to 12 months after it.",
+    "officialLine": "SAMPLE LINE: Renewal is open from 12 months before the expiry date to 12 months after it.",
+    "officialLang": "en",
+    "url": "/sample-authority",
+    "status": "in_force",
+    "startsOn": "2026-12-26",
+    "endsOn": null,
+    "lastChecked": "2026-12-26",
+    "office": null,
+    "isSample": true
+  },
+  {
+    "id": "licence-test-late",
+    "version": 1,
+    "service": "licence_renewal",
+    "place": "IN",
+    "kind": "test_needed",
+    "when": [
+      {
+        "fact": "months_after_expiry",
+        "is": "over",
+        "value": 12
+      }
+    ],
+    "value": {
+      "test": "driving_test"
+    },
+    "plainRule": "The driving test is needed again more than 12 months after the expiry date.",
+    "officialLine": "SAMPLE LINE: A driving test is needed when more than 12 months have passed since the expiry date.",
+    "officialLang": "en",
+    "url": "/sample-authority",
+    "status": "in_force",
+    "startsOn": "2026-12-26",
+    "endsOn": null,
+    "lastChecked": "2026-12-26",
+    "office": null,
+    "isSample": true
+  },
+  {
+    "id": "licence-test-age",
+    "version": 1,
+    "service": "licence_renewal",
+    "place": "IN",
+    "kind": "test_needed",
+    "when": [
+      {
+        "fact": "age",
+        "is": "at_least",
+        "value": 75
+      }
+    ],
+    "value": {
+      "test": "driving_test"
+    },
+    "plainRule": "Proposed: the driving test is needed at renewal from age 75.",
+    "officialLine": "SAMPLE LINE: Applicants of 75 years or more will take a driving test at renewal.",
+    "officialLang": "en",
+    "url": "/sample-authority",
+    "status": "proposed",
+    "startsOn": null,
+    "endsOn": null,
+    "lastChecked": "2026-12-26",
+    "office": null,
+    "isSample": true
+  },
+  {
+    "id": "licence-test-challan",
+    "version": 1,
+    "service": "licence_renewal",
+    "place": "IN",
+    "kind": "test_needed",
+    "when": [
+      {
+        "fact": "challan_history",
+        "is": "equal_to",
+        "value": true
+      }
+    ],
+    "value": {
+      "test": "driving_test"
+    },
+    "plainRule": "Proposed: the driving test is needed for drivers with past challans.",
+    "officialLine": "SAMPLE LINE: Drivers with a challan history will take a driving test at renewal.",
+    "officialLang": "en",
+    "url": "/sample-authority",
+    "status": "proposed",
+    "startsOn": null,
+    "endsOn": null,
+    "lastChecked": "2026-12-26",
+    "office": null,
+    "isSample": true
+  },
+  {
+    "id": "licence-where-form-1a",
+    "version": 1,
+    "service": "licence_renewal",
+    "place": "IN",
+    "kind": "where_to_get",
+    "when": [],
+    "value": {
+      "paper": "form_1a",
+      "from": "Sample clinic",
+      "link": "/sample-authority"
+    },
+    "plainRule": "A registered doctor gives Form 1A.",
+    "officialLine": "SAMPLE LINE: Form 1A is given by a registered doctor at the Sample clinic.",
+    "officialLang": "en",
+    "url": "/sample-authority",
+    "status": "in_force",
+    "startsOn": "2026-12-26",
+    "endsOn": null,
+    "lastChecked": "2026-12-26",
+    "office": null,
+    "isSample": true
+  }
+]

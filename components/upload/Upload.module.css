@@ -1,0 +1,613 @@
+/* Giving a file to Marga: the upload page, the upload window and the file shrinker share these. */
+
+/* ---------- The place to drop it ---------- */
+
+.drop {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1.25rem;
+  width: 100%;
+  min-height: 17rem;
+  padding: 2rem 1.25rem;
+  border: 2.5px dashed color-mix(in srgb, var(--teal) 55%, var(--line));
+  border-radius: 1.5rem;
+  background:
+    radial-gradient(60% 55% at 50% 34%, color-mix(in srgb, var(--sun) 16%, transparent), transparent 75%),
+    var(--field);
+  color: var(--ink);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color var(--fast),
+    background-color var(--fast),
+    scale 0.35s cubic-bezier(0.3, 1.5, 0.5, 1),
+    box-shadow var(--enter);
+}
+.drop:hover:not(:disabled),
+.drop[data-over="true"] {
+  border-color: var(--teal);
+  background-color: color-mix(in srgb, var(--mint) 55%, var(--field));
+  box-shadow: 0 1.25rem 2.5rem -1.5rem color-mix(in srgb, var(--teal) 55%, transparent);
+}
+.drop[data-over="true"] {
+  border-style: solid;
+  scale: 1.015;
+}
+.drop:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+.drop[data-compact="true"] {
+  grid-auto-flow: column;
+  justify-content: center;
+  align-items: center;
+  min-height: 0;
+  padding: 1rem 1.25rem;
+  text-align: start;
+}
+.words {
+  display: grid;
+  gap: 0.25rem;
+}
+.words strong {
+  font-size: calc(var(--heading, 1) * 1.375rem);
+  line-height: 1.3;
+}
+.words span {
+  color: var(--soft);
+  font-size: 1rem;
+}
+.drop[data-compact="true"] .words {
+  justify-items: start;
+}
+
+.art {
+  position: relative;
+  display: block;
+  width: 5.5rem;
+  animation: float 3.5s ease-in-out infinite;
+}
+.drop[data-compact="true"] .art {
+  width: 3.25rem;
+}
+.art > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  transition: rotate 0.4s var(--ease-out);
+  rotate: -5deg;
+}
+.drop:hover:not(:disabled) .art > svg,
+.drop[data-over="true"] .art > svg {
+  rotate: 3deg;
+}
+.page {
+  fill: #fffdf8;
+  stroke: #101321;
+  stroke-width: 2.5;
+}
+.fold {
+  fill: #ffd27a;
+  stroke: #101321;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.ink {
+  fill: none;
+  stroke: #a9a49a;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.badge {
+  position: absolute;
+  right: -1.125rem;
+  bottom: -0.625rem;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border: 3px solid var(--field);
+  border-radius: 50%;
+  background: var(--teal);
+  color: var(--on-teal);
+  transition: scale 0.35s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+.drop[data-compact="true"] .badge {
+  right: -0.625rem;
+  width: 2.25rem;
+  height: 2.25rem;
+}
+.drop:hover:not(:disabled) .badge,
+.drop[data-over="true"] .badge {
+  scale: 1.15;
+}
+@keyframes float {
+  50% {
+    translate: 0 -0.375rem;
+  }
+}
+
+/* ---------- While something happens ---------- */
+
+.working {
+  display: grid;
+  gap: 0.625rem;
+  justify-items: center;
+  font-weight: 700;
+  text-align: center;
+  animation: rise 0.3s var(--ease-out) backwards;
+}
+.working i {
+  width: min(16rem, 100%);
+  height: 0.5rem;
+  border-radius: 999px;
+  background:
+    linear-gradient(90deg, transparent, var(--teal), transparent) -8rem 0 / 8rem 100% no-repeat,
+    var(--mint);
+  animation: slide 1.2s ease-in-out infinite;
+}
+@keyframes slide {
+  to {
+    background-position:
+      calc(100% + 8rem) 0,
+      0 0;
+  }
+}
+.problem {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  max-width: none;
+  padding: 0.875rem 1rem;
+  border: 2px solid var(--error);
+  border-radius: var(--corner);
+  color: var(--error);
+  font-weight: 700;
+  animation: shake 0.45s var(--ease-out);
+}
+@keyframes shake {
+  20% {
+    translate: -0.5rem 0;
+  }
+  45% {
+    translate: 0.375rem 0;
+  }
+  70% {
+    translate: -0.25rem 0;
+  }
+}
+
+/* ---------- Before anything is sent ---------- */
+
+.preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  animation: rise 0.4s var(--ease-out) backwards;
+}
+.preview > :global(.actions),
+.fraud > :global(.actions),
+.outcome > :global(.actions) {
+  margin-top: 0;
+}
+.hidden {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+}
+.hidden :global(.icon) {
+  color: var(--teal);
+}
+.hidden b {
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: var(--mint);
+  font-size: 1rem;
+  animation: pop 0.4s 0.15s cubic-bezier(0.3, 1.7, 0.5, 1) backwards;
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    scale: 0.5;
+  }
+}
+.shown {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: clip;
+  border: 1.5px solid var(--line);
+  border-radius: 1rem;
+  background: var(--field);
+}
+.shown img {
+  width: 100%;
+  height: auto;
+  max-height: 55dvh;
+  object-fit: contain;
+}
+.shown[data-empty="true"] {
+  min-height: 8rem;
+}
+.shown[data-empty="true"] :global(.icon) {
+  width: 3.5rem;
+  height: 3.5rem;
+  color: var(--teal);
+}
+/* The line of light that reads the paper. */
+.shown[data-busy="true"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: -30%;
+  height: 30%;
+  border-bottom: 3px solid var(--teal);
+  background: linear-gradient(transparent, color-mix(in srgb, var(--teal) 26%, transparent));
+  animation: scan 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+@keyframes scan {
+  to {
+    top: 100%;
+  }
+}
+.check {
+  max-width: none;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* ---------- A warning, and how a paper did ---------- */
+
+.fraud {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  padding: clamp(1.125rem, 4cqi, 1.75rem);
+  border: 2.5px solid var(--error);
+  border-radius: 1.25rem;
+  background: var(--field);
+  animation: shake 0.5s var(--ease-out);
+}
+.fraud h2 {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  color: var(--error);
+  font-size: calc(var(--heading, 1) * 1.375rem);
+  line-height: 1.35;
+}
+.fraud h2 :global(.icon) {
+  width: 2rem;
+  height: 2rem;
+}
+.fraud ul {
+  display: grid;
+  gap: 0.625rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fraud li {
+  display: flex;
+  gap: 0.625rem;
+  font-weight: 700;
+  animation: rise 0.4s var(--ease-out) backwards;
+}
+.fraud li:nth-child(2) {
+  animation-delay: 0.08s;
+}
+.fraud li:nth-child(3) {
+  animation-delay: 0.16s;
+}
+.fraud li:nth-child(n + 4) {
+  animation-delay: 0.24s;
+}
+.fraud li :global(.icon) {
+  color: var(--error);
+}
+.fraud q {
+  display: block;
+  color: var(--soft);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.outcome {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 0.875rem;
+  padding: clamp(1.5rem, 5cqi, 2.5rem) 1.25rem;
+  border: 1.5px solid var(--line);
+  border-radius: 1.25rem;
+  background: var(--field);
+  text-align: center;
+  animation: rise 0.4s var(--ease-out) backwards;
+}
+.outcome > svg {
+  width: 6rem;
+  height: 6rem;
+  fill: none;
+  stroke: var(--teal);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.outcome[data-tone="fix"] > svg {
+  stroke: var(--error);
+}
+.outcome[data-tone="ask"] > svg {
+  stroke: var(--sun);
+}
+.outcome > svg :is(circle, path) {
+  stroke-dasharray: 1;
+  animation: draw 0.55s 0.1s cubic-bezier(0.5, 0, 0.2, 1) backwards;
+}
+.outcome > svg path {
+  animation-delay: 0.5s;
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.outcome h2 {
+  font-size: calc(var(--heading, 1) * 1.75rem);
+}
+.outcome :global(.actions) {
+  justify-content: center;
+  margin-top: 0.5rem;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 1rem;
+  }
+}
+
+/* ---------- The pages ---------- */
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+.main,
+.side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+@container page (min-width: 60rem) {
+  .columns {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 2.5rem;
+  }
+}
+
+/* Where someone is: choose, check, confirm. */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.steps li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.375rem;
+  color: var(--soft);
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: center;
+  counter-increment: step;
+}
+.steps li::before {
+  content: counter(step);
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: var(--field);
+  transition:
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    scale 0.35s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+.steps li + li::after {
+  content: "";
+  position: absolute;
+  top: 1.25rem;
+  right: calc(50% + 1.5rem);
+  left: calc(-50% + 1.5rem);
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(var(--teal), var(--teal)) 0 0 / 0% 100% no-repeat var(--line);
+  transition: background-size 0.5s var(--ease-out);
+}
+.steps li[data-state="now"] {
+  color: var(--ink);
+}
+.steps li[data-state="now"]::before {
+  border-color: var(--teal);
+  color: var(--teal);
+  scale: 1.12;
+}
+.steps li[data-state="done"]::before {
+  content: "✓";
+  border-color: var(--teal);
+  background: var(--teal);
+  color: var(--on-teal);
+}
+.steps li:not([data-state="next"]) + li::after,
+.steps li:not([data-state="next"])::after {
+  background-size: 100% 100%;
+}
+
+/* What Marga read, on a card of its own, to say yes or no to. */
+.confirm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  padding: clamp(1.125rem, 4cqi, 1.75rem);
+  border: 1.5px solid var(--line);
+  border-radius: 1.25rem;
+  background: var(--field);
+  animation: rise 0.4s var(--ease-out) backwards;
+}
+
+/* How to take a photo that can be read. */
+.tips {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.5rem;
+  border-radius: 1.25rem;
+  background: var(--sand);
+}
+.tips h2 {
+  font-size: calc(var(--heading, 1) * 1.25rem);
+}
+.tips ul {
+  display: grid;
+  gap: 0.625rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tips li {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.75rem 1rem;
+  border-radius: 1rem;
+  background: var(--field);
+  font-weight: 700;
+  line-height: 1.35;
+  animation: rise 0.45s var(--ease-out) backwards;
+}
+.tips li:nth-child(2) {
+  animation-delay: 0.1s;
+}
+.tips li:nth-child(3) {
+  animation-delay: 0.2s;
+}
+.tips li :global(.icon) {
+  color: var(--teal);
+}
+
+/* The file shrinker: how big it was, and how big it is now. */
+.sizes {
+  display: grid;
+  gap: 0.875rem;
+  margin: 0;
+  padding: clamp(1.125rem, 4cqi, 1.75rem);
+  border: 1.5px solid var(--line);
+  border-radius: 1.25rem;
+  background: var(--field);
+  animation: rise 0.4s var(--ease-out) backwards;
+}
+.sizes > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.375rem 1rem;
+  font-weight: 700;
+}
+.sizes dt {
+  color: var(--soft);
+}
+.sizes dd {
+  margin: 0;
+  font-size: 1.375rem;
+}
+.sizes i {
+  grid-column: 1 / -1;
+  width: var(--share);
+  min-width: 0.75rem;
+  height: 0.875rem;
+  border-radius: 999px;
+  background: var(--line);
+  animation: grow 0.8s 0.15s var(--ease-out) backwards;
+}
+.sizes > div + div i {
+  background: var(--teal);
+  animation-delay: 0.45s;
+}
+@keyframes grow {
+  from {
+    width: 0;
+  }
+}
+
+.verdict {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  max-width: none;
+  padding: 0.875rem 1rem;
+  border-radius: var(--corner);
+  background: var(--mint);
+  font-weight: 700;
+  animation: rise 0.4s 0.3s var(--ease-out) backwards;
+}
+.verdict :global(.icon) {
+  color: var(--teal);
+}
+.verdict[data-fits="false"] {
+  background: var(--sand);
+}
+.verdict[data-fits="false"] :global(.icon) {
+  color: var(--error);
+}
+
+@media (forced-colors: active) {
+  .working i,
+  .sizes i {
+    border: 1px solid;
+  }
+}
+
+/* Long words in large letters wrap inside their box. */
+.tips,
+.tips ul {
+  grid-template-columns: minmax(0, 1fr);
+}
+.tips h2,
+.tips li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* No room for three names side by side: the steps stand one below the other. */
+@container page (max-width: 23rem) {
+  .steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+  .steps li {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    text-align: start;
+  }
+  .steps li::before {
+    flex: none;
+  }
+  .steps li + li::after {
+    display: none;
+  }
+  .tips {
+    padding: 1rem 0.75rem;
+  }
+}

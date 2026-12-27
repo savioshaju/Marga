@@ -1,0 +1,252 @@
+/* As wide as the window. The words keep to the page margins, and the picture runs off the right edge. */
+.hero {
+  --side: max(var(--gutter), 50cqi - 45rem + var(--gutter)); /* where .shell begins */
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  margin-inline: calc(50% - 50cqi);
+  padding-top: clamp(1.5rem, 5cqi, 2.5rem);
+  overflow: hidden;
+  overflow: clip;
+}
+.words {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  padding-inline: var(--side);
+  align-content: center;
+}
+/* Overlapping stage so the headline smoothly slides out and the AuthCard slides in without jumping. */
+.stage {
+  position: relative;
+  display: grid;
+  align-items: center;
+}
+.intro,
+.authSlot {
+  grid-area: 1 / 1;
+  transition:
+    opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.4s,
+    visibility 0.45s;
+}
+.intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+}
+/* The room around the card is for its shadow. */
+.authSlot {
+  margin-inline: -0.75rem;
+  padding: 0.5rem 0.75rem 1.75rem;
+  opacity: 0;
+  transform: translateX(3rem) scale(0.95);
+  filter: blur(6px);
+  visibility: hidden;
+  pointer-events: none;
+}
+.words[data-auth="true"] .intro {
+  opacity: 0;
+  transform: translateX(-3rem) scale(0.97);
+  filter: blur(6px);
+  visibility: hidden;
+  pointer-events: none;
+}
+.words[data-auth="true"] .authSlot {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  visibility: visible;
+  pointer-events: auto;
+}
+/* A little larger than its place: the rough right and bottom edges of the painting stay out of sight. */
+.picture {
+  width: 103.6%;
+  margin-bottom: -5.8%;
+}
+
+.title {
+  font-size: calc(var(--headline, 1) * clamp(1.625rem, 9.4cqi, 3.5rem));
+  line-height: var(--tight, 1.04);
+  letter-spacing: -0.03em;
+  text-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.lead {
+  max-width: 34ch;
+  margin-block: 0.25rem 0.75rem;
+  color: var(--soft);
+  font-size: clamp(1.25rem, 1rem + 0.45cqi, 1.5rem);
+  line-height: 1.45;
+}
+
+/* Kept in one piece, so a line never ends in the middle of "in your language". */
+.teal {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  color: var(--teal);
+}
+.word {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+}
+.word svg {
+  position: absolute;
+  left: -1%;
+  bottom: -0.2em;
+  width: 102%;
+  height: 0.2em;
+  overflow: visible;
+}
+.word path {
+  fill: none;
+  stroke: var(--sun);
+  stroke-width: 9;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  animation: draw 0.5s 0.15s cubic-bezier(0.5, 0, 0.2, 1) backwards;
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* The opening: five scripts pass by, then the phrase settles and the line is drawn under it. */
+.passing > span {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  font-size: min(0.82em, 7.5cqi);
+  letter-spacing: 0;
+  white-space: nowrap;
+  opacity: 0;
+  animation: pass 0.96s calc(0.1s + var(--i) * 0.86s) ease-in-out;
+}
+@keyframes pass {
+  0% {
+    opacity: 0;
+    transform: translateY(0.45em);
+  }
+  20%,
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-0.45em);
+  }
+}
+.title[data-opening="true"] .phrase {
+  animation: settle 0.35s 4.4s ease-out backwards;
+}
+.title[data-opening="true"] .word path {
+  animation-delay: 4.65s;
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(0.4em);
+  }
+}
+
+/* Below a laptop the card stands in the page, so the headline steps out of the way of its height. */
+@container page (max-width: 59.99rem) {
+  .words[data-auth="true"] .intro {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+  }
+}
+
+@container page (min-width: 40rem) and (max-width: 59.99rem) {
+  .words {
+    justify-items: center;
+    text-align: center;
+  }
+  .title {
+    max-width: 14em;
+    text-wrap: balance;
+  }
+  .picture {
+    justify-self: end;
+    max-width: 38rem;
+  }
+}
+@container page (min-width: 60rem) {
+  .hero {
+    /* Tall enough to fill the first screen, with the row of languages still in view below it. */
+    --picture: min(54cqi, 80rem, max(34rem, (100svh - 9.25rem) * 1.38));
+    grid-template-columns: minmax(0, 1fr) calc(var(--picture) * 0.12) calc(var(--picture) * 0.88);
+    gap: 0;
+    padding: 0;
+  }
+  /* The headline may reach into the empty sky at the left of the picture. */
+  .words {
+    z-index: 1;
+    grid-area: 1 / 1 / 2 / 3;
+    align-self: center;
+    padding: 1.5rem 0 2rem var(--side);
+  }
+  .lead {
+    max-width: min(34ch, 100% - var(--picture) * 0.12);
+  }
+  /* Keep buttons & auth card clear of the picture, but let .stage/.title keep full width so English stays 3 lines. */
+  .intro > div {
+    max-width: calc(100% - var(--picture) * 0.12);
+  }
+  /* The card stays clear of the picture. A tall one makes the page longer, and never slides under the header. */
+  .authSlot {
+    max-width: min(33.5rem, 100% - var(--picture) * 0.12 + 1.5rem);
+  }
+  /* Held at the top, so it stays where it is when a tall card makes the row longer. */
+  .picture {
+    grid-area: 1 / 2 / 2 / 4;
+    align-self: start;
+  }
+  .title {
+    max-width: max(50cqi - var(--side), 8.7em); /* clear of the palms, with the same line breaks on a low window */
+    font-size: calc(var(--headline, 1) * min(5.35cqi, 5rem));
+  }
+  /* Three lines, like the other languages. */
+  :global(html:is(:lang(ta), :lang(ml))) .title {
+    font-size: min(3.4cqi, 3.1rem);
+  }
+  /* Marathi's headline is longer than Hindi/Bengali/Gujarati/Punjabi, so match te/kn scale to keep the language bar pinned. */
+  :global(html:lang(mr)) .title {
+    font-size: calc(0.8 * min(5.35cqi, 5rem));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lead, .words > div {
+    animation: welcome 0.26s var(--ease-out) backwards;
+  }
+  .words > div {
+    animation-delay: 30ms;
+  }
+  @keyframes welcome {
+    from {
+      opacity: 0;
+      transform: translateY(0.625rem);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .passing {
+    display: none;
+  }
+  .intro,
+  .authSlot {
+    transition: none;
+  }
+}

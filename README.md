@@ -1,127 +1,114 @@
-# Marga | Multilingual government services
+# Marga — Multilingual Public-Service Navigation Agent
 
-I built the language tools, voice playback and retrieval-augmented generation (RAG) prototype in this branch. The goal is to help people ask questions in familiar language, hear the answer and check the government source behind it.
+- **Problem ID:** `HLT-AG-27`
+- **Problem Title:** Multilingual public-service navigation agent
+- **Team:** Signal Forge (`HLT-W26-BTRAU`)
+- **Team Members:** Kishan Jayaprakash, Pranav Suresh, Savio Shaju, Vishakh M V
+- **Live Link:** _TBD (Stage 1 — published by Savio on Vercel, Mumbai region)_
 
-## Language and voice
+## Run the integrated app
 
-I added language detection for English, Malayalam, Hindi, Tamil, Telugu, Kannada, Bengali, Marathi, Gujarati, Punjabi and Odia. The [language playground](http://127.0.0.1:3210/test/language) supports Romanized input, spelling suggestions, transliteration and manual language selection. It uses conversation context to interpret short follow-ups and Mithi Tiny to read answers aloud in the browser.
+From a fresh clone with Node 22 or later and npm, run `npm run dev` in the repository root. Open [Ask](http://localhost:3000/ask). Try “How long does an income certificate take?” and answer the state question.
 
-On the [sources page](http://127.0.0.1:3210/test/sources), changing the interface language updates the three suggested questions. Users can inspect the official wording, follow citations and switch the reading language for supported answers.
+The first start installs missing dependencies, downloads the E5 model and speech assets, and verifies a pinned Qdrant release before extracting it with system `tar`. It needs internet access. Windows x64, macOS x64/arm64 and Linux x64/arm64 have release entries. No Docker or API keys are needed.
 
-### How I detect the language of a message
+Development starts a private loopback Qdrant instance on a free port and indexes the current government rules. The app uses a temporary read-only key and combines vector matches with BM25. The database is disposable. A configured `QDRANT_URL` takes precedence and is never indexed at startup. When automatic setup fails, check the startup warning. E5 can run in memory, or BM25 can run alone if E5 is unavailable. Set `RAG_LOCAL_DB=required` to fail startup instead, or `RAG_LOCAL_DB=off` to skip the automatic database.
 
-The [detector](language-demo/lib/language/detect.ts) considers the script, words and short character sequences in the message. A Hindi/Marathi classifier helps distinguish languages that share Devanagari. A separate classifier handles Latin text, including Indian languages typed in Roman letters. Common English service words carry less weight, so a phrase such as “income certificate” does not determine the language of an otherwise Malayalam question.
+Use `npm run test:rag -- --qdrant` from a second terminal to require actual Qdrant responses. For supported hybrid answers, `vectorBackend` is `qdrant` or `memory`. Directory, template and live web answers can use other paths.
 
-The language playground lets the user override the prediction. A confident new message can change the language. A short, uncertain follow-up can inherit the last compatible language. For example, try “Enikku sahayam venam”, select **Next message**, then type “evide?”. **New conversation** clears the draft, language context and replay buffer. The detector keeps the last accepted language in memory.
+**Automatic Gemini selection.** Set either `GEMINI_API` or `GEMINI_API_KEY` on the server and restart. The latter takes precedence. Leave `RAG_EMBEDDINGS` unset or set it to `auto`. Eligible queries use Gemini Embedding 001 and Flash-Lite composes verified answers. With no key, multilingual E5 and templates work locally. The optional `SAVIO_AI_URL` is used only without a direct key. Set `RAG_EMBEDDINGS=local` to keep E5 while enabling Flash-Lite. Google receives public passages for indexing, filtered search text for embeddings and approved statements for composition. Requests may incur charges.
 
-### Spelling and transliteration before speech
+Development provisions separate E5 and Gemini Qdrant collections when configured. Gemini timeouts, quota errors and missing collections fall back to E5. Flash-Lite may format claims but must preserve every statement. Invalid responses fall back to templates. Check the running app with `npm run test:rag -- --qdrant --e5` without a key or `npm run test:rag -- --qdrant --gemini --flash-lite` with a key.
 
-I keep the original draft separate from the editable text that will be spoken. The [transliteration code](language-demo/lib/language/transliterate.ts) checks local mappings and uses an IndicXlit worker for other eligible Roman words. The [spelling ranker](language-demo/public/spelling-rank.mjs) uses language-specific dictionaries. The repository includes ten compressed dictionaries and their [data attribution](language-demo/public/dictionaries/NOTICE.txt).
+For hosted Qdrant, configure `QDRANT_URL` and a read-only `QDRANT_API_KEY` as server secrets. A provisioning operator can run `node language-demo/scripts/index-rag.mjs` from the prepared root with `QDRANT_WRITE_KEY` and the same encoder settings to populate both indexes. Production does not launch a database. Without a URL it uses in-memory vectors.
 
-The aim is to preserve the wording while changing script. The preview lets users correct names or ambiguous spellings before playback. Native-script text, numbers, URLs, identifiers and common English service terms have preservation rules.
+**Web evidence.** Marga checks supported official pages for missing details and explicit freshness requests. It can extract updated working days and validity for selected Kerala certificates and verify supported district and ITR-1 guidance. It cannot search every government service. If a current value cannot be confirmed, Marga gives an unknown answer with a suggested next step instead of guessing. Extracted updates are queued for review.
 
-### Mithi Tiny text-to-speech (TTS)
+### Host and verify
 
-I integrated Mithi Tiny into the browser so a user can hear typed text and retrieved answers. The [speech reader](language-demo/lib/voice/mithi.ts) handles audio generation and playback. The [reader hook](language-demo/lib/voice/useReader.ts) connects it to the interface.
+Use a Node 22 host with the repository root as the working directory. Install with `npm ci`, build with `npm run build`, and start with `npm start`. Next listens on the host’s `PORT`. Keep the installed dependencies, `.next`, `.language-data/e5` and `public` together on the same platform. The first build needs internet access for model files. The live government fallback also needs outbound HTTPS. A static export cannot serve the API.
 
-- **Voice samples.** The repository includes 22 rendered WAV samples, one each for Charvi and Satvik in every supported language. Matching sample passages can play without generating new speech.
-- **New text.** A reusable Web Worker runs the model for custom text. It receives the text, language, speaker and speed. The browser schedules the resulting 24 kHz mono audio chunks consecutively through the Web Audio API.
-- **Controls.** The playground lets users change the speaker and speed. The reader supports pause, resume, stop and replay. The replay key includes text, language, speaker and speed so a changed selection cannot replay the previous configuration.
-- **Reading an answer.** On the sources page, the reader speaks the answer text in the selected output language. Citation numbers and official links stay on screen. Editing the question stops playback and clears the previous replay.
-- **Runtime setup.** The [asset preparation script](language-demo/scripts/prepare-voices.mjs) downloads pinned model and runtime files into the ignored public/mithi folder. It skips files already present. GitHub contains the integration, setup script and samples. A fresh installation needs network access to prepare the model files.
+Run `npm run test:rag` against the local app, or `npm run test:rag -- https://your-host.example` against your deployment. It sends 45 public sample queries and checks that all 11 languages have cited hybrid answers and can decline unsupported questions. For shared hosting, set rate limits and keep any Qdrant credentials in the host’s secret settings.
 
-### How the suggested questions follow the interface language
+## Problem & Solution
 
-I organized [suggestions.json](language-demo/app/test/sources/suggestions.json) by language code. Each entry contains a heading, a state directory label and three questions. The same topics appear in all 11 languages, covering income certificate processing time, required documents and driving licence renewal fees.
+Citizens in India often receive government notices or forms in a language they do not read, with rules and deadlines split across separate pages. Translation alone explains words, not what to prepare first or whether a rule is still in force.
 
-| Language | Code | Language | Code |
-| --- | --- | --- | --- |
-| English | en | Malayalam | ml |
-| Hindi | hi | Tamil | ta |
-| Telugu | te | Kannada | kn |
-| Bengali | bn | Marathi | mr |
-| Gujarati | gu | Punjabi | pa |
-| Odia | or | | |
+**Marga** ("path" in many Indian languages) is a multilingual paperwork planner. A citizen can ask by voice or text, or upload a notice/form in an Indian language, and get a step-by-step application plan in their own language with an official source line behind every step.
 
-For example, switching from English to Malayalam changes “How long does an income certificate take in Kerala?” to “വരുമാന സർട്ടിഫിക്കറ്റ് ലഭിക്കാൻ എത്ര ദിവസം വേണം?” The [sources page](language-demo/app/test/sources/page.tsx) reads the selected language directly from the interface. It does not call an AI service to translate the suggestions.
+- **Core principle:** AI only reads and explains. Plain code decides, counts dates, cites official lines, and refuses unsafe requests.
+- **Two journeys:**
+  1. Driving licence renewal (national rules)
+  2. Scholarship notice requiring an income certificate (starting with Kerala e-District rules)
 
-The suggestions appear when the question box and result are empty. Selecting one submits its actual text through the same retrieval path as a typed question. **New question** clears the service context and restores the suggestions. The header selects the interface language, while the answer selector controls supported spoken and written answers. The state directory and live district results are currently in English.
+## Stage Status
 
-## How the RAG prototype works
+| Stage | Scope | Status |
+|---|---|---|
+| 1. Set up | PPT, empty Next.js app + live link, shared UI parts, landing page, shared examples, DB schema (`P1` applied & tested in Neon), starter README (`P9`) | In progress (Pranav core ready) |
+| 2. Licence in English | Core planner, licence rules & engine (`P2`), automatic tests (`P3`), AI order, privacy shield, English UI, refusals, optional Google login/sign-up (`P10` Firebase + storage helpers ready; UI pages pending `main`) | In progress |
+| 3. Second journey | Hindi, voice, OCR/notice reading, document checks, income certificate, email reminders (`P4` helpers ready; API/UI pending `main`), homepage (`P11` pending `main`) | In progress |
+| 4. Everything else | More languages, rule watcher (`P5` logic ready), rule-change logic (`P6` `findChanges` ready), message check (`P7` logic ready), spam-form warning (`P8` logic ready), SMS/WhatsApp reminders, what-if switch, printed slip, form help, proof page | In progress |
+| 5. Fix and test | Full tests, accessibility, no-AI mode verification, backup video, watcher set to `report_only` | Pending |
+| 6. Write-up | Final README and slides | Pending |
+| 7. Submit | Text fixes and final submission | Pending |
 
-I built a [retrieval pipeline](language-demo/lib/sources/retrieve.ts) that matches questions to a service, location and topic. For example, after asking “How long does an income certificate take in Kerala?”, a user can ask “Validity?” without repeating the service.
+## Features (Planned)
 
-1. The [RAG endpoint](language-demo/app/api/rag/route.ts) looks for a matching local service listing or rule. Retrieval uses keywords, aliases and conversation context.
-2. The [answer generator](language-demo/lib/sources/answer.ts) checks the source version and builds cited claims from approved templates. It flags details that need office confirmation.
-3. The [AI connector](language-demo/lib/sources/rag.ts) can send verified claims to a separate Gemini endpoint. It accepts only responses that preserve the claims verbatim apart from whitespace. If the service fails or changes the wording, the local answer remains available.
-4. When local evidence is missing, the [web fallback](language-demo/lib/sources/web.ts) checks selected government pages. If the question is unclear or no verified evidence is available, the page asks for clarification or says “I don’t know.”
+- Voice and text input in supported Indian languages with live language switching (any language in, any language out)
+- Notice/form upload (PDF, scan, photo) with client-side OCR first and confirmation before using extracted details
+- "Do you have it?" document checklist and verification (type, cross-script name matching, readability, expiry)
+- Ordered plan by **last safe day** (deadline minus official working days minus 2 spare days)
+- Official source line, last-checked date, and rule status (`in_force`, `proposed`, `sources_differ`) on every step
+- Daily rule watcher with human approval and "What changed for you" diff
+- Strict refusals (OTPs, passwords, portal submission, altering dates, approval guarantees, unsupported services, hidden instructions)
+- Message/forward checker, spam-form warning, optional email/SMS/WhatsApp reminders, printed slip, form help, file shrinker, what-if switch, proof page
 
-The page shows whether the answer came from the local catalogue, Gemini Flash-Lite, a saved response, a fallback template or a live government page.
+## Privacy & Safety
 
-## Knowledge base and current limits
+- **No OTP or password requests:** Marga never asks for an OTP, password, PIN, or card number.
+- **Optional login only:** Every feature works without an account. Optional sign-in uses Firebase Authentication with Google sign-in only (`signInWithPopup`).
+- **On-device storage:** Uploaded papers, notices, birth dates, and each user's `Journey` and `Plan` stay in the browser on the user's device.
+- **Minimal server database (Neon Postgres):** Only four tables exist — `saved_answers`, `daily_counts`, `reminders`, and `rule_checks`. No documents, names, Aadhaar numbers, or user accounts are stored in Postgres. Reminder contacts are deleted after the last reminder.
+- **Privacy shield:** OTPs and Aadhaar numbers are masked before any text is sent to an AI API.
+- **Firebase:** When a user chooses to log in with Google, Firebase stores only what Google provides (name, email, profile picture, and user ID). Nothing about papers, notices, or plans goes to Firebase.
 
-| Collection | Coverage |
-| --- | --- |
-| [Government service listings](language-demo/lib/sources/services.json) | 206 English records across all 28 states, including 192 directory entries and 14 specific guidance records |
-| [Versioned rules](language-demo/lib/sources/government.json) | 16 Kerala and national rules covering income certificates and driving licence renewal |
-| Live government search | Selected income certificate questions for Hyderabad and Ahmedabad |
+## Environment Variables (Names Only)
 
-**RAG is a work in progress.** Coverage varies by state. A directory entry identifies where to go and may have no information about fees, eligibility or processing time. District guidance applies only to the district shown. Broader government search and translation of the English directory remain open work.
+Never commit values or secrets to the repository. Configure these in Vercel settings:
 
-Try “New ration card in Gujarat”, “Income certificate documents in Manipur” or “Land records in Uttar Pradesh”.
+- `GEMINI_API_KEY`, `GROQ_API_KEY`, `SARVAM_API_KEY`
+- `DATABASE_URL`
+- `CRON_SECRET`
+- `SENDGRID_API_KEY`, `SENDGRID_FROM`
+- `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`
+- `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID`, `NEXT_PUBLIC_FIREBASE_APP_ID`
+- `WATCHER_MODE` (`mark`, then `report_only` from Stage 5)
 
-## Run locally
+## Set-up
 
-Install Node.js and npm, then run the following commands from the repository root.
+_To be completed once the Next.js + TypeScript app is initialized on `main`._
 
-```sh
-cd language-demo
-npm ci
-npm run dev -- --port 3210
-```
+1. Apply [`lib/db/schema.sql`](lib/db/schema.sql) to your Neon Postgres database.
+2. Add the environment variable names above to `.env.local` (never commit `.env.local`).
+3. Run the app and tests (commands to be added in Stage 1/2).
 
-The first start downloads speech and transliteration assets. Local retrieval works without an API key. For optional Gemini responses, configure the server endpoint used by the [connector](language-demo/lib/sources/rag.ts) in the local environment. Keep the Gemini key on the separate AI server.
+## Test Results
 
-## Hybrid retrieval and Gemini indexing
+- **Pranav unit & schema suite (`P3`):** `node --test tests/pranav.test.mjs` — **9/9 passing**
+  - All 20 `RuleRecord` example JSONs + 8 shared example JSONs verified against schema keys and `SAMPLE_RULES`
+  - `getRules` (`P2`), `findChanges` (`P6`), `checkMessage` (`P7` including Test 5), `checkForm` (`P8` 6 spam signs + real Form 2), `buildReminderRows` / `formatReminderMessage` (`P4`), `compareOfficialLine` / `computeRuleState` / `checkRuleUrl` (`P5` including `report_only`), and account/guest migration helpers (`P10`)
+- **Neon Postgres (`P1`):** Schema applied with 4 tables (`saved_answers`, `daily_counts`, `reminders`, `rule_checks`), `CHECK` constraints, and 2 indexes; insert/read/delete verified.
+- _Full end-to-end tests (`test_1`–`test_5`, refusals, rule change, reminder, spam form, AI off, landing page, login) to be added once all branches merge into `main`._
 
-I combined BM25 keyword matching with semantic search across the 11 supported languages. The [retrieval code](language-demo/lib/sources/rag.ts) skips vector lookup for sensitive queries. For eligible questions, [Qdrant](language-demo/lib/sources/vectors.mjs) filters candidates by service and jurisdiction. The app checks each returned rule ID and version against the local catalogue before using its score. Answer generation runs separately, so a Flash-Lite answer alone cannot tell you which embedding model ran.
+## Known Limits
 
-| Embedding model | Dimensions | Collection for the current 16 eligible rules |
-| --- | ---: | --- |
-| Multilingual E5 small (default) | 384 | `marga_rules_b84f1123982ecd6b4848` |
-| Gemini embedding 001 | 768 | `marga_rules_b7538853f84272f59457` |
+- _TBD — document Twilio trial limits, free-tier AI daily caps, beta languages, and out-of-scope items (no live portal submission, no stored documents, no approval prediction, no open web scheme search, no handwritten documents)._
 
-### Build and verify the Gemini index
+## Official Sources
 
-From the repository root, install the language-demo dependencies and supply `QDRANT_URL`, `QDRANT_WRITE_KEY` and `GEMINI_API_KEY` in the indexing process environment. Keep secrets out of Git. Run these commands in PowerShell.
+- _TBD — populated from `rules/` and Kishan's verified official source list._
 
-```powershell
-$env:RAG_EMBEDDINGS = "gemini"
-node language-demo/scripts/index-rag.mjs
-```
+## AI Use Disclosure
 
-The [indexer](language-demo/scripts/index-rag.mjs) embeds each eligible rule with `RETRIEVAL_DOCUMENT`, upserts the points and checks the exact count. Compare the printed collection and count with the table. Changes to the model, dimensions or indexed records produce a new collection name.
-
-For serving, use a read-only `QDRANT_API_KEY` with the same URL and embedding selection. Gemini retrieval also needs a server-side `GEMINI_API_KEY`. Restart the app and try the three suggested questions in each language. Check for `retrieval: "hybrid"` and confirm the collection in Qdrant request logs.
-
-On `kishan`, a vector request failure reports `degraded` and leaves local retrieval available. To switch to E5, set `RAG_EMBEDDINGS=e5` and restart with the local E5 assets and matching index available. Automatic Gemini-to-E5 retry is implemented on `main`.
-
-## Review and testing
-
-I added a review queue for public web evidence. It stores the source and proposed answer without the original question or visitor ID. To check a pending entry from the app directory, run `node scripts/review-government.mjs Hyderabad-apply`. Check the jurisdiction, effective date and an independent official source before repeating the command with `--reviewed`. Conflicting evidence stays pending. Approved web entries expire after 30 days.
-
-From `language-demo`, run `npx tsc --noEmit` and `npm test` with Chrome installed. Set `LIVE_GOV_TEST=1` to include live government lookups. Run `python scripts/audit-services.py` with requests and beautifulsoup4 installed to recheck the listed evidence. The audit does not test downstream government transactions.
-
-See the [language detection notes](language-demo/LANGUAGE-DETECTION.md) for model details and benchmark instructions.
-
-### What I tested
-
-| Check | What it verifies |
-| --- | --- |
-| [Suggested questions](language-demo/tests/suggestions.spec.ts) | Switch all 11 languages at 360 px width and verify that all 33 questions have matching local evidence. |
-| [Speech](language-demo/tests/mithi.spec.ts) and [spoken answers](language-demo/tests/answers.spec.ts) | Exercise the Mithi reader and check for non-silent output across languages with browser-native speech disabled. |
-| [Retrieval](language-demo/tests/retrieval.spec.ts) | Match native-script and Romanized questions to expected rule IDs. |
-| [Directory](language-demo/tests/directory.spec.ts) | Check every record, reject misleading substitutions and open an example from each of the 28 state menus. |
-| [Connector](language-demo/tests/rag.spec.ts) and [provider labels](language-demo/tests/provider.spec.ts) | Check fallback behaviour, changed facts, source links and the label shown for each answer. |
-
-The phase-one run passed 40 tests with live government lookups enabled. The evidence audit matched 206 entries across 130 saved government pages. These checks establish what the implementation returned during testing. They do not guarantee that every government rule or external portal will remain current.
+AI tools were used during planning and implementation support, including drafting the shared schema (`Resources/HLT-AG-27_schema.md`) and initial starter type/example files. All code, rules, and official citations are reviewed and verified by the team before submission.

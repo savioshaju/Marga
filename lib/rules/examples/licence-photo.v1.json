@@ -1,0 +1,19 @@
+{
+  "id": "licence-photo",
+  "version": 1,
+  "service": "licence_renewal",
+  "place": "IN",
+  "kind": "paper_needed",
+  "when": [],
+  "value": { "paper": "photo" },
+  "plainRule": "A recent passport-size photo is required for driving licence renewal.",
+  "officialLine": "SAMPLE LINE: Applicants must provide a recent passport-size photograph.",
+  "officialLang": "en",
+  "url": "/sample-authority",
+  "status": "in_force",
+  "startsOn": "2026-12-26",
+  "endsOn": null,
+  "lastChecked": "2026-12-26",
+  "office": null,
+  "isSample": true
+}

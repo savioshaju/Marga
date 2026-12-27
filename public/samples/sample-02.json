@@ -1,0 +1,26 @@
+{
+  "id": "sample-02",
+  "title": "Licence expired 14 months ago",
+  "docType": "old_licence",
+  "docLang": "en",
+  "file": "sample-02.svg",
+  "readingFile": "sample-02.reading.json",
+  "rightAnswers": [
+    {
+      "name": "holder_name",
+      "value": "Meera Nair"
+    },
+    {
+      "name": "birth_date",
+      "value": "1995-03-09"
+    },
+    {
+      "name": "expiry_date",
+      "value": "2025-10-27"
+    },
+    {
+      "name": "vehicle_class",
+      "value": "MCWG, LMV"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+.footer {
+  position: relative; /* above the picture of the ask page */
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding-block: 2rem 2.5rem;
+  text-align: center;
+}
+.safety {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  color: var(--teal);
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: start;
+  max-width: 100%;
+}
+/* The longest words of some languages break on the smallest phones, and never widen the page. */
+.safety span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.safety svg {
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+}
+.note {
+  color: var(--soft);
+  font-size: 1rem;
+}

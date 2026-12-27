@@ -15,7 +15,8 @@ export function reviewed(id:string,url:string):Evidence|undefined {
 // Only fixed, public fields from the extractor. A web request can never write to
 // the trusted catalogue. Read-only deployments can still serve live results.
 export async function queueReview(row:Evidence) {
-  if(!/^(?:(Hyderabad|Ahmedabad)-(apply|time|fee)|ITR-attachments)$/.test(row.id)) return;
+  if(process.env.NODE_ENV==="test" || process.env.TEST_WORKER_INDEX!==undefined) return;
+  if(!/^(?:(Hyderabad|Ahmedabad)-(apply|time|fee)|ITR-attachments|Kerala-[A-Za-z-]+-(days|validity))$/.test(row.id)) return;
   const dir=join(process.cwd(),".language-data","review");
   try {
     await mkdir(dir,{recursive:true});

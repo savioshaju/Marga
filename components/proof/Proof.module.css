@@ -1,0 +1,160 @@
+.intro {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+.intro p {
+  font-size: clamp(1.25rem, 1rem + 0.55cqi, 1.5rem);
+}
+.part {
+  container: talk / inline-size;
+  margin-top: clamp(1.75rem, 3.5cqi, 3rem);
+  padding-top: clamp(1.5rem, 3cqi, 2.5rem);
+  border-top: 1.5px solid var(--line);
+}
+.part > p {
+  margin-top: 0.5rem;
+  color: var(--soft);
+}
+.part > :global(.field-error) {
+  color: var(--error);
+}
+.part > progress {
+  display: block;
+  width: 100%;
+  margin-top: 1rem;
+  height: 0.75rem;
+  accent-color: var(--teal);
+}
+.run {
+  margin-top: 1.25rem;
+}
+.run button:disabled {
+  cursor: progress;
+  opacity: 0.75;
+}
+.part .sum {
+  margin-top: 1rem;
+  color: var(--teal);
+  font-size: 1.5rem;
+  font-weight: 800;
+  margin-bottom: 1rem;
+}
+.sum:empty {
+  margin: 0;
+}
+
+.results,
+.results ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.results > li {
+  padding-block: 1.25rem;
+  border-top: 1.5px solid var(--line);
+  animation: arrive 0.3s ease-out;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+.results h3 {
+  font-size: 1.25rem;
+}
+.results ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.results ul li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.75rem 0.25rem 0.5rem;
+  border-radius: 2rem;
+  background: var(--mint);
+  font-size: 1rem;
+  font-weight: 600;
+}
+.results ul li :global(.icon) {
+  width: 1.125rem;
+  height: 1.125rem;
+  color: var(--teal);
+}
+.results ul [data-passed="false"] {
+  background: transparent;
+  color: var(--error);
+  box-shadow: inset 0 0 0 1.5px var(--error);
+}
+.results ul [data-passed="false"] :global(.icon) {
+  color: inherit;
+}
+
+.trial {
+  display: grid;
+  gap: 1rem;
+  margin: 1.25rem 0 0;
+}
+.trial dt {
+  font-weight: 700;
+}
+.trial dd {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.25rem 0 0;
+}
+.trial i {
+  height: 1.5rem;
+  border-radius: 0 0.375rem 0.375rem 0;
+  background: var(--edge);
+}
+.trial div:last-child i {
+  background: var(--teal);
+}
+.trial b {
+  flex: none;
+}
+
+/* A large screen shows the samples in bigger tiles and the results side by side. */
+@container talk (min-width: 54rem) {
+  .part > ul:not(.results) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+}
+@container talk (min-width: 68rem) {
+  .part > ul:not(.results) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .results {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 4rem;
+  }
+}
+
+/* The samples further down rise into place as they are scrolled to. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .part > ul:not(.results) > li,
+    .results > li {
+      animation: rise-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    translate: 0 2rem;
+    scale: 0.96;
+  }
+}

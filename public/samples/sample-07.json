@@ -1,0 +1,32 @@
+{
+  "id": "sample-07",
+  "title": "Scholarship notice in Malayalam",
+  "docType": "scholarship_notice",
+  "docLang": "ml",
+  "file": "sample-07.svg",
+  "readingFile": "sample-07.reading.json",
+  "rightAnswers": [
+    {
+      "name": "title",
+      "value": "മാതൃകാ സ്കോളർഷിപ്പ് 2027"
+    },
+    {
+      "name": "college_date",
+      "value": "2027-02-15"
+    },
+    {
+      "name": "last_date",
+      "value": "2027-02-22"
+    },
+    {
+      "name": "fee_rupees",
+      "value": 0
+    },
+    {
+      "name": "papers",
+      "value": [
+        "income_certificate"
+      ]
+    }
+  ]
+}

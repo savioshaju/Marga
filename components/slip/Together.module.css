@@ -1,0 +1,138 @@
+/* The picture rises into place, then she speaks: the sound leaves the phone and its bars follow her voice. */
+.scene {
+  position: relative;
+  height: 100%;
+  transform-origin: 0 100%;
+  animation:
+    arrive 0.9s cubic-bezier(0.2, 0.9, 0.25, 1.1) backwards,
+    breathe 5.5s 0.9s ease-in-out infinite alternate;
+}
+/* The whole picture, standing on the floor of its place at the left. The drawn lines follow it exactly. */
+.scene picture {
+  display: block;
+  height: 100%;
+}
+.scene img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: left bottom;
+}
+.scene svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+/* At night the drawing is the evening one, with a moon and fireflies. */
+.scene .night,
+.evening {
+  display: none;
+}
+:global([data-theme="dark"]) .scene .day {
+  display: none;
+}
+:global([data-theme="dark"]) .scene .night {
+  display: block;
+}
+:global([data-theme="dark"]) .evening {
+  display: inline;
+}
+.moon {
+  fill: #f6efd2;
+  filter: drop-shadow(0 0 18px rgb(246 239 210 / 0.55));
+}
+.fly {
+  fill: #ffe9a3;
+  filter: drop-shadow(0 0 9px rgb(255 214 92 / 0.95));
+  animation: fly 6s ease-in-out infinite;
+}
+@keyframes fly {
+  0%,
+  100% {
+    opacity: 0;
+    translate: 0 0;
+  }
+  35% {
+    opacity: 1;
+    translate: 22px -26px;
+  }
+  60% {
+    opacity: 0.45;
+    translate: -10px -42px;
+  }
+  80% {
+    opacity: 0.9;
+    translate: -24px -14px;
+  }
+}
+
+/* The three arcs light up one after the other, from the phone outwards. */
+.arc {
+  stroke: #ff861c;
+  stroke-width: 9.4;
+  transform-origin: 778px 466px;
+  animation: ripple 1.8s ease-in-out infinite;
+}
+.arc .rim {
+  stroke: rgb(255 253 244 / 0.6);
+  stroke-width: 15;
+}
+.arc:nth-of-type(2) {
+  animation-delay: 0.22s;
+}
+.arc:nth-of-type(3) {
+  animation-delay: 0.44s;
+}
+
+/* Every bar keeps its own time, as the bars of a real voice do. */
+.bar {
+  stroke: #efecdc;
+  stroke-width: 4;
+  animation: voice 0.62s ease-in-out infinite alternate;
+}
+g:nth-of-type(3n) .bar {
+  animation-duration: 0.47s;
+  animation-delay: -0.2s;
+}
+g:nth-of-type(3n + 1) .bar {
+  animation-duration: 0.74s;
+  animation-delay: -0.45s;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 3rem;
+    scale: 0.92;
+  }
+}
+@keyframes breathe {
+  to {
+    transform: scale(1.014);
+  }
+}
+@keyframes ripple {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: scale(0.95);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+}
+@keyframes voice {
+  from {
+    transform: scaleX(0.3);
+  }
+  to {
+    transform: scaleX(1.12);
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "id": "licence-form-1",
+  "version": 1,
+  "service": "licence_renewal",
+  "place": "IN",
+  "kind": "paper_needed",
+  "when": [],
+  "value": { "paper": "form_1" },
+  "plainRule": "Form 1 (self-declaration of physical fitness) is required for renewal.",
+  "officialLine": "SAMPLE LINE: A self-declaration of physical fitness in Form 1 is required.",
+  "officialLang": "en",
+  "url": "/sample-authority",
+  "status": "in_force",
+  "startsOn": "2026-12-26",
+  "endsOn": null,
+  "lastChecked": "2026-12-26",
+  "office": null,
+  "isSample": true
+}

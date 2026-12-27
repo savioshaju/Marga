@@ -1,0 +1,23 @@
+{
+  "id": "income-where",
+  "version": 1,
+  "service": "income_certificate",
+  "place": "IN-KL",
+  "kind": "where_to_get",
+  "when": [],
+  "value": {
+    "paper": "income_certificate",
+    "from": "Sample Village Office",
+    "link": "/sample-authority"
+  },
+  "plainRule": "Get an income certificate from Sample Village Office.",
+  "officialLine": "SAMPLE LINE: Income certificates are issued by Sample Village Office.",
+  "officialLang": "en",
+  "url": "/sample-authority",
+  "status": "in_force",
+  "startsOn": "2026-12-26",
+  "endsOn": null,
+  "lastChecked": "2026-12-26",
+  "office": null,
+  "isSample": true
+}

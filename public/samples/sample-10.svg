@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="420" viewBox="0 0 800 420">
+  <rect width="800" height="420" fill="#FFF9EF" stroke="#76746E" stroke-width="4"/>
+  <text x="620" y="48" font-family="sans-serif" font-size="28" font-weight="bold" fill="#99291F" opacity="0.75">SAMPLE</text>
+  <g filter="blur(3px)">
+  <text x="40" y="90" font-family="sans-serif" font-size="22" fill="#101321">SAMPLE - BLURRED SCAN</text>
+  <text x="40" y="132" font-family="sans-serif" font-size="22" fill="#101321">[Unreadable image — retake photo]</text>
+  </g>
+</svg>

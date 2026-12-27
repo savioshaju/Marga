@@ -1,0 +1,91 @@
+/* The tiles follow the width of this box, so they fit on a wide page and in a narrow column. */
+.box {
+  container: page / inline-size;
+}
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.tile {
+  height: 100%;
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.tile > svg:last-child {
+  width: 1.75rem;
+  height: 1.75rem;
+  transition: transform 0.25s;
+}
+
+.art {
+  --cap: #0b679c;
+  flex: none;
+  width: 5rem;
+  height: auto;
+  overflow: visible;
+}
+:global([data-theme="dark"]) .art {
+  --cap: #62b5e5;
+}
+
+.coin {
+  transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.tassel {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+}
+.car {
+  transition: transform 0.45s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+
+.tile:is(:hover, :focus-visible) > svg:last-child {
+  transform: translateX(0.35rem);
+}
+/* The same drawings stand on the ask page's choices, and move there too. */
+:is(.tile, :global(.btn)):is(:hover, :focus-visible) .coin {
+  transform: translateY(-5px);
+}
+:is(.tile, :global(.btn)):is(:hover, :focus-visible) .car {
+  transform: translateX(3.5px);
+}
+:is(.tile, :global(.btn)):is(:hover, :focus-visible) .tassel {
+  animation: swing 0.9s ease-in-out;
+}
+@keyframes swing {
+  25% {
+    transform: rotate(16deg);
+  }
+  55% {
+    transform: rotate(-11deg);
+  }
+  80% {
+    transform: rotate(5deg);
+  }
+}
+.tile:active {
+  transform: scale(0.985);
+}
+
+@container page (max-width: 23rem) {
+  .art {
+    width: 3.75rem;
+  }
+  .tile > svg:last-child {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+}
+@container page (min-width: 26rem) {
+  .art {
+    width: 6.25rem;
+  }
+}
+@container page (min-width: 60rem) {
+  .list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

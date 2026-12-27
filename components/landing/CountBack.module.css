@@ -1,0 +1,96 @@
+.box {
+  container: days / inline-size;
+  margin-top: 1.25rem;
+}
+.days {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.days li {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: 3.75rem;
+  border: 1.5px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--field);
+  line-height: 1.15;
+  transition:
+    background-color 0.3s calc(0.35s + var(--back) * 0.09s),
+    border-color 0.3s calc(0.35s + var(--back) * 0.09s),
+    color 0.3s calc(0.35s + var(--back) * 0.09s),
+    transform 0.45s calc(0.35s + var(--back) * 0.09s) cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+:global(.theme-changing) .days li {
+  transition-delay: 0s;
+}
+.days small {
+  font-size: 1rem;
+}
+.days b {
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+.days [data-job="closed"],
+.days [data-job="spare"] {
+  color: var(--soft);
+}
+
+/* The colours arrive from the last day to the first, which is how the count works. */
+.box[data-shown="true"] .days [data-job="college"] {
+  border-color: var(--teal);
+  background: var(--teal);
+  color: var(--on-teal);
+}
+.box[data-shown="true"] .days [data-job="office"] {
+  border-color: var(--mint);
+  background: var(--mint);
+}
+.box[data-shown="true"] .days [data-job="apply"] {
+  border-color: var(--sun);
+  background: var(--sun);
+  color: #101321;
+  transform: scale(1.08);
+}
+
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0.875rem 0 0;
+  padding: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  list-style: none;
+}
+.key li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.key li::before {
+  content: "";
+  width: 1rem;
+  height: 1rem;
+  border: 1.5px solid var(--sun);
+  border-radius: 0.3rem;
+  background: var(--sun);
+}
+.key [data-job="office"]::before {
+  border-color: var(--edge);
+  background: var(--mint);
+}
+.key [data-job="college"]::before {
+  border-color: var(--teal);
+  background: var(--teal);
+}
+
+@container days (min-width: 24rem) {
+  .days {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+  }
+}

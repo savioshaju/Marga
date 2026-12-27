@@ -1,0 +1,35 @@
+{
+  "service": "scholarship",
+  "place": "IN-KL",
+  "madeOn": "2027-02-01",
+  "submitOn": "2027-02-15",
+  "neededBy": "2027-02-15",
+  "neededByWhy": "college_date",
+  "opensOn": null,
+  "testNeeded": false,
+  "items": [
+    {
+      "paper": "income_certificate",
+      "state": "fix",
+      "getFrom": "Sample Village Office",
+      "link": "/sample-authority",
+      "needs": ["ration_card"],
+      "rupees": null,
+      "workingDays": 6,
+      "readyBy": "2027-02-13",
+      "lastSafeDay": "2027-02-06",
+      "isLate": false,
+      "sources": ["income-days@1", "income-validity@1", "income-where@1", "income-needs-ration-card@1"]
+    }
+  ],
+  "rulesUsed": [
+    "scholarship-needs-income@1",
+    "scholarship-college-date@1",
+    "scholarship-last-date@1",
+    "income-days@1",
+    "income-validity@1",
+    "income-where@1",
+    "income-needs-ration-card@1"
+  ],
+  "whatIf": []
+}

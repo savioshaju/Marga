@@ -1,0 +1,630 @@
+/* Log in and sign up. On their own pages they stand beside our picture; on the landing page the card takes
+   the headline's place. Movement stops for those who ask their device for less, see app/marga.css. */
+
+/* ---------- The page ---------- */
+
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 2rem;
+  padding-block: 0.5rem 1rem;
+}
+.art {
+  display: none; /* a phone and a tablet need the room for the card */
+}
+.side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 0.25rem;
+  width: 100%;
+  max-width: 32rem;
+  margin-inline: auto;
+}
+.side > :global(.btn.quiet) {
+  margin-inline-start: -0.75rem;
+}
+
+@container page (min-width: 60rem) {
+  .page {
+    grid-template-columns: minmax(0, 1fr) minmax(24rem, 32rem);
+    gap: clamp(2rem, 4cqi, 4.5rem);
+    min-height: calc(100svh - 15rem);
+  }
+  .art {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    align-self: center;
+    gap: 1rem;
+    width: 100%;
+    max-width: max(24rem, (100svh - 15rem) * 1.33); /* the whole picture fits a low screen */
+    margin-inline: auto;
+    animation: from-left 0.7s var(--ease-out) backwards;
+  }
+  .art > p {
+    max-width: 22ch;
+    text-align: center;
+    font-size: calc(var(--heading, 1) * 1.5rem);
+    font-weight: 800;
+    line-height: 1.3;
+  }
+}
+/* The painting's right and bottom edges are rough, so they stay just outside its frame, as on the landing page. */
+.painting {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 2rem;
+  background: radial-gradient(90% 70% at 62% 30%, color-mix(in srgb, var(--sun) 20%, transparent), transparent 70%);
+}
+.painting > * {
+  width: 103.6%;
+  margin-bottom: -5.8%;
+}
+
+/* ---------- The card ---------- */
+
+/* A panel as on any website: words from the left, the cross in its corner, one quiet strip along the foot. */
+.card {
+  --pad: clamp(1.125rem, 5cqi, 2rem);
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  width: 100%;
+  padding: var(--pad) var(--pad) 0;
+  border: 1.5px solid var(--line);
+  border-radius: 1rem;
+  background: var(--field);
+  color: var(--ink);
+  text-align: start;
+  box-shadow:
+    0 1px 3px rgb(16 19 33 / 0.06),
+    0 1.25rem 3rem -1.5rem rgb(16 19 33 / 0.2);
+  animation: card-in 0.55s var(--ease-out) backwards;
+}
+@keyframes card-in {
+  from {
+    opacity: 0;
+    translate: 0 1.5rem;
+  }
+}
+
+.close {
+  position: absolute;
+  top: 0.75rem;
+  inset-inline-end: 0.75rem;
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  padding: 0;
+  border: 1.5px solid transparent;
+  border-radius: 1rem;
+  background: transparent;
+  color: var(--soft);
+  cursor: pointer;
+  transition:
+    background-color var(--fast),
+    border-color var(--fast),
+    color var(--fast);
+}
+.close:hover {
+  border-color: var(--teal);
+  background: var(--mint);
+  color: var(--teal);
+}
+
+/* ---------- Title ---------- */
+
+.head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 0.375rem;
+}
+.head > * {
+  animation: rise 0.45s var(--ease-out) backwards;
+}
+.head > :nth-child(2) {
+  animation-delay: 60ms;
+}
+.head > p {
+  max-width: 34ch;
+  color: var(--soft);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  text-wrap: balance;
+  animation-delay: 140ms;
+}
+.head :is(h1, h2) {
+  margin: 0;
+  font-size: calc(var(--heading, 1) * clamp(1.625rem, 1.25rem + 1.1cqi, 2.125rem));
+  line-height: var(--tight, 1.1);
+  letter-spacing: -0.02em;
+  outline: 0;
+  box-shadow: none;
+}
+.sun {
+  width: 4.5rem;
+  height: auto;
+}
+.sun g path {
+  transform-origin: 51.8px 38px;
+  animation: ray 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
+}
+.sun g path:nth-child(2) {
+  animation-delay: 0.07s;
+}
+.sun g path:nth-child(3) {
+  animation-delay: 0.14s;
+}
+.sun g path:nth-child(4) {
+  animation-delay: 0.21s;
+}
+.sun g path:nth-child(5) {
+  animation-delay: 0.28s;
+}
+@keyframes ray {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+/* A stroke of the sun under the title, drawn each time it changes. */
+.stroke {
+  width: 7rem;
+  height: 0.75rem;
+  margin-top: -0.375rem;
+}
+.stroke path {
+  fill: none;
+  stroke: var(--sun);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  animation: draw 0.55s 0.2s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* ---------- Log in or sign up ---------- */
+
+.switcher {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 0.3125rem;
+  border: 1.5px solid var(--line);
+  border-radius: 1.25rem;
+  background: var(--paper);
+}
+.thumb {
+  position: absolute;
+  inset-block: 0.3125rem;
+  left: 0.3125rem;
+  width: calc(50% - 0.3125rem);
+  border-radius: 0.9375rem;
+  background: var(--teal);
+  box-shadow: 0 0.5rem 1rem -0.375rem color-mix(in srgb, var(--teal) 60%, transparent);
+  transition: translate 0.45s cubic-bezier(0.3, 1.35, 0.5, 1);
+}
+.switcher[data-mode="signup"] .thumb {
+  translate: 100%;
+}
+.tab {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem 0.5rem;
+  min-width: 0;
+  min-height: 3.5rem;
+  padding: 0.375rem 0.5rem;
+  border: 0;
+  border-radius: 0.9375rem;
+  background: transparent;
+  color: var(--soft);
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: color 0.25s;
+}
+.tab:hover {
+  color: var(--ink);
+}
+.tab[aria-selected="true"] {
+  color: var(--on-teal);
+}
+
+/* ---------- The two panels ---------- */
+
+.glide {
+  overflow: clip;
+  overflow-clip-margin: 1rem; /* room for shadows and focus rings */
+  transition: height 0.45s var(--ease-out);
+}
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  animation: from-right 0.45s var(--ease-out) backwards;
+}
+.panel[data-mode="login"] {
+  animation-name: from-left;
+}
+/* What is inside follows one piece after another. */
+.panel > * {
+  animation: rise 0.45s var(--ease-out) backwards;
+}
+.panel > :nth-child(2) {
+  animation-delay: 70ms;
+}
+.panel > :nth-child(3) {
+  animation-delay: 140ms;
+}
+.panel > :nth-child(4) {
+  animation-delay: 210ms;
+}
+.panel > :nth-child(n + 5) {
+  animation-delay: 280ms;
+}
+.panel > :global(.btn) {
+  width: 100%;
+}
+.panel > :global(.btn.secondary) {
+  min-height: 4rem;
+}
+@keyframes from-left {
+  from {
+    opacity: 0;
+    translate: -2.5rem 0;
+  }
+}
+@keyframes from-right {
+  from {
+    opacity: 0;
+    translate: 2.5rem 0;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
+}
+
+/* Google's button stays white, also at night. */
+.google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.875rem;
+  width: 100%;
+  min-height: 4rem;
+  padding: 0.625rem 1rem;
+  border: 1.5px solid #c4c7ce;
+  border-radius: var(--corner);
+  background: #ffffff;
+  color: #101321;
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.25;
+  box-shadow: 0 0.5rem 1.25rem -0.5rem rgb(16 19 33 / 0.28);
+  cursor: pointer;
+  transition:
+    box-shadow var(--enter),
+    border-color var(--fast),
+    translate var(--enter) var(--ease-out),
+    opacity var(--enter);
+}
+.google svg {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.google:hover:not(:disabled) {
+  border-color: #101321;
+  box-shadow: 0 0.875rem 1.75rem -0.625rem rgb(16 19 33 / 0.36);
+  translate: 0 -2px;
+}
+.google:active:not(:disabled) {
+  translate: 0 1px;
+}
+.google:disabled {
+  box-shadow: none;
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.google:disabled svg {
+  filter: grayscale(1);
+}
+.google[aria-busy="true"] {
+  opacity: 1;
+  cursor: progress;
+}
+.spinner {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 3px solid #d7dae0;
+  border-top-color: #00584f;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+.or {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  color: var(--soft);
+  font-size: 1rem;
+  font-weight: 700;
+}
+.or::before,
+.or::after {
+  content: "";
+  flex: 1;
+  height: 1.5px;
+  background: var(--line);
+}
+
+.pending {
+  padding: 0.75rem 1rem;
+  border-radius: var(--corner);
+  background: var(--sand);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Languages ---------- */
+
+.languages {
+  container: languages / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.625rem;
+}
+.languages p {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.languages p :global(.icon) {
+  color: var(--teal);
+}
+.languages [role="group"] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.25rem), 1fr));
+  gap: 0.5rem;
+}
+@container languages (min-width: 25rem) {
+  .languages [role="group"] {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+.languages button {
+  min-width: 0;
+  min-height: 3.5rem;
+  padding: 0.25rem 0.25rem;
+  border: 1.5px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition:
+    background-color var(--fast),
+    border-color var(--fast),
+    color var(--fast),
+    translate var(--fast) var(--ease-out);
+}
+.languages button:hover {
+  border-color: var(--teal);
+  translate: 0 -2px;
+}
+.languages button[aria-pressed="true"] {
+  border-color: var(--teal);
+  background: var(--teal);
+  color: var(--on-teal);
+}
+
+/* ---------- The box to tick ---------- */
+
+.agree {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.875rem;
+  padding-block: 0.375rem;
+  font-size: 1.0625rem;
+  line-height: 1.45;
+  cursor: pointer;
+}
+.agree span {
+  min-width: 0;
+}
+.agree input {
+  position: relative;
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: 0.125rem 0 0;
+  appearance: none;
+  border: 2px solid var(--edge);
+  border-radius: 0.5rem;
+  background: var(--field);
+  cursor: pointer;
+  transition:
+    background-color var(--enter),
+    border-color var(--enter);
+}
+.agree input:checked {
+  border-color: var(--teal);
+  background: var(--teal);
+}
+/* The tick is drawn as two sides of a box, turned. */
+.agree input::after {
+  content: "";
+  position: absolute;
+  top: 0.2rem;
+  left: 0.5rem;
+  width: 0.5rem;
+  height: 0.9rem;
+  border: solid var(--on-teal);
+  border-width: 0 3px 3px 0;
+  rotate: 45deg;
+  scale: 0;
+  transition: scale 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.agree input:checked::after {
+  scale: 1;
+}
+
+.first {
+  display: grid;
+  grid-template-rows: 1fr;
+  color: var(--soft);
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: center;
+  transition:
+    grid-template-rows 0.3s var(--ease-out),
+    opacity 0.2s,
+    visibility 0.3s;
+}
+.first span {
+  overflow: hidden;
+  min-height: 0;
+  padding-top: 0.5rem;
+}
+.first[data-done="true"] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+}
+.first[data-done="true"] span {
+  padding-top: 0;
+}
+
+/* ---------- Messages ---------- */
+
+.error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--error);
+  border-radius: var(--corner);
+  color: var(--error);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.4;
+  animation: shake 0.45s var(--ease-out);
+}
+@keyframes shake {
+  20% {
+    translate: -0.5rem 0;
+  }
+  45% {
+    translate: 0.375rem 0;
+  }
+  70% {
+    translate: -0.25rem 0;
+  }
+}
+
+/* The foot of the card, from edge to edge. */
+.safety {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  max-width: none;
+  margin: 0.25rem calc(-1 * var(--pad)) 0;
+  padding: 0.875rem var(--pad);
+  border-top: 1.5px solid var(--line);
+  border-radius: 0 0 0.9rem 0.9rem;
+  background: var(--paper);
+  color: var(--soft);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.safety :global(.icon) {
+  color: var(--teal);
+}
+
+/* ---------- Inside the landing page: tighter, so it fits where the headline stood ---------- */
+
+.card[data-inline="true"] {
+  --pad: clamp(1.125rem, 2.2cqi, 1.75rem);
+  gap: 0.875rem;
+  max-width: 32rem;
+  margin-inline: auto;
+  animation: none; /* the landing page brings it in */
+}
+.card[data-inline="true"] .sun {
+  display: none;
+}
+.card[data-inline="true"] .head {
+  padding-inline-end: 3rem; /* clear of the cross */
+}
+.card[data-inline="true"] .head > p {
+  font-size: 1rem;
+}
+.card[data-inline="true"] .panel {
+  gap: 0.75rem;
+}
+@container page (min-width: 60rem) {
+  .card[data-inline="true"] {
+    margin-inline: 0;
+  }
+}
+
+@container page (max-width: 22rem) {
+  .card {
+    --pad: 0.875rem;
+  }
+  .tab :global(.icon) {
+    display: none;
+  }
+  .card[data-inline="true"] .head {
+    padding-inline-end: 0;
+    padding-top: 2.75rem;
+  }
+  .safety :global(.icon) {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .thumb {
+    border: 2px solid;
+  }
+  .agree input {
+    appearance: auto;
+  }
+  .agree input::after {
+    display: none;
+  }
+}

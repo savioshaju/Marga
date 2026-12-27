@@ -2,6 +2,7 @@ export interface MaskedImageResult {
   maskedDataUrl: string;
   ocrText: string;
   confidence: number;
+  isBlurry: boolean;
   maskedItems: string[];
 }
 
@@ -58,6 +59,75 @@ function findQrLikeBoxes(
 }
 
 /**
+ * Estimates image sharpness via Laplacian variance on a downsampled grayscale grid.
+ * Low variance (< ~45) indicates a blurry / out-of-focus scan.
+ */
+function computeSharpnessVariance(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number
+): number {
+  const step = Math.max(1, Math.floor(Math.max(width, height) / 300));
+  const data = ctx.getImageData(0, 0, width, height).data;
+  const cols = Math.floor(width / step);
+  const rows = Math.floor(height / step);
+  if (cols < 3 || rows < 3) return 0;
+
+  const gray = new Float32Array(cols * rows);
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const idx = (r * step * width + c * step) * 4;
+      gray[r * cols + c] =
+        0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+    }
+  }
+
+  let sum = 0;
+  let sumSq = 0;
+  let n = 0;
+  for (let r = 1; r < rows - 1; r++) {
+    for (let c = 1; c < cols - 1; c++) {
+      const i = r * cols + c;
+      const lap =
+        gray[i - cols] +
+        gray[i + cols] +
+        gray[i - 1] +
+        gray[i + 1] -
+        4 * gray[i];
+      sum += lap;
+      sumSq += lap * lap;
+      n++;
+    }
+  }
+
+  if (n === 0) return 0;
+  const mean = sum / n;
+  return sumSq / n - mean * mean;
+}
+
+/**
+ * Fast first-step check: returns true if the image is too blurry (low edge sharpness)
+ * before running Tesseract OCR or sending anything to AI.
+ */
+export async function isImageBlurry(dataUrl: string): Promise<boolean> {
+  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const el = new Image();
+    el.onload = () => resolve(el);
+    el.onerror = () => reject(new Error("Could not load image"));
+    el.src = dataUrl;
+  });
+
+  const canvas = document.createElement("canvas");
+  canvas.width = img.width;
+  canvas.height = img.height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return false;
+  ctx.drawImage(img, 0, 0);
+
+  return computeSharpnessVariance(ctx, canvas.width, canvas.height) < 45;
+}
+
+/**
  * Runs Tesseract.js in the browser and paints solid black boxes over:
  * - First 8 digits of Aadhaar numbers (with or without spaces)
  * - OTP numbers near OTP/verification keywords
@@ -79,6 +149,8 @@ export async function maskSensitiveImage(
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas 2D unavailable");
   ctx.drawImage(img, 0, 0);
+
+  const sharpness = computeSharpnessVariance(ctx, canvas.width, canvas.height);
 
   const { createWorker } = await import("tesseract.js");
   const worker = await createWorker("eng+hin+mal");
@@ -159,11 +231,16 @@ export async function maskSensitiveImage(
     }
   }
 
+  const isBlurry =
+    sharpness < 45 ||
+    (confidence < 45 && ocrText.trim().length < 20);
+
   const maskedDataUrl = canvas.toDataURL("image/jpeg", 0.85);
   return {
     maskedDataUrl,
     ocrText,
     confidence,
+    isBlurry,
     maskedItems: Array.from(maskedItems),
   };
 }

@@ -1,8 +1,10 @@
 import { PDFDocument } from "pdf-lib";
 import { askAi } from "@/lib/ai";
 import { AiError } from "@/lib/ai/types";
+import { hidePrivate } from "@/lib/privacy";
+import { maskSensitiveImage } from "./mask-image";
 import { parseReadingFromText } from "./parser";
-import { renderPdfPagesToImages } from "./pdf-browser";
+import { extractPdfPages } from "./pdf-browser";
 import type { Reading } from "./types";
 
 export * from "./types";
@@ -17,11 +19,18 @@ const ALLOWED_TYPES = new Set([
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB upload cap before shrinking
 
+export interface CheckFormHookResult {
+  status: string;
+  reasons?: string[];
+}
+
 export interface ReadDocumentOptions {
   visitorId?: string;
   useAiFallback?: boolean;
   ocrRunner?: (file: File) => Promise<{ text: string; confidence: number }>;
   pdfPageRenderer?: (file: File) => Promise<File[]>;
+  /** Integration point for Pranav's checkForm(reading) once available. */
+  checkForm?: (reading: Reading) => Promise<CheckFormHookResult> | CheckFormHookResult;
 }
 
 async function runTesseractOcr(
@@ -40,19 +49,31 @@ async function runTesseractOcr(
   }
 }
 
-async function fileToBase64(file: File): Promise<string> {
+async function fileToDataUrl(file: File): Promise<string> {
   const buf = await file.arrayBuffer();
   const bytes = new Uint8Array(buf);
   let binary = "";
   for (let i = 0; i < bytes.byteLength; i++) {
     binary += String.fromCharCode(bytes[i]);
   }
-  return btoa(binary);
+  const mime = file.type || "image/jpeg";
+  return `data:${mime};base64,${btoa(binary)}`;
+}
+
+async function runOptionalCheckForm(
+  reading: Reading,
+  options: ReadDocumentOptions
+): Promise<Reading> {
+  if (options.checkForm) {
+    await options.checkForm(reading);
+  }
+  return reading;
 }
 
 /**
- * S4: Reads a PDF, JPG, or PNG on the phone first with Tesseract,
- * falling back to AI (Gemma -> Flash-Lite -> Groq) only if unclear.
+ * S4: Reads a PDF, JPG, or PNG.
+ * - PDFs: prefers native PDF.js getTextContent() first, falling back to OCR only for scanned pages.
+ * - Images: runs Tesseract OCR first; any AI fallback masks sensitive regions before sending.
  */
 export async function readDocument(
   file: File,
@@ -67,12 +88,14 @@ export async function readDocument(
 
   let pages = 1;
 
-  // Handle PDF: detect plain-text test PDFs, count real PDF pages, or render scanned pages
   if (file.type === "application/pdf") {
     const rawText = await file.text();
     const looksLikePlainText = !rawText.startsWith("%PDF-");
     if (looksLikePlainText && rawText.trim().length > 10) {
-      return parseReadingFromText(rawText, "phone", 1, true);
+      return runOptionalCheckForm(
+        parseReadingFromText(rawText, "phone", 1, true),
+        options
+      );
     }
 
     try {
@@ -82,24 +105,58 @@ export async function readDocument(
       pages = 1;
     }
 
-    const pageRenderer =
-      options.pdfPageRenderer ??
-      (typeof document !== "undefined"
-        ? (f: File) => renderPdfPagesToImages(f, 3)
-        : undefined);
+    // Browser path: extract native text per page and OCR only scanned pages
+    if (typeof document !== "undefined" && !options.pdfPageRenderer) {
+      const extracted = await extractPdfPages(file, 5);
+      const pageChunks: string[] = [];
 
-    if (pageRenderer) {
-      const renderedPages = await pageRenderer(file);
+      for (const p of extracted.pages) {
+        if (p.method === "pdf_text") {
+          pageChunks.push(`[Page ${p.pageNumber}]\n${hidePrivate(p.text).text}`);
+        } else if (p.imageFile) {
+          const ocr = await (options.ocrRunner ?? runTesseractOcr)(p.imageFile);
+          pageChunks.push(
+            `[Page ${p.pageNumber}]\n${hidePrivate(ocr.text).text}`
+          );
+        }
+      }
+
+      const combined = pageChunks.join("\n\n").trim();
+      const reading = parseReadingFromText(
+        combined,
+        "phone",
+        extracted.totalPages || pages,
+        combined.length >= 15
+      );
+      return runOptionalCheckForm(reading, options);
+    }
+
+    if (options.pdfPageRenderer) {
+      const renderedPages = await options.pdfPageRenderer(file);
       if (renderedPages.length > 0) {
-        const firstReading = await readDocument(renderedPages[0], {
-          ...options,
-          pdfPageRenderer: undefined,
-        });
-        return { ...firstReading, pages };
+        const chunks: string[] = [];
+        for (let i = 0; i < renderedPages.length; i++) {
+          const pageReading = await readDocument(renderedPages[i], {
+            ...options,
+            pdfPageRenderer: undefined,
+            checkForm: undefined,
+          });
+          if (pageReading.text) {
+            chunks.push(`[Page ${i + 1}]\n${pageReading.text}`);
+          }
+        }
+        const combined = chunks.join("\n\n").trim();
+        return runOptionalCheckForm(
+          parseReadingFromText(combined, "phone", pages, combined.length >= 15),
+          options
+        );
       }
     }
 
-    return parseReadingFromText("", "phone", pages, false);
+    return runOptionalCheckForm(
+      parseReadingFromText("", "phone", pages, false),
+      options
+    );
   }
 
   const ocr = options.ocrRunner ?? runTesseractOcr;
@@ -119,36 +176,38 @@ export async function readDocument(
     isReadable
   );
 
-  // If Tesseract got a readable document with key details, return without calling AI
   const hasHighSure = phoneReading.details.some((d) => d.value !== null);
   if (phoneReading.readable && hasHighSure) {
-    return phoneReading;
+    return runOptionalCheckForm(phoneReading, options);
   }
 
-  // Otherwise, if AI fallback is enabled and it's an image under 3 MB, ask AI
+  // Only call external AI in the browser after visual masking via maskSensitiveImage.
+  // Never send unmasked image bytes from Node or without masking.
   if (
     options.useAiFallback !== false &&
+    typeof document !== "undefined" &&
     file.type.startsWith("image/") &&
     file.size <= 3 * 1024 * 1024
   ) {
     try {
-      const b64 = await fileToBase64(file);
+      const dataUrl = await fileToDataUrl(file);
+      const maskedImg = await maskSensitiveImage(dataUrl);
       const aiRes = await askAi({
         job: "read",
         lang: null,
-        text: null,
+        text: hidePrivate(maskedImg.ocrText).text,
         options: [],
         rules: [],
-        image: b64,
+        image: maskedImg.maskedDataUrl,
         visitorId: options.visitorId ?? "anonymous",
       });
       if (aiRes.reading) {
-        return aiRes.reading;
+        return runOptionalCheckForm(aiRes.reading, options);
       }
     } catch {
       // Fall back to phone reading if AI is off or rate-limited
     }
   }
 
-  return phoneReading;
+  return runOptionalCheckForm(phoneReading, options);
 }

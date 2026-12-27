@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { GoogleGenAI } from "@google/genai";
 import Groq from "groq-sdk";
 import { hidePrivate } from "@/lib/privacy";
+import { validateReading } from "@/lib/reading/validate";
 import type { Reading } from "@/lib/reading/types";
 import {
   buildAnswerKey,
@@ -122,32 +123,10 @@ function tryPlainCode(
 
 function parseReadJson(raw: string, who: WhoAnswered): Reading | null {
   try {
-    const cleaned = raw
-      .replace(/^```json\s*/i, "")
-      .replace(/^```\s*/i, "")
-      .replace(/\s*```$/, "")
-      .trim();
-    const parsed = JSON.parse(cleaned);
-    return {
-      docType: parsed.docType ?? "unknown",
-      docLang: parsed.docLang ?? "en",
-      pages: 1,
-      readable: parsed.readable !== false,
-      readBy: who,
-      noticeId: null,
-      details: Array.isArray(parsed.details)
-        ? parsed.details.map((d: Record<string, unknown>) => ({
-            name: String(d.name ?? ""),
-            value: (d.value as string | number | string[] | null) ?? null,
-            original: d.original != null ? String(d.original) : null,
-            lang: String(d.lang ?? parsed.docLang ?? "en"),
-            sure: d.sure === "low" ? "low" : "high",
-            confirmed: false,
-          }))
-        : [],
-      text: hidePrivate(String(parsed.text ?? "")).text,
-      isSample: false,
-    };
+    const jsonMatch = raw.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) return null;
+    const parsed = JSON.parse(jsonMatch[0]) as unknown;
+    return validateReading(parsed, who, 1);
   } catch {
     return null;
   }
@@ -188,9 +167,13 @@ async function callGoogleModel(
     });
   }
 
+  const useJsonMime = req.job === "read" && model.startsWith("gemini-");
   const response = await ai.models.generateContent({
     model,
     contents,
+    ...(useJsonMime
+      ? { config: { responseMimeType: "application/json" } }
+      : {}),
   });
 
   const rawText = response.text?.trim() ?? null;

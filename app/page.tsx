@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { askAi } from "@/lib/ai";
 import { hidePrivate } from "@/lib/privacy";
-import { prepareDocumentPages } from "@/lib/reading/prepare";
-import { maskSensitiveImage } from "@/lib/reading/mask-image";
+import { prepareDocumentContent } from "@/lib/reading/prepare";
+import { isImageBlurry, maskSensitiveImage } from "@/lib/reading/mask-image";
 import { parseReadingFromText } from "@/lib/reading/parser";
 import { checkDocument, shrinkFile } from "@/lib/documents";
 import { getSavedAudioClip } from "@/lib/documents/audio";
@@ -23,6 +23,7 @@ interface ChatMessage {
     | "ask_person"
     | "shrink_download";
   maskedDataUrl?: string;
+  maskedImages?: string[];
   ocrText?: string;
   extracted?: ExtractedDocumentJson;
   downloadUrl?: string;
@@ -177,6 +178,7 @@ export default function HomePage() {
         {
           id: `a-${Date.now()}`,
           role: "assistant",
+          imageUrl: file.type.startsWith("image/") ? url : undefined,
           text: [
             `Pages: ${result.pages} (max 10)`,
             `Size per page: ${result.kbPerPage.join(", ")} KB (max 100 KB/page)`,
@@ -209,16 +211,25 @@ export default function HomePage() {
   }
 
   async function handleConfirmMaskedAndSend(msg: ChatMessage) {
-    if (!msg.maskedDataUrl || loading) return;
+    const imagesToSend =
+      msg.maskedImages && msg.maskedImages.length > 0
+        ? msg.maskedImages
+        : msg.maskedDataUrl
+        ? [msg.maskedDataUrl]
+        : [];
+    if ((imagesToSend.length === 0 && !msg.ocrText) || loading) return;
     markMessageResolved(msg.id);
-    setLoadingText("Reading masked image…");
+    setLoadingText("Reading masked document…");
     setLoading(true);
 
     try {
       const res = await fetch("/api/read-document", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ maskedImage: msg.maskedDataUrl }),
+        body: JSON.stringify({
+          maskedImages: imagesToSend,
+          maskedText: msg.ocrText ?? "",
+        }),
       });
 
       const data = await res.json();
@@ -230,6 +241,7 @@ export default function HomePage() {
           const fallbackExt: ExtractedDocumentJson = {
             type: local.docType,
             name: (getVal("holder_name") ?? getVal("title")) as string | null,
+            birthDate: getVal("birth_date") as string | null,
             expiry: getVal("expiry_date") as string | null,
             deadline: getVal("last_date") as string | null,
             fee: getVal("fee_rupees") as number | null,
@@ -271,6 +283,81 @@ export default function HomePage() {
     }
   }
 
+  function buildActionSummary(
+    ext: ExtractedDocumentJson,
+    ocrText: string
+  ): string[] {
+    const today = new Date().toISOString().slice(0, 10);
+    const paper = (ext.type ?? "unknown") as DocType;
+    const actions: string[] = [];
+
+    if (ext.expiry) {
+      if (ext.expiry < today) {
+        actions.push(`• Expired on ${ext.expiry} (as of today, ${today}).`);
+      } else {
+        actions.push(
+          `• Valid until ${ext.expiry} (not expired as of today, ${today}).`
+        );
+      }
+    }
+    if (ext.deadline) {
+      if (ext.deadline < today) {
+        actions.push(
+          `• Deadline passed on ${ext.deadline} (as of today, ${today}).`
+        );
+      } else {
+        actions.push(
+          `• Deadline: ${ext.deadline} (still open as of today, ${today}).`
+        );
+      }
+    }
+
+    if (paper === "old_licence") {
+      if (ext.expiry) {
+        const exp = new Date(`${ext.expiry}T00:00:00Z`);
+        const now = new Date(`${today}T00:00:00Z`);
+        const monthsPast =
+          (now.getUTCFullYear() - exp.getUTCFullYear()) * 12 +
+          (now.getUTCMonth() - exp.getUTCMonth());
+        if (monthsPast > 12) {
+          actions.push(
+            "• Licence expired over 1 year ago: a driving test is needed again."
+          );
+        } else if (monthsPast >= -12) {
+          actions.push("• Eligible for renewal without a driving test.");
+        }
+      }
+      const dobSource =
+        ext.birthDate ??
+        ocrText.match(
+          /(?:dob|birth|born)[^\d]*(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{4}|\d{4}-\d{2}-\d{2}|\d{1,2}\s+[a-z]+\s+\d{4})/i
+        )?.[1] ??
+        null;
+      let ageNote = "• Papers needed: Form 2, Form 1, photo, and fee.";
+      if (dobSource) {
+        const yearMatch = dobSource.match(/\d{4}/);
+        if (yearMatch) {
+          const age = Number(today.slice(0, 4)) - Number(yearMatch[0]);
+          if (age > 40) {
+            ageNote =
+              "• Age is over 40: Form 1A (medical certificate) is also required with Form 2, Form 1, photo, and fee.";
+          }
+        }
+      }
+      actions.push(ageNote);
+    } else if (paper === "scholarship_notice") {
+      if (ext.documents.length > 0) {
+        actions.push(`• Required papers: ${ext.documents.join(", ")}`);
+      }
+    } else if (ext.missingFields.length > 0) {
+      actions.push(
+        `• Next step: fill in ${ext.missingFields.join(", ")} before submitting.`
+      );
+    }
+
+    return actions;
+  }
+
   function postExtractedBubble(ext: ExtractedDocumentJson, ocrText: string) {
     if (!ext.readable) {
       setMessages((prev) => [
@@ -289,6 +376,8 @@ export default function HomePage() {
       ext.type === "form_1a" ||
       ext.type === "form_2" ||
       ext.type === "other_form";
+
+    const actionLines = buildActionSummary(ext, ocrText);
 
     const lines = isForm
       ? [
@@ -311,18 +400,21 @@ export default function HomePage() {
           ...(ext.documents.length > 0
             ? [`Required documents: ${ext.documents.join(", ")}`]
             : []),
+          ...(actionLines.length > 0 ? ["", ...actionLines] : []),
           "",
           "Is this right?",
         ]
       : [
           `Document type: ${(ext.type ?? "unknown").replace(/_/g, " ")}`,
           `Name: ${ext.name ?? "Not found"}`,
+          ...(ext.birthDate ? [`Birth date: ${ext.birthDate}`] : []),
           `Expiry date: ${ext.expiry ?? "Not found"}`,
           ...(ext.deadline ? [`Deadline: ${ext.deadline}`] : []),
           ...(ext.fee !== null ? [`Fee: Rs ${ext.fee}`] : []),
           ...(ext.documents.length > 0
             ? [`Required documents: ${ext.documents.join(", ")}`]
             : []),
+          ...(actionLines.length > 0 ? ["", ...actionLines] : []),
           "",
           "Is this right?",
         ];
@@ -349,18 +441,32 @@ export default function HomePage() {
     const paper =
       reading.docType === "unknown" ? "other_form" : reading.docType;
     const today = new Date().toISOString().slice(0, 10);
-    const check = checkDocument(paper, reading, {
-      checkedFor: today,
-      nameMatch:
-        personSaid !== null
-          ? {
-              first: ext.name ?? "Applicant",
-              second: ext.name ?? "Holder",
-              result: "unsure",
-              personSaid,
-            }
-          : null,
-    });
+    const check = checkDocument(
+      paper,
+      reading,
+      {
+        facts: {
+          holderName: ext.name,
+          submitOn: today,
+          collegeDate: ext.deadline,
+          lastDate: ext.deadline,
+          certificateFrom: null,
+        },
+      },
+      12
+    );
+
+    if (personSaid !== null && check.nameMatch) {
+      check.nameMatch.personSaid = personSaid;
+      if (personSaid === false) {
+        check.result = "fix";
+        if (!check.reasons.includes("name_differs")) {
+          check.reasons.push("name_differs");
+        }
+      } else if (check.reasons.length === 0) {
+        check.result = "ready";
+      }
+    }
 
     if (check.result === "ask_person") {
       setMessages((prev) => [
@@ -377,10 +483,87 @@ export default function HomePage() {
       return;
     }
 
-    const statusText =
+    const baseStatus =
       check.result === "ready"
         ? "Ready — this document passed the check."
-        : `Fix — ${check.reasons.join(", ")}`;
+        : check.reasons.includes("expired")
+        ? `Fix: this certificate has expired${check.expiresOn ? ` (valid until ${check.expiresOn})` : ""}.`
+        : `Fix: ${check.reasons.join(", ")}`;
+
+    const actions: string[] = [];
+    if (ext.expiry) {
+      if (ext.expiry < today) {
+        actions.push(`• Expired on ${ext.expiry} (as of today, ${today}).`);
+      } else {
+        actions.push(
+          `• Valid until ${ext.expiry} (not expired as of today, ${today}).`
+        );
+      }
+    }
+    if (ext.deadline) {
+      if (ext.deadline < today) {
+        actions.push(
+          `• Deadline passed on ${ext.deadline} (as of today, ${today}).`
+        );
+      } else {
+        actions.push(
+          `• Deadline: ${ext.deadline} (still open as of today, ${today}).`
+        );
+      }
+    }
+
+    if (paper === "old_licence") {
+      if (ext.expiry) {
+        const exp = new Date(`${ext.expiry}T00:00:00Z`);
+        const now = new Date(`${today}T00:00:00Z`);
+        const monthsPast =
+          (now.getUTCFullYear() - exp.getUTCFullYear()) * 12 +
+          (now.getUTCMonth() - exp.getUTCMonth());
+        if (monthsPast > 12) {
+          actions.push(
+            "• Licence expired over 1 year ago: a driving test is needed again."
+          );
+        } else if (monthsPast >= -12) {
+          actions.push("• Eligible for renewal without a driving test.");
+        }
+      }
+      const dobSource =
+        ext.birthDate ??
+        ocrText.match(
+          /(?:dob|birth|born)[^\d]*(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{4}|\d{4}-\d{2}-\d{2}|\d{1,2}\s+[a-z]+\s+\d{4})/i
+        )?.[1] ??
+        null;
+      let ageNote = "• Papers needed: Form 2, Form 1, photo, and fee.";
+      if (dobSource) {
+        const yearMatch = dobSource.match(/\d{4}/);
+        if (yearMatch) {
+          const age = Number(today.slice(0, 4)) - Number(yearMatch[0]);
+          if (age > 40) {
+            ageNote =
+              "• Age is over 40: Form 1A (medical certificate) is also required with Form 2, Form 1, photo, and fee.";
+          }
+        }
+      }
+      actions.push(ageNote);
+    } else if (paper === "income_certificate" && check.reasons.includes("expired")) {
+      actions.push(
+        "• Apply for a new income certificate (takes 6 working days in Kerala)."
+      );
+    } else if (paper === "scholarship_notice") {
+      if (ext.deadline) {
+        actions.push(`• Submit before: ${ext.deadline}`);
+      }
+      if (ext.documents.length > 0) {
+        actions.push(`• Required papers: ${ext.documents.join(", ")}`);
+      }
+    } else if (ext.missingFields.length > 0) {
+      actions.push(
+        `• Next step: fill in ${ext.missingFields.join(", ")} before submitting.`
+      );
+    }
+
+    const statusText =
+      actions.length > 0 ? `${baseStatus}\n${actions.join("\n")}` : baseStatus;
 
     setMessages((prev) => [
       ...prev,
@@ -468,15 +651,61 @@ export default function HomePage() {
 
     try {
       if (fileToSend) {
-        setLoadingText("Preparing & masking private numbers in browser…");
-        const prepared = await prepareDocumentPages(fileToSend, 3);
-        const maskedImg = await maskSensitiveImage(prepared[0].dataUrl);
+        setLoadingText("Checking document & extracting text…");
+        const preparedDoc = await prepareDocumentContent(fileToSend, 5);
 
+        const allMaskedItems = new Set<string>();
+        const maskedImages: string[] = [];
+        const pageTextChunks: string[] = [];
+        const methodSummary: string[] = [];
+        let blurryCount = 0;
+
+        for (const page of preparedDoc.pages) {
+          if (page.method === "pdf_text" && page.text) {
+            page.maskedItems?.forEach((item) => allMaskedItems.add(item));
+            pageTextChunks.push(`[Page ${page.pageNumber}]\n${page.text}`);
+            methodSummary.push(`p.${page.pageNumber}: PDF text`);
+          } else if (page.method === "ocr" && page.image) {
+            setLoadingText(`Checking clarity & masking page ${page.pageNumber}…`);
+            const blurryFirst = await isImageBlurry(page.image.dataUrl);
+            if (blurryFirst) {
+              blurryCount++;
+              continue;
+            }
+            const maskedImg = await maskSensitiveImage(page.image.dataUrl);
+            if (maskedImg.isBlurry) {
+              blurryCount++;
+              continue;
+            }
+            maskedImg.maskedItems.forEach((item) => allMaskedItems.add(item));
+            maskedImages.push(maskedImg.maskedDataUrl);
+            if (maskedImg.ocrText.trim()) {
+              pageTextChunks.push(
+                `[Page ${page.pageNumber}]\n${hidePrivate(maskedImg.ocrText).text}`
+              );
+            }
+            methodSummary.push(`p.${page.pageNumber}: OCR`);
+          }
+        }
+
+        if (pageTextChunks.length === 0 && maskedImages.length === 0 && blurryCount > 0) {
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: `a-${Date.now()}`,
+              role: "assistant",
+              text: "This image is too blurry to read. Please upload a clearer photo.",
+            },
+          ]);
+          return;
+        }
+
+        const combinedMaskedText = pageTextChunks.join("\n\n");
         const localOcr = parseReadingFromText(
-          maskedImg.ocrText,
+          combinedMaskedText,
           "phone",
-          prepared.length,
-          maskedImg.ocrText.trim().length >= 15
+          preparedDoc.totalPages,
+          combinedMaskedText.trim().length >= 15
         );
         const ocrFields = localOcr.details
           .filter((d) => d.value !== null)
@@ -488,8 +717,13 @@ export default function HomePage() {
           );
 
         const parts: string[] = [];
-        if (maskedImg.maskedItems.length > 0) {
-          parts.push(`Masked: ${maskedImg.maskedItems.join(", ")}`);
+        if (preparedDoc.totalPages > 1 || methodSummary.length > 0) {
+          parts.push(
+            `Pages (${preparedDoc.totalPages}): ${methodSummary.join(", ")}`
+          );
+        }
+        if (allMaskedItems.size > 0) {
+          parts.push(`Masked: ${Array.from(allMaskedItems).join(", ")}`);
         }
         if (ocrFields.length > 0) {
           parts.push(...ocrFields);
@@ -501,11 +735,12 @@ export default function HomePage() {
           {
             id: `a-${Date.now()}`,
             role: "assistant",
-            imageUrl: maskedImg.maskedDataUrl,
+            imageUrl: maskedImages[0],
             text: parts.join("\n"),
             kind: "masked_confirm",
-            maskedDataUrl: maskedImg.maskedDataUrl,
-            ocrText: maskedImg.ocrText,
+            maskedDataUrl: maskedImages[0],
+            maskedImages,
+            ocrText: combinedMaskedText,
           },
         ]);
       } else {

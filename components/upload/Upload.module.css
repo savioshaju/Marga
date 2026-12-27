@@ -468,16 +468,6 @@
   background: var(--field);
   animation: rise 0.4s var(--ease-out) backwards;
 }
-.sample {
-  display: grid;
-  justify-items: center;
-  gap: 0.25rem;
-  text-align: center;
-}
-.sample p {
-  color: var(--soft);
-  font-size: 1rem;
-}
 
 /* How to take a photo that can be read. */
 .tips {

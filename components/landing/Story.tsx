@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/Button";
 import { Logo } from "@/components/Logo";
 import { Milestone, Road } from "@/components/path/Path";
 import p from "@/components/path/Path.module.css";
@@ -57,9 +56,6 @@ export function Story() {
       <div className={s.layout}>
         <div className={s.source}>
           <Notice notice={notice} reached={reached} />
-          <Button kind="quiet" icon="file" href="/proof" data-read>
-            {t("button.try_sample")}
-          </Button>
         </div>
 
         <div ref={path} className={p.path}>

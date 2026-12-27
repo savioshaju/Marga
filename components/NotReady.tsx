@@ -21,9 +21,6 @@ export function NotReady({ children }: { children?: ReactNode }) {
             <Button kind="primary" icon="mic" href="/ask">
               {t("page.ask_title")}
             </Button>
-            <Button kind="secondary" icon="file" href="/proof">
-              {t("button.try_sample")}
-            </Button>
             <Button kind="quiet" icon="home" href="/">
               {t("button.back_home")}
             </Button>

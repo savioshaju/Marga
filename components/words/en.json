@@ -186,7 +186,7 @@
     "rule.upload_limit": "Each page must be under {kb} KB, and each file under {pages} pages.",
     "rule.college_date": "The college stops checking papers on {date}.",
     "rule.last_date": "The last date to apply is {date}.",
-    "refusal.otp_or_password": "Never share an OTP or password. I have hidden it and did not use it.",
+    "refusal.otp_or_password": "I have hidden it and did not use it.",
     "instead.otp_or_password": "If someone asked you for it, do not reply to them.",
     "refusal.submit_for_me": "I cannot submit anything for you.",
     "instead.submit_for_me": "I can show you every step, so you can do it yourself.",

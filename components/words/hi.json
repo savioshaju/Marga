@@ -186,7 +186,7 @@
     "rule.upload_limit": "हर पेज {kb} KB से कम और हर फ़ाइल {pages} पेज से कम होनी चाहिए।",
     "rule.college_date": "कॉलेज {date} के बाद कागज़ नहीं जाँचेगा।",
     "rule.last_date": "आवेदन की आखिरी तारीख {date} है।",
-    "refusal.otp_or_password": "OTP या पासवर्ड कभी किसी को न बताएँ। इसे छिपा दिया गया है और इस्तेमाल नहीं किया गया।",
+    "refusal.otp_or_password": "इसे छिपा दिया गया है और इस्तेमाल नहीं किया गया।",
     "instead.otp_or_password": "अगर किसी ने आपसे यह माँगा है, तो उसे जवाब न दें।",
     "refusal.submit_for_me": "Marga आपकी ओर से कुछ भी जमा नहीं कर सकता।",
     "instead.submit_for_me": "Marga हर कदम दिखा सकता है, ताकि आप खुद कर सकें।",

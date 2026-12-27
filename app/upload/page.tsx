@@ -349,12 +349,6 @@ export default function UploadPage() {
               </li>
             </ul>
           </div>
-          <div className={s.sample}>
-            <Button kind="quiet" icon="file" href="/proof">
-              {t("button.try_sample")}
-            </Button>
-            <p>{t("label.samples_invented")}</p>
-          </div>
         </aside>
       </div>
       <VillageGround />

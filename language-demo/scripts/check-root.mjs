@@ -22,6 +22,8 @@ for(const [lang,{questions}] of Object.entries(suggestions)) {
   for(const question of questions) {
     const answer=await ask(question,lang);
     assert.equal(answer.retrieval,"hybrid",lang+" "+question+" returned "+answer.retrieval);
+    if(process.argv.includes("--gemini") && answer.status==="found") assert.equal(answer.embeddingModel,"gemini");
+    if(process.argv.includes("--e5")) assert.equal(answer.embeddingModel,"e5");
     if(process.argv.includes("--qdrant")) assert.equal(answer.vectorBackend,"qdrant");
     assert.ok(answer.claims.length && answer.claims.every(claim=>claim.sources.length &&
       claim.sources.every(id=>answer.cards.some(c=>c.source===id && c.url?.startsWith("https://")))));

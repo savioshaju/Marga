@@ -1,3 +1,4 @@
+import {certificateText,faq} from "./updates";
 import type {Lang} from "../language";
 import {nationalText} from "./national";
 import {getText} from "../language";
@@ -68,6 +69,7 @@ export function localize(result:Retrieval,lang:Lang):GroundedAnswer {
   const row=records.find(r=>"directory-"+r.id+"@1"===card.source);
   let text:string|undefined;
   if(row && card.url===row.url && card.officialLine===row.evidence) text=listingText(row,lang);
+  else if(card.source.startsWith("web-Kerala-") && card.url===faq) text=certificateText(card.officialLine,lang);
   else text=nationalText(card,lang)??districtAnswer(card.source,card.officialLine,lang);
   if(!text) return empty;
   return {status:"found",lang,text,claims:[{text,sources:[card.source]}]};

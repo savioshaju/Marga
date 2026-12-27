@@ -1,5 +1,7 @@
 "use client";
 
+import {wantsUpdate,nextStep,needsCertificateState} from "../../../lib/sources/updates";
+import {unknown} from "../../../lib/sources/messages";
 import {useRef,useState} from "react";
 import Link from "next/link";
 import {Wordmark} from "../../../components/Artwork";
@@ -98,12 +100,15 @@ export default function Sources() {
       result=await response.json();
     } catch {
       if(controller.signal.aborted) return;
-      result={...await localAnswer(query),retrieval:"local"};
+      const offline=await localAnswer(query);
+      result=wantsUpdate(q) && offline.status==="found"
+        ? {...offline,claims:[],cards:[],status:"unavailable",text:unknown[offline.lang]+" "+nextStep(offline.lang),retrieval:"local"}
+        : {...offline,retrieval:"local"};
     }
     if(id!==version.current) return;
     setBusy(false);
     setAnswer(browse?{...result,detectedLang:lang}:result);
-    if(result.status==="clarify" && result.service && !/[@:]|\p{Nd}{4}/u.test(q)) pending.current=q;
+    if(result.status==="clarify" && (result.service || needsCertificateState(q)) && !/[@:]|\p{Nd}{4}/u.test(q)) pending.current=q;
     setKerala(!!result.cards.length && !!result.service && (mentionedPlaces(q).has("kerala") || !!query.place));
     if(result.cards.length && result.service) {
       setService(result.service);
@@ -152,7 +157,7 @@ export default function Sources() {
         {busy && <p role="status">Checking sources…</p>}
         {reply && <div className={styles.answer}>
           <div className={styles.provider} id="answer-provider" lang="en">{source}</div>
-          {answer?.retrieval==="hybrid" && <small lang="en">BM25 + Qdrant</small>}
+          {answer?.retrieval==="hybrid" && <small lang="en">BM25 + {"vectorBackend" in answer && answer.vectorBackend==="qdrant"?"Qdrant":"local vectors"}</small>}
           <div className="row">
             <strong lang={output}>{languages[output].ownName}</strong>
             <select id="answer-language" aria-label={t("label.reading_language")} value={override}

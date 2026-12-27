@@ -13,9 +13,10 @@ if(env.QDRANT_URL) {
     database=await startDatabase();
     env.QDRANT_URL=database.url;
     env.QDRANT_API_KEY=database.readKey;
+    if(database.encoder==="e5") env.RAG_EMBEDDINGS="local";
   } catch(error) {
     console.warn("Local Qdrant unavailable:",error.message);
-    if(env.RAG_LOCAL_DB==="required" || env.RAG_EMBEDDINGS==="gemini") throw error;
+    if(env.RAG_LOCAL_DB==="required") throw error;
     console.warn("Using in-memory search if E5 is available. Restart to retry Qdrant.");
   }
 }

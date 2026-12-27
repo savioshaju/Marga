@@ -1,3 +1,5 @@
+import {certificateQuery,wantsUpdate,nextStep,needsCertificateState} from "@/language-demo/lib/sources/updates";
+import {unknown} from "@/language-demo/lib/sources/messages";
 import {runTurn as plan,type TurnResult} from "@/lib/agent";
 import {hidePrivate} from "@/lib/agent/parts";
 import {isLang} from "@/components/words/languages";
@@ -35,14 +37,18 @@ export async function runTurn(...args:Parameters<typeof plan>):Promise<TurnResul
     place:before.place==="IN-KL" && !mentionedPlaces(question).size?"IN-KL":undefined,previousLang:before.lang,defaultLang:before.lang,
     service:before.service==="income_certificate" || before.service==="licence_renewal"?before.service:undefined};
   const local=await localAnswer(input);
-  if(local.status==="clarify" && local.service && !/[@:]|\p{Nd}{4}/u.test(question)) {
+  if(local.status==="clarify" && (local.service || needsCertificateState(question)) && !/[@:]|\p{Nd}{4}/u.test(question)) {
     pending.clear();
     pending.set(before.id,question);
   }
-  if(!asks && !local.claims.length && !refusal && !(local.status==="clarify" && local.service)) return plan(...args);
+  const lookup=needsCertificateState(question) || wantsUpdate(question) || !!certificateQuery(question,input.place==="IN-KL");
+  if(!lookup && !asks && !local.claims.length && !refusal && !(local.status==="clarify" && local.service)) return plan(...args);
   let result:Answer|typeof local=local;
   // No personal text is needed to serve a refusal or an unknown topic.
-  if(local.status!=="clarify" && !refusal && (local.service || local.cards.some(c=>c.source.startsWith("national-")) || /ITR[ -]?1|income tax return|Hyderabad|Ahmedabad|Telangana|Gujarat|तेलंगाना|తెలంగాణ|ગુજરાત/i.test(question) || local.status==="unavailable" && mentionedPlaces(question).size>0) &&
+  if(wantsUpdate(question) && local.status!=="clarify" && local.status!=="confirm") {
+    result={...local,claims:[],cards:[],status:"unavailable",text:unknown[local.lang]+" "+nextStep(local.lang)};
+  }
+  if(local.status!=="clarify" && (!refusal || refusal==="not_covered") && (lookup || local.service || local.cards.some(c=>c.source.startsWith("national-")) || /ITR[ -]?1|income tax return|Hyderabad|Ahmedabad|Telangana|Gujarat|तेलंगाना|తెలంగాణ|ગુજરાત/i.test(question) || local.status==="unavailable" && mentionedPlaces(question).size>0) &&
     !/@|https?:|(?:\p{Nd}[\s()./-]*){4,}|\b(name is|account|phone|mobile|address|registration number)\b/iu.test(question)) {
     try {
       const response=await fetch("/api/rag",{method:"POST",headers:{"Content-Type":"application/json"},

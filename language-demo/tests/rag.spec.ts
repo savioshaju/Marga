@@ -4,14 +4,15 @@ import {POST} from "../app/api/rag/route";
 const original = globalThis.fetch;
 const config={...process.env};
 test.beforeEach(()=>{
+  delete process.env.GEMINI_API;
   delete process.env.GEMINI_API_KEY;
   delete process.env.QDRANT_URL;
-  process.env.RAG_EMBEDDINGS="gemini"; // No URL, so these unit tests skip vector retrieval.
+  process.env.RAG_EMBEDDINGS="local";
   process.env.SAVIO_AI_URL = "http://localhost/api/ai";
 });
 test.afterEach(() => {
   globalThis.fetch = original;
-  for(const name of ["SAVIO_AI_URL","GEMINI_API_KEY","QDRANT_URL","RAG_EMBEDDINGS"]) {
+  for(const name of ["SAVIO_AI_URL","GEMINI_API","GEMINI_API_KEY","QDRANT_URL","RAG_EMBEDDINGS"]) {
     if(config[name]===undefined) delete process.env[name];
     else process.env[name]=config[name];
   }

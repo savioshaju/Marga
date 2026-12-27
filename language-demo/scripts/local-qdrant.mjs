@@ -6,7 +6,7 @@ import {resolve,join} from "node:path";
 import {createServer} from "node:net";
 import {once} from "node:events";
 import {setTimeout as delay} from "node:timers/promises";
-import {vectorStore} from "../lib/sources/vectors.mjs";
+import {vectorStore,preferredEncoder} from "../lib/sources/vectors.mjs";
 
 const version="v1.16.3";
 // SHA-256 digests from the official qdrant/qdrant GitHub release assets.
@@ -86,10 +86,18 @@ export async function startDatabase() {
       await delay(100);
     }
     const rules=JSON.parse(await readFile("language-demo/lib/sources/government.json","utf8"));
-    const store=vectorStore(rules,true,{url,writeKey});
-    const {count}=await store.index();
+    const {count}=await vectorStore(rules,true,{url,writeKey},"e5").index();
+    let encoder="e5";
+    if(preferredEncoder()==="gemini") {
+      try {
+        await vectorStore(rules,true,{url,writeKey},"gemini").index(AbortSignal.timeout(30000));
+        encoder="gemini";
+      } catch {
+        console.warn("Gemini indexing unavailable. Using E5 for this session.");
+      }
+    }
     console.log("Local Qdrant ready at",url,"with",count,"rules. Using BM25 and vector search.");
-    return {url,readKey,stop,db};
+    return {url,readKey,stop,db,encoder};
   } catch(error) {
     await stop();
     throw error;

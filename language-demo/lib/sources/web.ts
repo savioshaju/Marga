@@ -1,7 +1,9 @@
+import {certificateQuery,certificateText,faq,tableLine,wantsUpdate,withoutFreshness} from "./updates";
 import {nationalCard} from "./national";
 import {queueReview,reviewed} from "./review";
 import {canonicalQuery} from "./directory";
 import {mentionedPlaces} from "./places";
+import rules from "./government.json";
 import type {Retrieval} from "./retrieve";
 
 // Only fixed government searches and reviewed destinations. Never send user text,
@@ -25,7 +27,27 @@ async function read(url:string, signal:AbortSignal) {
   return (html+decoder.decode()).replace(/<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,"");
 }
 
-export async function searchGovernment(question:string,parent?:AbortSignal) {
+export async function searchGovernment(raw:string,parent?:AbortSignal,keralaContext=false) {
+  const question=withoutFreshness(raw);
+  const request=certificateQuery(question,keralaContext);
+  if(request) {
+    try {
+      const signal=AbortSignal.any([parent??new AbortController().signal,AbortSignal.timeout(6000)]);
+      const line=tableLine(await read(faq,signal),request.title,request.validity);
+      const text=line && certificateText(line,"en");
+      if(!line || !text) return;
+      const checked=new Date().toISOString();
+      const id="Kerala-"+request.title.replaceAll(" ","-")+"-"+(request.validity?"validity":"days");
+      const source="web-"+id;
+      await queueReview({id,url:faq,line,text,checked});
+      const card:Retrieval["cards"][number]={source,url:faq,officialLine:line,officialLang:"en",
+        section:"Kerala eDistrict · "+request.title,notes:"Live government table",
+        summary:null,translation:null,status:null,isSample:false,beingChecked:false,confirmWithOffice:false,
+        lastChecked:checked.slice(0,10)};
+      return {text,claims:[{text,sources:[source]}],cards:[card],status:"found" as const,service:null,
+        lang:"en" as const,detectedLang:"en" as const,answeredBy:"government" as const};
+    } catch { return; }
+  }
   if(/\b(?:itr[ -]?1|income tax return)\b/i.test(question) && /\b(?:attach|upload|enclose|attachments?)\b/i.test(question) && !/\b(?:gst|itr[ -]?[2-9]|refund|fee|rate|deadline)\b/i.test(question)) {
     const card=nationalCard("tax");
     try {
@@ -58,7 +80,7 @@ export async function searchGovernment(question:string,parent?:AbortSignal) {
   const entry=base+(ts?"forms/":"service/income-certificate/");
   const url=apply?entry:"https://ahmedabad.gujarat.gov.in/salary-certificate";
   const id=district+"-"+(apply?"apply":time?"time":"fee");
-  const saved=reviewed(id,url);
+  const saved=wantsUpdate(raw)?undefined:reviewed(id,url);
   let line=saved?.line, text=saved?.text;
   const deadline=AbortSignal.timeout(10500);
   const signal=parent?AbortSignal.any([parent,deadline]):deadline;
@@ -92,4 +114,22 @@ export async function searchGovernment(question:string,parent?:AbortSignal) {
     return {text,claims:[{text,sources:[source]}],cards:[card],status:"found" as const,
       service:null,lang:"en" as const,detectedLang:"en" as const,answeredBy:saved?"reviewed" as const:"government" as const};
   } catch { return; }
+}
+
+// Re-check the original curated HTML source. Never fetch URLs supplied by a client.
+export async function verifyPublishedLine(card:Retrieval["cards"][number],parent:AbortSignal) {
+  const rule=rules.find(r=>r.id+"@"+r.version===card.source);
+  const entry=(["tax","aadhaar","pan","scholarship"] as const).map(nationalCard).find(c=>c.source===card.source);
+  const published=entry??rule;
+  if(!published?.url || published.url!==card.url || published.officialLine!==card.officialLine ||
+    /\.pdf(?:#|$)/i.test(published.url) || card.isSample || card.confirmWithOffice) return false;
+  try {
+    const html=await read(published.url,AbortSignal.any([parent,AbortSignal.timeout(5000)]));
+    const plain=html.replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ").replace(/\s+/g," ");
+    if(rule?.id==="gov-income-documents") {
+      return Array.from(html.matchAll(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi)).some(([row])=>
+        row.includes(">Income Certificate<") && row.includes("-"+rule.officialLine+"<"));
+    }
+    return published.officialLine.length>=35 && plain.includes(published.officialLine);
+  } catch { return false; }
 }
